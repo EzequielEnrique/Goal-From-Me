@@ -111,6 +111,8 @@ data class Club(
     val primary: Long,
     val secondary: Long,
     val seed: Long,
+    /** País del club cuando es real (vacío en los ficticios): decide los nombres del plantel. */
+    val country: String = "",
 ) {
     val quality get() = (attack + defense) / 2f
 }
@@ -237,7 +239,10 @@ data class Career(
     val suspended: Boolean = false,
     val yellowAccum: Int = 0,
     val retired: Boolean = false,
+    /** Clave de la liga real elegida al crear el jugador (AR, EN, ES…); null en el mundo ficticio. */
+    val realWorld: String? = null,
 ) {
+    fun tierName(t: Int): String = leagues.getOrNull(t)?.name ?: TIER_NAMES.getOrElse(t) { "" }
     val club get() = clubs.first { it.id == clubId }
     val league get() = leagues.first { clubId in it.clubIds }
     val seasonDay get() = day % SEASON_DAYS

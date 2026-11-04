@@ -112,6 +112,10 @@ class PixelScene(env: SceneEnv, look: Appearance, seed: Long) {
         stage.drawGround(c, proj, sim.clock, sim.crowdExcite)
         sprites.drawEntities(c, proj, sim.everyone, sim.ball, sim.clock)
         stage.drawGoalFrames(c, proj, sim.netRipple)
+        for (t in sim.tags) {
+            if (sim.clock < t.from || sim.clock > t.until) continue
+            sprites.drawTag(c, proj, t.who, t.text, t.color, sim.clock - t.from, t.until - sim.clock)
+        }
         stage.drawOverlay(c, proj, sim.clock, sim.crowdExcite, proj.sx(sim.ball.x), proj.sy(sim.ball.y))
     }
 

@@ -157,6 +157,7 @@ fun MatchScreen(vm: GameViewModel) {
     var flashing by remember { mutableStateOf<SceneSpec?>(null) }
     var halftime by remember { mutableStateOf<String?>(null) }
     var ended by remember { mutableStateOf(e.ended) }
+    val board = remember(e) { BoardSim(e) }
 
     LaunchedEffect(e, occasion, flashing, halftime, ended, speed) {
         if (occasion != null || flashing != null || halftime != null || ended) return@LaunchedEffect
@@ -174,6 +175,7 @@ fun MatchScreen(vm: GameViewModel) {
             }
             if (t.occasion != null) {
                 flashing = t.occasion
+                board.stage(t.occasion)
                 return@LaunchedEffect
             }
         }
@@ -181,7 +183,13 @@ fun MatchScreen(vm: GameViewModel) {
 
     LaunchedEffect(flashing) {
         val pending = flashing ?: return@LaunchedEffect
-        delay(1100)
+        // El tablero pone a todos donde la jugada empieza; recién ahí se corta a la cinemática.
+        var waited = 0
+        while (!board.ready && waited < 7000) {
+            delay(100)
+            waited += 100
+        }
+        delay(450)
         occasion = pending
         flashing = null
     }
@@ -190,6 +198,7 @@ fun MatchScreen(vm: GameViewModel) {
     if (spec != null) {
         SceneScreen(spec) { result ->
             e.applyScene(result)
+            board.afterScene(result.outcome, spec.type.defensive)
             version++
             occasion = null
         }
@@ -201,7 +210,7 @@ fun MatchScreen(vm: GameViewModel) {
             // MatchEngine no es observable: cada minuto se toma una foto de lo que muestra la pantalla.
             val live = remember(version) { LiveState(e.clock, e.homeGoals, e.awayGoals, e.onPitch, e.rating) }
             ScoreBar(e, live)
-            LivePitch(e, Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 12.dp))
+            LiveBoard(board, speed, Modifier.fillMaxWidth().height(230.dp).padding(horizontal = 12.dp))
             RatingStrip(e.career.player.lastName, live, speed) { speed = it }
             HorizontalLine()
             val feed = remember(version) { e.feed.toList() }
@@ -215,21 +224,6 @@ fun MatchScreen(vm: GameViewModel) {
             }
         }
 
-        if (flashing != null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0xE607130E)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("MINUTO ${flashing?.minute}", style = T.Label.copy(fontSize = 12.sp, color = C.Lime))
-                    Vspace(8.dp)
-                    Text("¡OCASIÓN!", style = T.Display.copy(fontSize = 79.sp, lineHeight = 82.sp, color = C.Text))
-                    Text(e.career.player.lastName, style = T.Headline.copy(color = C.Muted))
-                }
-            }
-        }
         halftime?.let { talk ->
             Box(
                 Modifier
@@ -339,96 +333,6 @@ private fun FeedRow(item: FeedItem) {
     }
 }
 
-/** Minipartido visto desde arriba. Es ambientación: lo que decide está en MatchEngine. */
-@Composable
-private fun LivePitch(e: MatchEngine, modifier: Modifier) {
-    var t by remember { mutableFloatStateOf(0f) }
-    var bx by remember { mutableFloatStateOf(.5f) }
-    var by by remember { mutableFloatStateOf(.5f) }
-    LaunchedEffect(Unit) {
-        var last = withFrameNanos { it }
-        while (true) {
-            withFrameNanos { now ->
-                val dt = ((now - last) / 1_000_000_000f).coerceAtMost(.05f)
-                last = now
-                t += dt
-                val targetX = if (e.mySpotlight > .3f && e.onPitch) myBase(e.career.player.position).first else 1f - e.ballY
-                val targetY = if (e.mySpotlight > .3f && e.onPitch) myBase(e.career.player.position).second else e.ballX
-                bx += (targetX - bx) * dt * 2.6f
-                by += (targetY - by) * dt * 2.6f
-            }
-        }
-    }
-    val mine = Color(e.my.primary)
-    val theirs = Color(e.opp.primary).let { if (kotlin.math.abs(it.red - mine.red) + kotlin.math.abs(it.green - mine.green) + kotlin.math.abs(it.blue - mine.blue) < .4f) Color.White else it }
-    Canvas(modifier.clip(PxShape)) {
-        val w = size.width
-        val h = size.height
-        val stripes = 10
-        for (i in 0 until stripes) {
-            drawRect(
-                if (i % 2 == 0) Color(0xFF1E6B34) else Color(0xFF1A5F2E),
-                Offset(w * i / stripes, 0f), Size(w / stripes + 1f, h),
-            )
-        }
-        val line = Color(0xB3FFFFFF)
-        val sw = Stroke(2f)
-        val m = 6f
-        drawRoundRect(line, Offset(m, m), Size(w - m * 2, h - m * 2), CornerRadius(2f), style = sw)
-        drawLine(line, Offset(w / 2f, m), Offset(w / 2f, h - m), 2f)
-        drawCircle(line, h * .18f, Offset(w / 2f, h / 2f), style = sw)
-        val boxW = w * .13f
-        val boxH = h * .56f
-        drawRect(line, Offset(m, (h - boxH) / 2f), Size(boxW, boxH), style = sw)
-        drawRect(line, Offset(w - m - boxW, (h - boxH) / 2f), Size(boxW, boxH), style = sw)
-
-        val pull = (bx - .5f) * .32f
-        val dotR = h * .036f
-        val layout = FORMATION
-        layout.forEachIndexed { i, (fx, fy) ->
-            val wob = sin(t * .9f + i * 1.7f) * .012f
-            val wobY = sin(t * .7f + i * 2.3f) * .018f
-            // Equipo propio: ataca a la derecha.
-            val x = (fx + pull * (if (i == 0) .25f else 1f) + wob).coerceIn(.02f, .98f)
-            val y = (fy + (by - .5f) * .14f + wobY).coerceIn(.04f, .96f)
-            drawCircle(mine, dotR, Offset(x * w, y * h))
-            // Rival, espejado.
-            val rx = (1f - fx + pull * (if (i == 0) .25f else 1f) - wob).coerceIn(.02f, .98f)
-            val ry = (1f - fy + (by - .5f) * .14f - wobY).coerceIn(.04f, .96f)
-            drawCircle(theirs, dotR, Offset(rx * w, ry * h))
-            drawCircle(Color(0x66000000), dotR, Offset(rx * w, ry * h), style = Stroke(1.2f))
-        }
-        if (e.onPitch) {
-            val (bfx, bfy) = myBase(e.career.player.position)
-            val x = (bfx + pull + sin(t * .9f) * .012f).coerceIn(.03f, .97f)
-            val y = (bfy + (by - .5f) * .14f + sin(t * .7f) * .018f).coerceIn(.05f, .95f)
-            val c = Offset(x * w, y * h)
-            val pulse = e.mySpotlight
-            drawCircle(C.Lime.copy(alpha = .28f + pulse * .3f), dotR * (2.3f + pulse * 1.7f), c)
-            drawCircle(C.Lime, dotR * 1.25f, c)
-            drawCircle(C.Bg, dotR * 1.25f, c, style = Stroke(1.6f))
-        }
-        // Pelota.
-        val ball = Offset(bx.coerceIn(.02f, .98f) * w, by.coerceIn(.04f, .96f) * h)
-        drawCircle(Color(0x66000000), dotR * .85f, ball + Offset(1.5f, 2f))
-        drawCircle(Color.White, dotR * .8f, ball)
-    }
-}
-
-private fun myBase(p: Position): Pair<Float, Float> = when (p) {
-    Position.DELANTERO -> .74f to .5f
-    Position.EXTREMO -> .69f to .16f
-    Position.MEDIOCAMPISTA -> .5f to .36f
-    Position.DEFENSOR -> .2f to .62f
-}
-
-private val FORMATION = listOf(
-    .04f to .5f,
-    .2f to .16f, .19f to .38f, .19f to .62f, .2f to .84f,
-    .4f to .24f, .37f to .5f, .4f to .76f,
-    .62f to .18f, .66f to .5f, .62f to .82f,
-)
-
 // ---------------------------------------------------------------- después del partido
 
 @Composable
@@ -516,6 +420,10 @@ fun PostMatchScreen(vm: GameViewModel) {
             SectionLabel("Tus jugadas, una por una")
             Vspace(6.dp)
             r.plays.forEach { PlayRow(it) }
+        }
+        if (vm.newSkills.isNotEmpty()) {
+            Vspace(14.dp)
+            SkillUnlockCard(vm.newSkills, vm::dismissSkills)
         }
         if (r.injuryDays > 0) {
             Vspace(10.dp)

@@ -28,6 +28,7 @@ enum class SceneOutcome(val headline: String, val good: Boolean) {
     BLOCKED("¡BLOQUEADA!", false),
     TACKLED("TE LA QUITARON", false),
     INTERCEPTED("PASE CORTADO", false),
+    BAD_PASS("PASE LARGO", false),
     LOST_DUEL("GANÓ LA MARCA", false),
     MATE_MISSED("BUEN PASE, SIN PREMIO", true),
     FOUL_WON("¡FALTA A FAVOR!", true),
@@ -92,6 +93,7 @@ data class SceneStats(
     val traits: Set<Trait>,
     val look: Appearance,
     val leftFooted: Boolean,
+    val skills: Set<com.goalfromme.model.Skill> = emptySet(),
 ) {
     operator fun get(a: Attr): Float = values[a] ?: 40f
 }
@@ -129,6 +131,7 @@ data class SceneResult(
     val shots: Int = 0,
     val onTarget: Int = 0,
     val passes: Int = 0,
+    val passesBad: Int = 0,
     val keyPasses: Int = 0,
     val dribblesWon: Int = 0,
     val dribblesLost: Int = 0,
@@ -139,4 +142,6 @@ data class SceneResult(
     val yellowCard: Boolean = false,
     val scorerMate: String? = null,
     val nemesis: String? = null,
+    /** Habilidades especiales que salieron en la jugada. */
+    val skillsUsed: List<String> = emptyList(),
 )

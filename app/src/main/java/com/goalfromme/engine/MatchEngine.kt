@@ -376,6 +376,7 @@ class MatchEngine(val career: Career, val script: MatchScript) {
         line.onTarget += result.onTarget
         line.keyPasses += result.keyPasses
         line.passesOk += result.passes
+        line.passesBad += result.passesBad
         line.dribblesWon += result.dribblesWon
         line.dribblesLost += result.dribblesLost
         line.tacklesWon += result.tacklesWon
@@ -408,6 +409,7 @@ class MatchEngine(val career: Career, val script: MatchScript) {
                 push(FeedItem(label, result.line, if (result.ratingDelta >= 0f) FeedKind.MY_BIG else FeedKind.MY_BAD, result.ratingDelta))
             }
         }
+        if (result.skillsUsed.isNotEmpty()) push(FeedItem(label, "✦ ${result.skillsUsed.joinToString(" · ")}", FeedKind.MY_BIG))
         plays += MyPlay(label, "${result.type.label}: ${result.line}", result.ratingDelta, result.keyAttr, true, result.explanation)
         if (result.yellowCard) giveYellow(label)
         result.followUp?.let { queuedScene = it }

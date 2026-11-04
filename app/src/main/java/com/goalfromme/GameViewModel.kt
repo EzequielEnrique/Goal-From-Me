@@ -81,7 +81,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     val hasSave get() = career != null
 
-    private fun update(c: Career) {
+    /** Habilidades recién desbloqueadas, pendientes de mostrar. */
+    var newSkills by mutableStateOf<List<com.goalfromme.model.Skill>>(emptyList())
+        private set
+
+    fun dismissSkills() {
+        newSkills = emptyList()
+    }
+
+    private fun update(c0: Career) {
+        val fresh = CareerEngine.newSkills(c0)
+        val c = if (fresh.isEmpty()) c0 else CareerEngine.registerSkills(c0)
+        if (fresh.isNotEmpty()) newSkills = newSkills + fresh
         career = c
         store.save(c)
     }
@@ -199,6 +210,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         message = text
         lastDay = null
         update(next)
+    }
+
+    /** Solo para la pantalla de depuración: abre un partido directo con esa carrera. */
+    fun debugMatch(c: Career) {
+        career = c
+        engine = MatchEngine(c, CareerEngine.scriptToday(c))
+        screen = Screen.Match
     }
 
     fun goToMatch() {

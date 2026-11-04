@@ -141,7 +141,7 @@ object AiDirector {
             if (c.club.city.first() == opp.city.first() || (c.club.seed xor opp.seed) % 9L == 0L) add(MatchArc.DERBY to 24f)
             add(MatchArc.SCOUT to 8f + c.reputation * .15f)
             if (note != null && note.goalsAgainst > note.goalsFor) add(MatchArc.REVENGE to 24f)
-            if (round > 8 && myPos >= 8) add(MatchArc.RELEGATION to 26f)
+            if (round > 8 && myPos >= c.league.clubIds.size - 2 && c.realWorld == null) add(MatchArc.RELEGATION to 26f)
             if (round > 8 && myPos <= 2 && oppPos <= 4) add(MatchArc.TITLE_RACE to 34f)
             if (c.recentRatings.size >= 3 && c.recentRatings.takeLast(3).average() < 6.1) add(MatchArc.ULTIMATUM to 34f)
             add(MatchArc.FAMILY to 6f)
@@ -314,7 +314,7 @@ object AiDirector {
             val base = p.attr(a) * formF * moraleF
             if (a == Attr.PACE || a == Attr.PHYSICAL) base * tiredLegs else base
         }
-        return SceneStats(values, p.traits.toSet(), p.look, p.foot == com.goalfromme.model.Foot.ZURDO)
+        return SceneStats(values, p.traits.toSet(), p.look, p.foot == com.goalfromme.model.Foot.ZURDO, com.goalfromme.model.Skills.unlocked(p).toSet())
     }
 
     fun buildScene(ctx: SceneContext): SceneSpec {

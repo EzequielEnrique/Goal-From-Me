@@ -49,7 +49,8 @@ fun PoseGallery(pose: Pose, speed: Float, cols: Int, time: TimeOfDay, keeper: Bo
 
 private fun buildActors(pose: Pose, speed: Float, cols: Int, keeper: Boolean, left: Boolean): List<Actor> {
     val duration = when (pose) {
-        Pose.KICK -> .62f
+        Pose.KICK, Pose.RABONA, Pose.BACKHEEL -> .62f
+        Pose.BICYCLE -> .7f
         Pose.CONTROL, Pose.FEINT -> .38f
         Pose.DIVE -> .5f
         Pose.FALLEN -> .9f
@@ -80,6 +81,7 @@ private fun buildActors(pose: Pose, speed: Float, cols: Int, keeper: Boolean, le
             }
             when (pose) {
                 Pose.JUMP, Pose.HEADER -> a.z = 0.55f * sin(PI.toFloat() * phase)
+                Pose.BICYCLE -> a.z = 0.9f * sin(PI.toFloat() * phase)
                 Pose.DIVE -> {
                     a.diveDir = if (row == 1) 1f else -1f
                     a.z = .7f * sin(PI.toFloat() * phase * .9f)

@@ -15,6 +15,21 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 - **Después del partido** ves tu nota y todas tus jugadas, y puedes ir a una **rueda de prensa opcional**
   que mueve tu fama.
 - **Personalización**: pinta, botines, festejo, número y rasgos, que se ganan al subir la media.
+- **Clubes reales**: al crear el jugador puedes empezar de abajo (clubes ficticios) o fichar por un club real de
+  primera división: eliges continente, liga y club, con su camiseta, ciudad y estadio. Hay 10 ligas: Liga Profesional
+  (Argentina), Brasileirão, Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Primeira Liga, Liga MX y Saudi Pro
+  League. Los datos están en `engine/RealWorld.kt` (plantillas 2025/26; los niveles son aproximados y se editan ahí).
+  Los jugadores de los planteles son inventados. En una liga real nadie sube ni baja; las ofertas llegan de clubes
+  de esa liga.
+- **Tablero**: durante el partido ves a los 22 jugadores moverse (líneas que suben y bajan, pases, presión, remates).
+  Cuando llega una ocasión, todos corren a donde esa jugada empieza y recién ahí se corta a la cinemática, que arranca
+  con los mismos puestos. Al terminar, el tablero sigue desde donde quedó la jugada.
+- **Habilidades**: al llegar a cierta estadística se desbloquean movimientos especiales (pestaña Jugador): pisada y
+  elástico/caño (regate 50/58/70), taco y rabona (pase 52/70), vaselina, volea y chilena (definición 54/62/70),
+  palomita (físico 60), barrida limpia (marca 54) y dos pasivas (cambio de ritmo, pase quirúrgico). Salen solos en las
+  jugadas, con su animación, y suman a la nota. Están en `model/Skills.kt`.
+- **Pases claros**: un pase mío solo cuenta como bueno si llega a un compañero; si lo corta un rival o se va largo, cuenta
+  como malo. En la cinemática un cartelito marca al receptor, al que corta y al goleador.
 
 ### Minijuegos de entrenamiento
 
@@ -108,12 +123,13 @@ Se puede editar el código con Visual Studio Code, pero para compilar usa `./gra
 
 ```
 app/src/main/java/com/goalfromme/
-  model/       Datos de la carrera, el jugador y los clubes
+  model/       Datos de la carrera, el jugador y los clubes; Skills (habilidades)
   engine/      Progression (entrenamiento y notas), CareerEngine (calendario, mercado, días),
-               MatchEngine (partido minuto a minuto), Press (rueda de prensa y fama), WorldGen
+               MatchEngine (partido minuto a minuto), Press (rueda de prensa y fama), WorldGen,
+               RealWorld (ligas y clubes reales)
   ai/          AiDirector (qué jugada y cuándo) y Narrator (relato)
   scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec
-  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens, SceneScreen;
+  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens (con el tablero en Board.kt), SceneScreen;
                Theme.kt define el estilo retro (paleta, fuentes pixel, esquinas escalonadas, barras segmentadas)
   ui/pixel/    Render pixel-art cenital: PixelStage (cancha, arcos, tribunas, clima y hora), PixelSprites (jugadores
                y pelota hechos de rectángulos), PixelScene (cámara y orquestación), PixelCanvas/PixelDraw (lienzo
@@ -146,6 +162,10 @@ A=~/Android/Sdk/platform-tools/adb
 $A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es type BREAKAWAY --ei seed 3 --ef t 3.5 --ez freeze true
 # galería de una pose
 $A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode poses --es pose RUN --ef speed 5.5
+# un partido entero con un club real (el tablero y las ocasiones)
+$A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode match --es league EN --es club Arsenal
+# el selector de clubes reales
+$A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode clubs --es league AR
 # un minijuego con la estadística en 75
 $A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode train --es act FINISHING --ei level 75
 # simula varias semillas de un tipo de jugada y registra el resultado de cada una (adb logcat -s SURVEY)
@@ -163,7 +183,8 @@ Otras opciones: `--es time MEDIODIA|TARDE|ATARDECER|NOCHE`, `--es weather SOL|NU
 
 Comprueban que la media sube lento, que mejores estadísticas dan mejores resultados, que ningún partido ni jugada
 se repite en seis temporadas, que la partida guardada se recupera igual, que mejor nota da mayor mejora y que la
-rueda de prensa genera preguntas distintas y deja la fama entre 0 y 100. `GameBalanceTest` también imprime la tasa
+rueda de prensa genera preguntas distintas y deja la fama entre 0 y 100, que las 10 ligas reales son consistentes, que
+una temporada real se juega completa y que las habilidades se desbloquean con las estadísticas. `GameBalanceTest` también imprime la tasa
 de gol de cada tipo de jugada: si cambias la simulación, revísala.
 
 ## Flujo de trabajo con git

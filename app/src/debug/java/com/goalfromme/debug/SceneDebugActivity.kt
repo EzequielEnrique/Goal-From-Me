@@ -6,7 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
 import com.goalfromme.ai.AiDirector
 import com.goalfromme.ai.SceneContext
 import com.goalfromme.engine.CareerEngine
@@ -49,6 +52,34 @@ class SceneDebugActivity : ComponentActivity() {
                         pose, i.getFloatExtra("speed", 5.5f), i.getIntExtra("cols", 5), time,
                         i.getBooleanExtra("keeper", false), i.getBooleanExtra("left", false),
                     )
+                }
+            }
+            return
+        }
+        if (i.getStringExtra("mode") == "match") {
+            val lvl = i.getIntExtra("level", 70).toFloat()
+            val vm = androidx.lifecycle.ViewModelProvider(this)[com.goalfromme.GameViewModel::class.java]
+            var c = WorldGen.newCareer(
+                NewPlayerInput("Debug", "Ortega", "Argentina", Position.DELANTERO, Foot.DERECHO, 9, Appearance(),
+                    i.getStringExtra("league") ?: "EN", i.getStringExtra("club") ?: "Arsenal"),
+                1000L + i.getIntExtra("seed", 1),
+            )
+            c = c.copy(day = 6, trust = 90f, player = c.player.copy(attrs = Attr.entries.associateWith { lvl }, form = 80f, morale = 80f))
+            vm.debugMatch(c)
+            setContent { GoalTheme { com.goalfromme.ui.MatchScreen(vm) } }
+            return
+        }
+        if (i.getStringExtra("mode") == "clubs") {
+            val league = i.getStringExtra("league") ?: "EN"
+            setContent {
+                GoalTheme {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().safeDrawingPadding().background(com.goalfromme.ui.C.Bg)
+                            .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
+                    ) {
+                        val l = com.goalfromme.engine.RealWorld.league(league)
+                        com.goalfromme.ui.ClubPicker(true, l.continent, l.key, l.clubs.first().name, {}, {}, {}, {})
+                    }
                 }
             }
             return

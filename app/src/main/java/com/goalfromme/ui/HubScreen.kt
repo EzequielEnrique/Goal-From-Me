@@ -170,6 +170,10 @@ private fun TodayTab(vm: GameViewModel, c: Career) {
         }
         Vspace(14.dp)
 
+        if (vm.newSkills.isNotEmpty()) {
+            SkillUnlockCard(vm.newSkills, vm::dismissSkills)
+            Vspace(12.dp)
+        }
         vm.lastDay?.let { day ->
             if (day.gains.isNotEmpty() || day.note.isNotEmpty()) {
                 Panel {
@@ -291,7 +295,7 @@ private fun OffersCard(vm: GameViewModel, c: Career) {
                         Hspace(12.dp)
                         Column(Modifier.weight(1f)) {
                             Text(club.name, style = T.Title)
-                            Text(TIER_NAMES[club.tier], style = T.Small)
+                            Text(c.tierName(club.tier), style = T.Small)
                         }
                     }
                     Vspace(8.dp)
@@ -447,6 +451,25 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
         Vspace(4.dp)
         Text("El número chico es lo que ya llevas hacia el próximo punto. Los resaltados pesan más en tu media.", style = T.Small)
 
+        Vspace(20.dp)
+        SectionLabel("Habilidades")
+        Vspace(8.dp)
+        com.goalfromme.model.Skill.entries.forEach { sk ->
+            val have = p.attr(sk.attr)
+            val ok = have >= sk.need
+            Panel(Modifier.padding(bottom = 6.dp), padding = 10.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(sk.label + if (sk.passive) " · pasiva" else "", style = T.Title.copy(color = if (ok) C.Lime else C.Faint))
+                        Text(
+                            if (ok) sk.blurb else "Se desbloquea con ${sk.attr.label} ${sk.need}. Llevas ${have.toInt()}.",
+                            style = T.Small.copy(color = if (ok) C.Muted else C.Faint),
+                        )
+                    }
+                    Text(if (ok) "✓" else "${sk.need}", style = T.Title.copy(color = if (ok) C.Lime else C.Faint))
+                }
+            }
+        }
         Vspace(20.dp)
         SectionLabel("Rasgos")
         Vspace(8.dp)
@@ -628,7 +651,7 @@ private fun StoryTab(c: Career) {
             .padding(16.dp),
     ) {
         Text("TU HISTORIA", style = T.Display.copy(fontSize = 34.sp))
-        Text("Capítulo ${c.chapter} · ${TIER_NAMES.getOrElse(c.chapter - 1) { "" }}", style = T.Small)
+        Text("Capítulo ${c.chapter} · ${c.tierName(c.chapter - 1)}", style = T.Small)
         Vspace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TotalBox("PJ", "${all.sumOf { it.apps }}", Modifier.weight(1f))

@@ -55,7 +55,12 @@ fun SceneScreen(
     onFinished: (SceneResult) -> Unit,
 ) {
     val sim = remember(spec) { SceneSim(spec) }
-    val scene = remember(spec) { PixelScene(spec.env, spec.stats.look, spec.seed xor 0x57AD1L) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scene = remember(spec) {
+        PixelScene(spec.env, spec.stats.look, spec.seed xor 0x57AD1L).also {
+            it.sprites.typeface = runCatching { ctx.resources.getFont(com.goalfromme.R.font.jersey10) }.getOrNull()
+        }
+    }
     val rig = scene.rig
     // La cámara arranca sobre la pelota, sin barrido desde cualquier lado.
     remember(spec) { rig.update(sim, 1f) }

@@ -103,6 +103,7 @@ object Narrator {
         SceneOutcome.BLOCKED -> r.of("La cruzó un defensor.", "Rebota en la defensa.", "No pasó ni la primera línea.")
         SceneOutcome.TACKLED -> r.of("Se la quitan limpio a $me.", "$me la pierde en el intento.", "Bien el defensor, le roba la pelota.")
         SceneOutcome.INTERCEPTED -> r.of("El pase no llega. Cortado.", "Le leyeron el pase a $me.", "Anticipa la defensa de $rival.")
+        SceneOutcome.BAD_PASS -> r.of("El pase se va largo. Nadie llega.", "$me la toca mal y se pierde.", "Demasiada fuerza: la pelota sale.")
         SceneOutcome.LOST_DUEL -> r.of("Saltó bien, pero saltó solo el otro.", "Gana la marca por arriba.", "$me no llega a conectar.")
         SceneOutcome.MATE_MISSED -> r.of("Tenía el gol en el pie y no pudo.", "El pase era de gol. La definición, no.", "Se perdió una clarísima tras el pase de $me.")
         SceneOutcome.FOUL_WON -> r.of("¡Falta! $me se levanta pidiendo tarjeta.", "El árbitro la vio. Falta a favor.", "No lo pudieron parar de otra manera.")

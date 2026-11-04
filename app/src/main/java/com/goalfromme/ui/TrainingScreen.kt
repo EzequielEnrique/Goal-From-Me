@@ -110,6 +110,8 @@ private fun ResultView(vm: GameViewModel, title: String, grade: Grade) {
             Text(grade.label, style = T.Headline.copy(color = accent))
             Text("Puntaje ${(vm.trainingScore * 100).toInt()}%", style = T.Small)
             Vspace(18.dp)
+            SkillUnlockCard(vm.newSkills, vm::dismissSkills)
+            if (vm.newSkills.isNotEmpty()) Vspace(10.dp)
             if (day != null) {
                 Panel {
                     Column(Modifier.fillMaxWidth()) {

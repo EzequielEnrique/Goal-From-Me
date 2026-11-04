@@ -62,6 +62,9 @@ import com.goalfromme.scene.ActorSpec
 import com.goalfromme.scene.Ball
 import com.goalfromme.scene.Pose
 import com.goalfromme.scene.Side
+import com.goalfromme.engine.RealWorld
+import com.goalfromme.model.Club
+import com.goalfromme.model.ClubStyle
 import com.goalfromme.ui.pixel.PixelCam
 import com.goalfromme.ui.pixel.PixelCanvas
 import com.goalfromme.ui.pixel.PixelScene
@@ -114,6 +117,7 @@ fun TitleScreen(vm: GameViewModel) {
         AlertDialog(
             onDismissRequest = { confirmNew = false },
             containerColor = C.Surface,
+            shape = PxShape,
             title = { Text("¿Empezar de cero?", style = T.Headline) },
             text = { Text("Sólo hay una historia a la vez. Si empiezas otra, se borra la carrera de ${career?.player?.fullName}.", style = T.Body) },
             confirmButton = {
@@ -218,9 +222,15 @@ fun CreationScreen(vm: GameViewModel) {
     var position by remember { mutableStateOf(Position.DELANTERO) }
     var foot by remember { mutableStateOf(Foot.DERECHO) }
     var look by remember { mutableStateOf(Appearance()) }
+    // Paso 4: club real (o empezar de abajo con clubes ficticios).
+    var realMode by remember { mutableStateOf(false) }
+    var continent by remember { mutableStateOf(RealWorld.CONTINENTS.first()) }
+    var leagueKey by remember { mutableStateOf<String?>(null) }
+    var pickedClub by remember { mutableStateOf<String?>(null) }
+    val pickedReal = leagueKey?.let { k -> RealWorld.league(k).clubs.firstOrNull { it.name == pickedClub } }
 
-    val kitA = C.Lime
-    val kitB = C.Bg
+    val kitA = pickedReal?.let { Color(it.primary) } ?: C.Lime
+    val kitB = pickedReal?.let { Color(it.secondary) } ?: C.Bg
     val nameOk = first.isNotBlank() && last.isNotBlank()
 
     Column(
@@ -232,12 +242,13 @@ fun CreationScreen(vm: GameViewModel) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                SectionLabel("Paso ${step + 1} de 3")
+                SectionLabel("Paso ${step + 1} de 4")
                 Text(
                     when (step) {
                         0 -> "¿Quién eres?"
                         1 -> "¿Cómo juegas?"
-                        else -> "Tu pinta"
+                        2 -> "Tu pinta"
+                        else -> "Tu club"
                     },
                     style = T.Display,
                 )
@@ -260,7 +271,7 @@ fun CreationScreen(vm: GameViewModel) {
                 0 -> {
                     OutlinedTextField(
                         value = first, onValueChange = { first = it.take(14) },
-                        label = { Text("Nombre") }, singleLine = true, colors = inputColors,
+                        label = { Text("Nombre") }, singleLine = true, colors = inputColors, shape = PxShape,
                         textStyle = T.Body,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth(),
@@ -268,7 +279,7 @@ fun CreationScreen(vm: GameViewModel) {
                     Vspace(10.dp)
                     OutlinedTextField(
                         value = last, onValueChange = { last = it.take(16) },
-                        label = { Text("Apellido (el que dirá el relator)") }, singleLine = true, colors = inputColors,
+                        label = { Text("Apellido (el que dirá el relator)") }, singleLine = true, colors = inputColors, shape = PxShape,
                         textStyle = T.Body,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth(),
@@ -276,7 +287,7 @@ fun CreationScreen(vm: GameViewModel) {
                     Vspace(10.dp)
                     OutlinedTextField(
                         value = number, onValueChange = { v -> number = v.filter { it.isDigit() }.take(2) },
-                        label = { Text("Número de camiseta") }, singleLine = true, colors = inputColors,
+                        label = { Text("Número de camiseta") }, singleLine = true, colors = inputColors, shape = PxShape,
                         textStyle = T.Body,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
@@ -316,31 +327,127 @@ fun CreationScreen(vm: GameViewModel) {
                         Foot.entries.forEach { f -> SelectChip(f.label, f == foot) { foot = f } }
                     }
                 }
-                else -> {
+                2 -> {
                     LookEditor(look) { look = it }
                 }
+                else -> ClubPicker(
+                    realMode, continent, leagueKey, pickedClub,
+                    onMode = { realMode = it; if (!it) { leagueKey = null; pickedClub = null } },
+                    onContinent = { continent = it; leagueKey = null; pickedClub = null },
+                    onLeague = { leagueKey = it; pickedClub = null },
+                    onClub = { pickedClub = it },
+                )
             }
         }
         Vspace(10.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step > 0) SecondaryButton("Atrás") { step-- }
             PrimaryButton(
-                if (step < 2) "Siguiente" else "Empezar la historia",
+                if (step < 3) "Siguiente" else "Empezar la historia",
                 Modifier.weight(1f),
-                enabled = step != 0 || nameOk,
+                enabled = (step != 0 || nameOk) && (step != 3 || !realMode || pickedReal != null),
             ) {
-                if (step < 2) {
+                if (step < 3) {
                     step++
                 } else {
                     vm.startCareer(
                         NewPlayerInput(
                             first.trim(), last.trim(), country, position, foot,
                             (number.toIntOrNull() ?: 9).coerceIn(1, 99), look,
+                            realLeague = if (realMode) leagueKey else null,
+                            realClub = if (realMode) pickedClub else null,
                         ),
                     )
                 }
             }
         }
+    }
+}
+
+/** Elegir el club: del mundo ficticio (arrancas de abajo) o uno real de su liga. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ClubPicker(
+    realMode: Boolean,
+    continent: String,
+    leagueKey: String?,
+    pickedClub: String?,
+    onMode: (Boolean) -> Unit,
+    onContinent: (String) -> Unit,
+    onLeague: (String) -> Unit,
+    onClub: (String) -> Unit,
+) {
+    Column {
+        ModeCard(
+            "Empezar de abajo", "Un club chico de una liga amateur inventada. Hay que ganarse todo, categoría por categoría.",
+            !realMode,
+        ) { onMode(false) }
+        Vspace(8.dp)
+        ModeCard(
+            "Fichar por un club real", "Elige un continente, una liga y el club de primera división con su camiseta. Empiezas entre los suplentes.",
+            realMode,
+        ) { onMode(true) }
+        if (!realMode) return@Column
+        Vspace(16.dp)
+        SectionLabel("Continente")
+        Vspace(8.dp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RealWorld.CONTINENTS.forEach { c -> SelectChip(c, c == continent) { onContinent(c) } }
+        }
+        Vspace(14.dp)
+        SectionLabel("Liga")
+        Vspace(8.dp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RealWorld.leaguesIn(continent).forEach { l ->
+                SelectChip("${l.country} · ${l.name}", l.key == leagueKey) { onLeague(l.key) }
+            }
+        }
+        val league = leagueKey?.let { RealWorld.league(it) } ?: return@Column
+        Vspace(14.dp)
+        SectionLabel("Club (${league.clubs.size})")
+        Vspace(8.dp)
+        league.clubs.sortedByDescending { it.quality }.forEach { rc ->
+            val sel = rc.name == pickedClub
+            val badge = Club(0, rc.name, rc.short, rc.city, rc.stadium, 3, 0f, 0f, ClubStyle.POSESION, rc.primary, rc.secondary, 0L)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(PxShape)
+                    .background(if (sel) C.Surface2 else C.Surface)
+                    .border(2.dp, if (sel) C.Lime else C.Line, PxShape)
+                    .clickable { onClub(rc.name) }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ClubBadge(badge, 38.dp)
+                Hspace(10.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(rc.name, style = T.Title.copy(color = if (sel) C.Lime else C.Text), maxLines = 1)
+                    Text("${rc.city} · ${rc.stadium}", style = T.Small, maxLines = 1)
+                }
+                Hspace(8.dp)
+                Text("${rc.quality.toInt()}", style = T.Title.copy(color = C.Muted))
+            }
+        }
+        Vspace(4.dp)
+        Text("El número es el nivel del club. En los de arriba vas a jugar poco al principio, pero compites con los mejores.", style = T.Small)
+    }
+}
+
+@Composable
+private fun ModeCard(title: String, blurb: String, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(PxShape)
+            .background(if (selected) C.Surface2 else C.Surface)
+            .border(2.dp, if (selected) C.Lime else C.Line, PxShape)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+    ) {
+        Text(title, style = T.Title.copy(color = if (selected) C.Lime else C.Text))
+        Text(blurb, style = T.Small)
     }
 }
 

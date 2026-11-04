@@ -47,6 +47,19 @@ object CareerEngine {
 
     fun canPlayToday(c: Career) = !c.player.isInjured && !c.suspended
 
+    /** Habilidades que la estadística ya permite y todavía no se registraron en la historia. */
+    fun newSkills(c: Career): List<com.goalfromme.model.Skill> =
+        com.goalfromme.model.Skills.unlocked(c.player).filter { "skill_${it.name}" !in c.milestones }
+
+    fun registerSkills(c0: Career): Career {
+        var c = c0
+        for (sk in newSkills(c0)) {
+            c = c.milestone("skill_${sk.name}", "Nueva habilidad: ${sk.label}", "${sk.attr.label} ${sk.need}: ${sk.blurb}")
+        }
+        return c
+    }
+
+
     fun scriptToday(c: Career): MatchScript {
         val round = c.matchRound ?: error("Hoy no hay partido")
         return AiDirector.scriptMatch(c, round, todaysFixture(c)!!)
@@ -439,6 +452,8 @@ object CareerEngine {
         if (c.stats.apps < 5 || avg < 6.2f) return emptyList()
         val candidates = c.clubs
             .filter { it.id != c.clubId && it.quality > c.club.quality + .5f && it.quality <= pull + 4f && it.tier <= c.club.tier + 2 }
+            // Con una liga real elegida, las ofertas llegan de clubes reales de esa liga.
+            .filter { c.realWorld == null || it.country.isNotEmpty() }
             .sortedByDescending { it.quality }
             .take(6)
             .shuffled(r)
@@ -451,7 +466,7 @@ object CareerEngine {
                 else -> "Empiezas de suplente"
             }
             val wage = wageFor(club.tier, ovr)
-            val line = if (club.tier > c.club.tier) "Te quieren en ${TIER_NAMES[club.tier]}." else "Un club más grande en tu misma liga."
+            val line = if (club.tier > c.club.tier) "Te quieren en ${c.tierName(club.tier)}." else "Un club más grande en tu misma liga."
             TransferOffer(club.id, wage, role, line)
         }
     }
@@ -475,7 +490,7 @@ object CareerEngine {
         if (raisedTier && club.tier + 1 > next.chapter) {
             val chapter = club.tier + 1
             next = next.copy(chapter = chapter).addDiary(
-                "Capítulo $chapter: ${TIER_NAMES[club.tier]}",
+                "Capítulo $chapter: ${next.tierName(club.tier)}",
                 CHAPTER_LINES.getOrElse(club.tier) { "Otro nivel." },
                 DiaryKind.HITO,
             )
@@ -498,7 +513,8 @@ object CareerEngine {
 
         // Ascensos y descensos, y un poco de cambio natural en cada club.
         val swaps = mutableListOf<Pair<Int, Int>>()
-        for (tier in 0..2) {
+        // Con una liga real elegida, la primera no cambia de clubes: nadie sube ni baja de ella.
+        for (tier in 0..(if (c0.realWorld != null) 1 else 2)) {
             val low = c0.leagues[tier]
             val high = c0.leagues[tier + 1]
             swaps += sortedTable(low).first().clubId to tier + 1
@@ -511,9 +527,9 @@ object CareerEngine {
             clubs[i] = old.copy(tier = newTier)
             if (id == c0.clubId) {
                 c = if (newTier > old.tier) {
-                    c.addDiary("¡Ascenso!", "${old.name} sube a ${TIER_NAMES[newTier]}.", DiaryKind.HITO)
+                    c.addDiary("¡Ascenso!", "${old.name} sube a ${c0.tierName(newTier)}.", DiaryKind.HITO)
                 } else {
-                    c.addDiary("Descenso", "${old.name} baja a ${TIER_NAMES[newTier]}. Duele.", DiaryKind.HITO)
+                    c.addDiary("Descenso", "${old.name} baja a ${c0.tierName(newTier)}. Duele.", DiaryKind.HITO)
                 }
             }
         }
@@ -522,7 +538,7 @@ object CareerEngine {
             club.copy(attack = club.attack + d + rng.nextFloat() - .5f, defense = club.defense + d + rng.nextFloat() - .5f)
         }
         val leagues = (0..3).map { tier ->
-            WorldGen.makeLeague(tier, drifted.filter { it.tier == tier }.map { it.id }, rng)
+            WorldGen.makeLeague(tier, drifted.filter { it.tier == tier }.map { it.id }, rng, c0.leagues[tier].name)
         }
         val club = drifted.first { it.id == c.clubId }
         var next = c.copy(
@@ -541,7 +557,7 @@ object CareerEngine {
         if (club.tier + 1 > next.chapter) {
             val chapter = club.tier + 1
             next = next.copy(chapter = chapter).addDiary(
-                "Capítulo $chapter: ${TIER_NAMES[club.tier]}",
+                "Capítulo $chapter: ${next.tierName(club.tier)}",
                 CHAPTER_LINES.getOrElse(club.tier) { "Otro nivel." },
                 DiaryKind.HITO,
             )

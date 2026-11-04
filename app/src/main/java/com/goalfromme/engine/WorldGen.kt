@@ -51,8 +51,53 @@ object Names {
     )
     val COUNTRIES = listOf(
         "Argentina", "Uruguay", "Chile", "Paraguay", "Bolivia", "Perú", "Colombia", "Venezuela", "Ecuador",
-        "México", "Brasil", "España", "Costa Rica", "Honduras", "Guatemala", "El Salvador", "República Dominicana",
+        "México", "Brasil", "España", "Inglaterra", "Alemania", "Italia", "Francia", "Portugal", "Arabia Saudita",
+        "Costa Rica", "Honduras", "Guatemala", "El Salvador", "República Dominicana",
     )
+
+    /** Nombres y apellidos por país de los clubes reales (todos inventados al combinarlos). */
+    private class Pool(val first: List<String>, val last: List<String>)
+    private val POOLS = mapOf(
+        "Brasil" to Pool(
+            listOf("Gabriel", "Matheus", "Lucas", "Pedro", "Rafael", "Thiago", "Felipe", "Vinícius", "Bruno", "Gustavo", "Caio", "Davi"),
+            listOf("Silva", "Souza", "Oliveira", "Santos", "Lima", "Pereira", "Costa", "Ribeiro", "Almeida", "Barbosa", "Rocha", "Martins", "Nascimento", "Carvalho", "Teixeira", "Moreira", "Cardoso", "Araújo", "Campos", "Duarte", "Freitas", "Gomes", "Nunes", "Pinto", "Vieira"),
+        ),
+        "Inglaterra" to Pool(
+            listOf("Jack", "Harry", "Oliver", "George", "Charlie", "Jamie", "Callum", "Ryan", "Liam", "Tom", "Declan", "Kyle"),
+            listOf("Smith", "Taylor", "Walker", "Wright", "Hughes", "Turner", "Parker", "Bennett", "Clarke", "Hall", "Cooper", "Ward", "Morgan", "Bailey", "Murray", "Fletcher", "Grant", "Harrison", "Knight", "Lawson", "Mills", "Newton", "Palmer", "Reid", "Shaw"),
+        ),
+        "España" to Pool(
+            listOf("Álvaro", "Pablo", "Sergio", "Adrián", "Iker", "Dani", "Raúl", "Hugo", "Marc", "Jorge", "Aitor", "Unai"),
+            listOf("García", "Fernández", "López", "Martínez", "Sánchez", "Pérez", "Gómez", "Ruiz", "Díaz", "Moreno", "Romero", "Navarro", "Torres", "Domínguez", "Gil", "Serrano", "Blanco", "Molina", "Castro", "Ortega", "Rubio", "Marín", "Iglesias", "Delgado", "Cano"),
+        ),
+        "Alemania" to Pool(
+            listOf("Lukas", "Jonas", "Finn", "Leon", "Felix", "Niklas", "Moritz", "Tim", "Jan", "Max", "Paul", "Luca"),
+            listOf("Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Hoffmann", "Schulz", "Koch", "Richter", "Klein", "Wolf", "Neumann", "Schwarz", "Zimmermann", "Braun", "Krüger", "Hartmann", "Lange", "Werner", "Krause", "Lehmann", "Köhler"),
+        ),
+        "Italia" to Pool(
+            listOf("Matteo", "Lorenzo", "Alessandro", "Andrea", "Francesco", "Davide", "Federico", "Simone", "Luca", "Marco", "Nicolò", "Riccardo"),
+            listOf("Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "De Luca", "Costa", "Giordano", "Mancini", "Rizzo", "Lombardi", "Moretti", "Barbieri", "Fontana", "Santoro", "Mariani", "Rinaldi"),
+        ),
+        "Francia" to Pool(
+            listOf("Lucas", "Hugo", "Théo", "Louis", "Nathan", "Enzo", "Maxime", "Antoine", "Kylian", "Clément", "Romain", "Jules"),
+            listOf("Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel", "Girard", "André", "Mercier", "Dupont"),
+        ),
+        "Portugal" to Pool(
+            listOf("João", "Rodrigo", "Tiago", "Diogo", "Gonçalo", "André", "Rúben", "Nuno", "Pedro", "Miguel", "Bernardo", "Duarte"),
+            listOf("Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Jesus", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Alves", "Almeida", "Ribeiro", "Pinto", "Carvalho", "Teixeira", "Moreira", "Correia", "Mendes", "Nunes"),
+        ),
+        "México" to Pool(
+            listOf("Santiago", "Diego", "Emiliano", "Jesús", "Luis", "Carlos", "Miguel", "Raúl", "Hirving", "Edson", "Orbelín", "Uriel"),
+            listOf("Hernández", "García", "Martínez", "López", "González", "Rodríguez", "Pérez", "Sánchez", "Ramírez", "Flores", "Gómez", "Díaz", "Reyes", "Morales", "Cruz", "Ortiz", "Gutiérrez", "Chávez", "Ramos", "Ruiz", "Mendoza", "Aguilar", "Castillo", "Vargas", "Herrera"),
+        ),
+        "Arabia Saudita" to Pool(
+            listOf("Salem", "Mohammed", "Abdullah", "Saud", "Fahad", "Khalid", "Nasser", "Faisal", "Turki", "Yasser", "Ali", "Hassan"),
+            listOf("Al-Dawsari", "Al-Shehri", "Al-Faraj", "Al-Owais", "Al-Abed", "Al-Bulayhi", "Al-Ghannam", "Al-Harbi", "Al-Najei", "Al-Malki", "Al-Qahtani", "Al-Zahrani", "Al-Mutairi", "Al-Otaibi", "Al-Amri", "Al-Habsi", "Al-Sulaiti", "Al-Bishi", "Al-Jassim", "Al-Rashid", "Al-Subaie", "Al-Yami", "Al-Shamrani", "Al-Mansour", "Al-Saad"),
+        ),
+    )
+
+    fun firstFor(country: String) = POOLS[country]?.first ?: FIRST
+    fun lastFor(country: String) = POOLS[country]?.last ?: LAST
     val KITS = listOf(
         0xFFD62B2B to 0xFFFFFFFF, 0xFF1F5FFF to 0xFFFFFFFF, 0xFF12813E to 0xFFFFFFFF, 0xFFF2C81B to 0xFF111111,
         0xFF111418 to 0xFFF2C81B, 0xFFFFFFFF to 0xFF1F5FFF, 0xFF7A1FB8 to 0xFFFFFFFF, 0xFFFF7A1A to 0xFF111111,
@@ -74,10 +119,12 @@ object Roster {
     fun of(club: Club): List<NpcPlayer> {
         val rng = Random(club.seed)
         val used = mutableSetOf<String>()
+        val firsts = Names.firstFor(club.country)
+        val lasts = Names.lastFor(club.country)
         return LINES.mapIndexed { i, line ->
             var last: String
-            do { last = Names.LAST[rng.nextInt(Names.LAST.size)] } while (!used.add(last))
-            val first = Names.FIRST[rng.nextInt(Names.FIRST.size)]
+            do { last = lasts[rng.nextInt(lasts.size)] } while (!used.add(last))
+            val first = firsts[rng.nextInt(firsts.size)]
             val base = if (line >= 3) club.attack else if (line == 2) club.quality else club.defense
             val spread = if (i >= 11) rng.nextInt(-8, 1) else rng.nextInt(-5, 6)
             NpcPlayer("$first $last", last, if (i == 0) 1 else i + 1, (base + spread).coerceIn(25f, 94f), line)
@@ -93,30 +140,61 @@ object WorldGen {
 
     fun newCareer(input: NewPlayerInput, seed: Long): Career {
         val rng = Random(seed)
-        val clubs = generateClubs(rng)
+        val real = input.realLeague?.let { RealWorld.league(it) }
+        val clubs = if (real == null) generateClubs(rng) else generateRealClubs(real, rng)
         val leagues = (0..3).map { tier ->
-            makeLeague(tier, clubs.filter { it.tier == tier }.map { it.id }, rng)
+            val name = if (real != null && tier == 3) real.name else TIER_NAMES[tier]
+            makeLeague(tier, clubs.filter { it.tier == tier }.map { it.id }, rng, name)
         }
         val player = makePlayer(input, rng)
-        // Arrancas en un club un poco mejor que tú: hay que ganarse el lugar.
-        val startClub = clubs.filter { it.tier == 0 }.minBy { kotlin.math.abs(it.quality - (player.overall + 2.5f)) }
+        // Arrancas en un club un poco mejor que tú: hay que ganarse el lugar. Con un club real, en el que elegiste.
+        val picked = if (real != null) clubs.firstOrNull { it.tier == 3 && it.name == input.realClub } else null
+        val startClub = picked ?: clubs.filter { it.tier == 0 }.minBy { kotlin.math.abs(it.quality - (player.overall + 2.5f)) }
+        val isReal = picked != null
         return Career(
             seed = seed,
             player = player,
             clubs = clubs,
             leagues = leagues,
             clubId = startClub.id,
-            stats = SeasonStats(season = 1, clubName = startClub.name, tier = 0, startOverall = player.overall),
+            stats = SeasonStats(season = 1, clubName = startClub.name, tier = startClub.tier, startOverall = player.overall),
+            chapter = if (isReal) 4 else 1,
+            weeklyWage = if (isReal) 120L else 40L,
+            realWorld = if (isReal) real?.key else null,
             diary = listOf(
                 DiaryEntry(
                     0,
-                    "Capítulo 1: El pibe nuevo",
-                    "${player.fullName}, ${player.age} años, llega a ${startClub.name}. Le dan una camiseta " +
-                        "con el ${player.number} y un lugar en el fondo del banco. Nadie lo conoce todavía.",
+                    if (isReal) "Capítulo 1: La camiseta de ${startClub.name}" else "Capítulo 1: El pibe nuevo",
+                    if (isReal) {
+                        "${player.fullName}, ${player.age} años, firma su primer contrato con ${startClub.name} (${startClub.city}). " +
+                            "Le dan el ${player.number} y un lugar entre los suplentes de la ${real?.name}. Todo está por ganarse."
+                    } else {
+                        "${player.fullName}, ${player.age} años, llega a ${startClub.name}. Le dan una camiseta " +
+                            "con el ${player.number} y un lugar en el fondo del banco. Nadie lo conoce todavía."
+                    },
                     DiaryKind.HITO,
                 ),
             ),
         )
+    }
+
+    /** Clubes de la liga real en la categoría más alta, y tres divisiones ficticias debajo. */
+    private fun generateRealClubs(real: RealLeague, rng: Random): List<Club> {
+        val out = ArrayList<Club>()
+        real.clubs.forEachIndexed { i, rc ->
+            val style = rc.style ?: Names.STYLES[((rc.name.hashCode() % 5) + 5) % 5]
+            val tilt = when (style) {
+                ClubStyle.PRESION, ClubStyle.CONTRA -> 1.5f
+                ClubStyle.BLOQUE_BAJO, ClubStyle.FISICO -> -1.5f
+                else -> rng.nextFloat() * 2f - 1f
+            }
+            out += Club(
+                id = i, name = rc.name, short = rc.short, city = rc.city, stadium = rc.stadium, tier = 3,
+                attack = rc.quality + tilt, defense = rc.quality - tilt, style = style,
+                primary = rc.primary, secondary = rc.secondary, seed = rng.nextLong(), country = real.country,
+            )
+        }
+        return out + generateClubs(rng, 0..2, startId = out.size)
     }
 
     private fun makePlayer(input: NewPlayerInput, rng: Random): PlayerState {
@@ -139,11 +217,11 @@ object WorldGen {
         )
     }
 
-    private fun generateClubs(rng: Random): List<Club> {
+    private fun generateClubs(rng: Random, tiers: IntRange = 0..3, startId: Int = 0): List<Club> {
         val towns = Names.TOWNS.shuffled(rng).toMutableList()
         val clubs = mutableListOf<Club>()
-        var id = 0
-        for (tier in 0..3) {
+        var id = startId
+        for (tier in tiers) {
             val (lo, hi) = TIER_RANGE[tier]
             repeat(CLUBS_PER_LEAGUE) {
                 val town = towns.removeAt(0)
@@ -170,16 +248,19 @@ object WorldGen {
         return clubs
     }
 
-    fun makeLeague(tier: Int, clubIds: List<Int>, rng: Random): League = League(
+    fun makeLeague(tier: Int, clubIds: List<Int>, rng: Random, name: String = TIER_NAMES[tier]): League = League(
         tier = tier,
-        name = TIER_NAMES[tier],
+        name = name,
         clubIds = clubIds,
         rounds = roundRobin(clubIds.shuffled(rng)),
         table = clubIds.map { TableRow(it) },
     )
 
-    /** Liga de ida y vuelta con el método del círculo: 18 fechas para 10 clubes. */
-    fun roundRobin(ids: List<Int>): List<List<Fixture>> {
+    /**
+     * Calendario con el método del círculo, siempre de [com.goalfromme.model.ROUNDS_PER_SEASON] fechas: para 10 clubes
+     * es ida y vuelta completa; en ligas más grandes (20 o 30 clubes) cada uno juega 18 de los partidos posibles.
+     */
+    fun roundRobin(ids: List<Int>, rounds: Int = com.goalfromme.model.ROUNDS_PER_SEASON): List<List<Fixture>> {
         val rotating = ids.toMutableList()
         val n = rotating.size
         val first = (0 until n - 1).map { r ->
@@ -192,7 +273,8 @@ object WorldGen {
             round
         }
         val second = first.map { round -> round.map { Fixture(it.away, it.home) } }
-        return first + second
+        val all = first + second
+        return List(rounds) { all[it % all.size] }
     }
 }
 
@@ -204,4 +286,7 @@ data class NewPlayerInput(
     val foot: Foot,
     val number: Int,
     val look: Appearance,
+    /** Clave de la liga real (AR, EN…) y nombre del club elegido; null para empezar de abajo con clubes ficticios. */
+    val realLeague: String? = null,
+    val realClub: String? = null,
 )

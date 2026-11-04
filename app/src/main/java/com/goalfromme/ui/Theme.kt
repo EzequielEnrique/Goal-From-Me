@@ -279,3 +279,29 @@ fun Hspace(w: Dp) = Spacer(Modifier.width(w))
 
 @Composable
 fun Vspace(h: Dp) = Spacer(Modifier.height(h))
+
+
+/** Aviso de habilidades nuevas: se muestra donde sea que el jugador las haya desbloqueado. */
+@Composable
+fun SkillUnlockCard(skills: List<com.goalfromme.model.Skill>, onDismiss: () -> Unit) {
+    if (skills.isEmpty()) return
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .pxShadow()
+            .clip(PxShape)
+            .background(C.Lime)
+            .border(3.dp, C.Ink, PxShape)
+            .clickable(onClick = onDismiss)
+            .padding(14.dp),
+    ) {
+        Text("¡HABILIDAD DESBLOQUEADA!", style = T.Label.copy(color = C.Ink))
+        Spacer(Modifier.height(4.dp))
+        skills.forEach { sk ->
+            Text(sk.label, style = T.Headline.copy(color = C.Ink))
+            Text("${sk.attr.label} ${sk.need} · ${sk.blurb}", style = T.Small.copy(color = C.Ink))
+            Spacer(Modifier.height(4.dp))
+        }
+        Text("Toca para cerrar. La verás en las jugadas.", style = T.Small.copy(color = C.Ink))
+    }
+}

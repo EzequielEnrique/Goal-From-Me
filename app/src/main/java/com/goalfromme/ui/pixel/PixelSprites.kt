@@ -40,6 +40,37 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
 
     private fun opaque(c: Long) = c.toInt() or (0xFF shl 24)
 
+    private fun colorDistance(a: Int, b: Int): Int {
+        val dr = (a shr 16 and 255) - (b shr 16 and 255)
+        val dg = (a shr 8 and 255) - (b shr 8 and 255)
+        val db = (a and 255) - (b and 255)
+        return kotlin.math.sqrt((dr * dr + dg * dg + db * db).toFloat()).toInt()
+    }
+
+    private val tagPaint = Paint().apply { isAntiAlias = false; textAlign = Paint.Align.CENTER; textSize = 10f }
+    var typeface: android.graphics.Typeface? = null
+        set(v) { field = v; tagPaint.typeface = v }
+
+    /** Cartelito sobre un jugador: caja oscura con el texto en el color de la jugada. */
+    fun drawTag(c: Canvas, p: Proj, a: Actor, text: String, color: Int, age: Float, left: Float) {
+        val fadeIn = (age / .12f).coerceIn(0f, 1f)
+        val fadeOut = (left / .25f).coerceIn(0f, 1f)
+        if (fadeIn * fadeOut <= 0f) return
+        val u = (p.ppm / 10.5f * (a.height / 1.8f)).coerceAtLeast(.7f)
+        val cx = p.sx(a.x)
+        val top = p.sy(a.y, a.z) - (22f * u).roundToInt() - 7 - (sin(age * 8f) * 1f).roundToInt()
+        val w = tagPaint.measureText(text).roundToInt() + 6
+        val h = 11
+        fill.color = withAlpha(0xFF05100E.toInt(), .85f * fadeOut)
+        c.drawRect((cx - w / 2).toFloat(), top.toFloat(), (cx + w / 2).toFloat(), (top + h).toFloat(), fill)
+        fill.color = withAlpha(color, fadeOut)
+        c.drawRect((cx - w / 2).toFloat(), (top + h - 1).toFloat(), (cx + w / 2).toFloat(), (top + h).toFloat(), fill)
+        // Punta hacia el jugador.
+        c.drawRect((cx - 1).toFloat(), (top + h).toFloat(), (cx + 1).toFloat(), (top + h + 2).toFloat(), fill)
+        tagPaint.color = withAlpha(color, fadeOut)
+        c.drawText(text, cx.toFloat(), (top + h - 3).toFloat(), tagPaint)
+    }
+
     private fun kitFor(a: Actor): Kit = kits.getOrPut(a) {
         val looks = a.spec.looks
         val me = a.side == Side.ME
@@ -53,7 +84,15 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         val secondary: Int
         when {
             keeper -> { primary = 0xFFFF9F1A.toInt(); secondary = 0xFF1E1E1E.toInt() }
-            a.side == Side.RIVAL -> { primary = opaque(env.rivalPrimary); secondary = opaque(env.rivalSecondary) }
+            a.side == Side.RIVAL -> {
+                // Si las dos camisetas se parecen, el rival usa la alternativa: se tiene que distinguir de un vistazo.
+                val mine = opaque(env.myPrimary)
+                val rp = opaque(env.rivalPrimary)
+                if (colorDistance(mine, rp) < 90) {
+                    primary = if (colorDistance(mine, 0xFFFFFFFF.toInt()) > 150) 0xFFFFFFFF.toInt() else 0xFF15171A.toInt()
+                    secondary = opaque(env.rivalSecondary)
+                } else { primary = rp; secondary = opaque(env.rivalSecondary) }
+            }
             else -> { primary = opaque(env.myPrimary); secondary = opaque(env.mySecondary) }
         }
         Kit(
@@ -187,7 +226,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         val kit = kitFor(a)
         val me = a.side == Side.ME
         val pose = a.pose
-        val hd = if ((pose == Pose.KICK || pose == Pose.HEADER || pose == Pose.FEINT) && !a.aimHeading.isNaN()) a.aimHeading else a.heading
+        val hd = if ((pose == Pose.KICK || pose == Pose.RABONA || pose == Pose.BACKHEEL || pose == Pose.HEADER || pose == Pose.FEINT) && !a.aimHeading.isNaN()) a.aimHeading else a.heading
         val ch = cos(hd)
         val sh = sin(hd)
         val view = when {
@@ -210,6 +249,10 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             Pose.FALLEN -> {
                 flip = if (a.spec.looks % 2 == 0) 1 else -1
                 lying(kit, 1, 0f)
+            }
+            Pose.BICYCLE -> {
+                flip = if (ch >= 0f) 1 else -1
+                lying(kit, 3, 0f)
             }
             Pose.SLIDE -> {
                 flip = if (abs(ch) > .25f) (if (ch >= 0f) 1 else -1) else (if (a.spec.looks % 2 == 0) 1 else -1)
@@ -277,7 +320,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         var kx = 0f
         var ky = 0f
         var kicking = false
-        if (pose == Pose.KICK || pose == Pose.FEINT) {
+        if (pose == Pose.KICK || pose == Pose.FEINT || pose == Pose.RABONA || pose == Pose.BACKHEEL) {
             val c = max(.05f, a.kickContact)
             val t = a.poseT
             val sw = if (pose == Pose.FEINT) sin(t * 18f) * .7f else when {
@@ -291,6 +334,16 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             val power = .6f + a.kickPower * .6f
             kx = ax * 5.2f * sw * power * (if (view == View.SIDE) 1f else .4f)
             ky = -ays * 5.2f * sw * power + (if (sw > 0f) 1.4f * sw else 0f)
+            val swPos = max(0f, sw)
+            if (pose == Pose.BACKHEEL) {
+                // El taco: el pie va hacia atrás, por debajo de la cadera.
+                kx = -(if (view == View.SIDE) 1f else 0f) * 4.6f * swPos
+                ky = -3.2f * swPos
+            } else if (pose == Pose.RABONA) {
+                // La rabona: el pie pasa por detrás de la pierna de apoyo.
+                kx = if (view == View.SIDE) -4f * swPos else (if (a.kickLeft) 3.6f else -3.6f) * swPos
+                ky = -2.6f * swPos
+            }
             kicking = true
         }
 
@@ -492,6 +545,21 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
                 r(3.2f, .6f, 6.2f, 4f, k.skin)
                 r(3.2f, 3f, 6.2f, 4f, k.hair)
                 r(0f, 3.4f, 3f, 4.6f, k.shirt)
+            }
+            3 -> {
+                // Chilena: de espaldas en el aire, una pierna arriba y la otra pateando.
+                r(-3.2f, 3f, 3.2f, 6.4f, k.shirt)
+                r(-3.2f, 3f, 3.2f, 3.9f, k.shade)
+                r(-6.4f, 3.4f, -3.2f, 6.8f, k.skin)
+                r(-6.4f, 4.4f, -5.2f, 5.4f, 0xFF1C1512.toInt())
+                r(-6.4f, 3.4f, -3.2f, 4.2f, k.hair)
+                r(3.2f, 2.6f, 5.8f, 5.2f, k.shorts)
+                limb(5f, 4.4f, 8.6f, 9.4f, 2.2f, k.skin)
+                limb(8.1f, 8.6f, 9f, 10.2f, 2.4f, k.sock)
+                r(8f, 10f, 11f, 11.4f, k.boots)
+                limb(4.6f, 3.2f, 8.4f, 3.6f, 2.2f, k.skin)
+                r(7.6f, 2.8f, 10.6f, 4.2f, k.boots)
+                r(-2f, 1f, 1.4f, 3f, k.shirt)
             }
             else -> {
                 r(-3f, .2f, 3f, 3.4f, k.shirt)
