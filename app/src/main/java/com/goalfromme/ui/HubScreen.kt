@@ -1,0 +1,693 @@
+package com.goalfromme.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.goalfromme.GameViewModel
+import com.goalfromme.ai.AiDirector
+import com.goalfromme.engine.Activity
+import com.goalfromme.engine.CareerEngine
+import com.goalfromme.engine.Fame
+import com.goalfromme.engine.Grade
+import com.goalfromme.engine.Intensity
+import com.goalfromme.engine.Progression
+import com.goalfromme.model.Attr
+import com.goalfromme.model.Career
+import com.goalfromme.model.DiaryKind
+import com.goalfromme.model.OVERALL_WEIGHTS
+import com.goalfromme.model.Palette
+import com.goalfromme.model.TIER_NAMES
+import com.goalfromme.model.TableRow
+import com.goalfromme.model.Trait
+import com.goalfromme.model.overall
+import com.goalfromme.model.overallExact
+import java.text.NumberFormat
+import java.util.Locale
+
+private val es = Locale("es")
+private fun money(v: Long) = "$" + NumberFormat.getIntegerInstance(es).format(v)
+private fun dec(v: Float, d: Int = 2) = String.format(es, "%.${d}f", v)
+
+@Composable
+fun HubScreen(vm: GameViewModel) {
+    val c = vm.career ?: return
+    Column(Modifier.fillMaxSize()) {
+        HubHeader(c)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (vm.hubTab) {
+                0 -> TodayTab(vm, c)
+                1 -> PlayerTab(vm, c)
+                2 -> LeagueTab(c)
+                else -> StoryTab(c)
+            }
+        }
+        BottomTabs(vm.hubTab, c.player.traitPoints > 0) { vm.hubTab = it }
+    }
+}
+
+@Composable
+private fun HubHeader(c: Career) {
+    val p = c.player
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(C.Surface)
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(50.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(C.Lime),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("${p.overall}", style = T.Display.copy(color = C.Bg, fontSize = 30.sp))
+        }
+        Hspace(12.dp)
+        Column(Modifier.weight(1f)) {
+            Text(p.fullName, style = T.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${p.position.label} · ${p.age} años · ${money(c.money)}", style = T.Small, maxLines = 1)
+        }
+        ClubBadge(c.club, 42.dp)
+    }
+}
+
+@Composable
+private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit) {
+    val tabs = listOf("HOY", "JUGADOR", "LIGA", "HISTORIA")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(C.Surface)
+            .navigationBarsPadding(),
+    ) {
+        tabs.forEachIndexed { i, t ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(56.dp)
+                    .clickable { onPick(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        t,
+                        style = T.Label.copy(
+                            fontSize = 15.sp,
+                            color = if (selected == i) C.Lime else C.Muted,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                    if (i == 1 && playerDot) {
+                        Hspace(5.dp)
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(C.Amber))
+                    }
+                }
+                if (selected == i) {
+                    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(.7f).height(3.dp).background(C.Lime))
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- HOY
+
+@Composable
+private fun TodayTab(vm: GameViewModel, c: Career) {
+    val p = c.player
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(c.weekday.uppercase(), style = T.Display)
+            Hspace(10.dp)
+            Text("Temporada ${c.season} · semana ${c.week}", style = T.Small, modifier = Modifier.padding(bottom = 5.dp))
+        }
+        Vspace(12.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Meter("Energía", p.energy, if (p.energy < 35f) C.Red else C.Lime, Modifier.weight(1f))
+            Meter("Forma", p.form, C.Sky, Modifier.weight(1f))
+            Meter("Ánimo", p.morale, C.Amber, Modifier.weight(1f))
+        }
+        Vspace(14.dp)
+
+        vm.lastDay?.let { day ->
+            if (day.gains.isNotEmpty() || day.note.isNotEmpty()) {
+                Panel {
+                    Column {
+                        if (day.gains.isNotEmpty()) {
+                            Text(
+                                day.gains.entries.joinToString("   ") { (a, g) -> "+${dec(g)} ${a.label}" },
+                                style = T.Title.copy(color = C.Lime),
+                            )
+                            Vspace(2.dp)
+                        }
+                        Text(day.note, style = T.Body.copy(color = C.Muted))
+                    }
+                }
+                Vspace(12.dp)
+            }
+        }
+        vm.message?.let { m ->
+            if (m.isNotEmpty()) {
+                Panel { Text(m, style = T.Body) }
+                Vspace(12.dp)
+            }
+        }
+
+        when {
+            c.retired -> RetiredCard(vm, c)
+            c.pendingEvent != null -> EventCard(vm, c)
+            c.pendingOffers.isNotEmpty() -> OffersCard(vm, c)
+            c.isMatchDay -> MatchDayCard(vm, c)
+            p.isInjured -> InjuryCard(vm, c)
+            else -> TrainingCard(vm, c)
+        }
+    }
+}
+
+@Composable
+private fun MatchDayCard(vm: GameViewModel, c: Career) {
+    val fx = CareerEngine.todaysFixture(c) ?: return
+    val home = fx.home == c.clubId
+    val opp = c.clubById(if (home) fx.away else fx.home)
+    val score = AiDirector.selectionScore(c)
+    val playable = CareerEngine.canPlayToday(c)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(C.Surface2)
+            .border(2.dp, C.Lime, RoundedCornerShape(18.dp))
+            .padding(18.dp),
+    ) {
+        Text("DÍA DE PARTIDO", style = T.Display.copy(color = C.Lime, fontSize = 30.sp))
+        Text("Fecha ${c.matchRound} · ${if (home) "Local" else "Visitante"}", style = T.Small)
+        Vspace(14.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClubBadge(if (home) c.club else opp, 52.dp)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("VS", style = T.Display.copy(fontSize = 26.sp, color = C.Muted))
+            }
+            ClubBadge(if (home) opp else c.club, 52.dp)
+        }
+        Vspace(6.dp)
+        Text(opp.name, style = T.Title)
+        Text("Estilo: ${opp.style.label.lowercase()}", style = T.Small)
+        Vspace(14.dp)
+        if (playable) {
+            Text("Tu rol: ${AiDirector.roleLabel(score)}", style = T.Body)
+            Vspace(12.dp)
+            PrimaryButton("Ir al estadio", onClick = vm::goToMatch)
+        } else {
+            Text(if (c.player.isInjured) "Estás lesionado: ${c.player.injuryDays} días más." else "Estás suspendido por esta fecha.", style = T.Body.copy(color = C.Amber))
+            Vspace(12.dp)
+            PrimaryButton("Ver el resultado", onClick = vm::goToMatch)
+        }
+    }
+}
+
+@Composable
+private fun InjuryCard(vm: GameViewModel, c: Career) {
+    Panel {
+        Column {
+            Text("Lesionado", style = T.Headline.copy(color = C.Red))
+            Text("Te quedan ${c.player.injuryDays} días de recuperación. No se puede entrenar.", style = T.Body)
+            Vspace(12.dp)
+            PrimaryButton("Kinesiología y avanzar el día", onClick = vm::recoverDay)
+        }
+    }
+}
+
+@Composable
+private fun EventCard(vm: GameViewModel, c: Career) {
+    val e = c.pendingEvent ?: return
+    Panel {
+        Column {
+            SectionLabel("Algo pasó hoy")
+            Vspace(2.dp)
+            Text(e.title, style = T.Headline)
+            Vspace(4.dp)
+            Text(e.text, style = T.Body)
+            Vspace(14.dp)
+            PrimaryButton(e.optionA) { vm.resolveEvent(true) }
+            Vspace(8.dp)
+            SecondaryButton(e.optionB, Modifier.fillMaxWidth()) { vm.resolveEvent(false) }
+        }
+    }
+}
+
+@Composable
+private fun OffersCard(vm: GameViewModel, c: Career) {
+    Column {
+        Text("MERCADO DE PASES", style = T.Display.copy(fontSize = 28.sp))
+        Text("Terminó la temporada y te llamaron. Decide con calma.", style = T.Body.copy(color = C.Muted))
+        Vspace(12.dp)
+        c.pendingOffers.forEach { o ->
+            val club = c.clubById(o.clubId)
+            Panel(Modifier.padding(bottom = 10.dp)) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ClubBadge(club, 44.dp)
+                        Hspace(12.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(club.name, style = T.Title)
+                            Text(TIER_NAMES[club.tier], style = T.Small)
+                        }
+                    }
+                    Vspace(8.dp)
+                    Text(o.pitch, style = T.Body)
+                    Text("${o.role} · ${money(o.weeklyWage)} por semana", style = T.Small)
+                    Vspace(10.dp)
+                    PrimaryButton("Firmar") { vm.acceptOffer(o) }
+                }
+            }
+        }
+        SecondaryButton("Me quedo en ${c.club.name}", Modifier.fillMaxWidth(), onClick = vm::declineOffers)
+    }
+}
+
+@Composable
+private fun RetiredCard(vm: GameViewModel, c: Career) {
+    val all = c.history + c.stats
+    Panel {
+        Column {
+            Text("FIN DE LA HISTORIA", style = T.Display.copy(fontSize = 28.sp, color = C.Lime))
+            Vspace(6.dp)
+            Text("${c.player.fullName} colgó los botines a los ${c.player.age} años.", style = T.Body)
+            Vspace(8.dp)
+            Text("${all.sumOf { it.apps }} partidos · ${all.sumOf { it.goals }} goles · ${all.sumOf { it.assists }} asistencias", style = T.Title)
+            Vspace(14.dp)
+            PrimaryButton("Volver al inicio", onClick = vm::goBackToTitle)
+        }
+    }
+}
+
+@Composable
+private fun TrainingCard(vm: GameViewModel, c: Career) {
+    var intensity by remember { mutableStateOf(Intensity.NORMAL) }
+    val p = c.player
+    val days = c.daysToMatch
+    Panel(padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionLabel(if (c.isOffSeason) "Pretemporada" else "Próximo partido")
+                val next = if (!c.isOffSeason) c.league.rounds[c.nextRound - 1].firstOrNull { it.home == c.clubId || it.away == c.clubId } else null
+                if (next != null) {
+                    val opp = c.clubById(if (next.home == c.clubId) next.away else next.home)
+                    Text(opp.name, style = T.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Text("Sin partidos hasta la próxima temporada", style = T.Body)
+                }
+            }
+            Text(
+                "$days",
+                style = T.Display.copy(color = C.Lime, fontSize = 34.sp),
+            )
+            Hspace(4.dp)
+            Text(if (days == 1) "día" else "días", style = T.Small)
+        }
+    }
+    Vspace(16.dp)
+    Text("¿Qué haces hoy?", style = T.Headline)
+    Text("Cada entrenamiento es un minijuego: tu nota (A–D) decide cuánto mejoras.", style = T.Small)
+    Vspace(8.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (p.energy < 35f) C.Lime else C.Surface2)
+            .clickable { vm.doActivity(Activity.REST, Intensity.NORMAL) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(Activity.REST.label, style = T.Title.copy(color = if (p.energy < 35f) C.Bg else C.Text))
+            Text(
+                if (p.energy < 35f) "Estás sin piernas. Entrenar así puede lesionarte." else Activity.REST.blurb,
+                style = T.Small.copy(color = if (p.energy < 35f) C.Bg else C.Muted),
+            )
+        }
+        Text("+${Progression.REST_ENERGY.toInt()} energía", style = T.Title.copy(color = if (p.energy < 35f) C.Bg else C.Sky))
+    }
+    Vspace(10.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Intensity.entries.forEach { i ->
+            SelectChip(i.label, intensity == i, Modifier.weight(1f)) { intensity = i }
+        }
+    }
+    Vspace(10.dp)
+    Activity.entries.filter { it != Activity.REST }.forEach { a ->
+        val same = c.weekFocus[a.name] ?: 0
+        val main = a.main!!
+        val gain = Progression.gainFor(p, main, 1f, intensity, same, c.club.tier)
+        val cost = a.energyCost * intensity.cost
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(C.Surface)
+                .border(1.dp, C.Line, RoundedCornerShape(12.dp))
+                .clickable { vm.startTraining(a, intensity) }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(a.label, style = T.Title)
+                Text(a.blurb + if (same > 0) " · ${same}x esta semana" else "", style = T.Small)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("hasta +${dec(gain * Grade.A.mult)}", style = T.Title.copy(color = C.Lime))
+                Text("-${cost.toInt()} energía", style = T.Small.copy(fontSize = 13.sp))
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- JUGADOR
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayerTab(vm: GameViewModel, c: Career) {
+    val p = c.player
+    var editing by remember { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PlayerPortrait(
+                p.look, Color(c.club.primary), Color(c.club.secondary), p.number,
+                Modifier
+                    .size(112.dp)
+                    .clip(CircleShape)
+                    .background(C.Surface2),
+            )
+            Hspace(14.dp)
+            Column(Modifier.weight(1f)) {
+                Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 30.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
+                Text(p.country, style = T.Small)
+                Vspace(6.dp)
+                Text("Media ${dec(p.overallExact, 1)}", style = T.Title.copy(color = C.Lime))
+                val next = (p.overall + 1)
+                Text("Siguiente: $next · confianza del DT ${c.trust.toInt()}", style = T.Small)
+                Text("Fama: ${Fame.title(c.reputation)} (${c.reputation.toInt()})", style = T.Small.copy(color = C.Amber))
+            }
+        }
+        Vspace(16.dp)
+        SectionLabel("Atributos")
+        Vspace(8.dp)
+        val weights = OVERALL_WEIGHTS.getValue(p.position)
+        Attr.entries.sortedByDescending { weights[it] ?: 0f }.forEach { a ->
+            AttrRow(a, p.attr(a), (weights[a] ?: 0f) >= .14f)
+        }
+        Vspace(4.dp)
+        Text("El número chico es lo que ya llevas hacia el próximo punto. Los resaltados pesan más en tu media.", style = T.Small)
+
+        Vspace(20.dp)
+        SectionLabel("Rasgos")
+        Vspace(8.dp)
+        if (p.traits.isEmpty() && p.traitPoints == 0) {
+            Text("Ganarás tu primer rasgo al llegar a media ${p.nextTraitAt}.", style = T.Body.copy(color = C.Muted))
+        }
+        p.traits.forEach { t ->
+            Panel(Modifier.padding(bottom = 8.dp), padding = 12.dp) {
+                Column {
+                    Text(t.label, style = T.Title.copy(color = C.Lime))
+                    Text(t.blurb, style = T.Small)
+                }
+            }
+        }
+        if (p.traitPoints > 0) {
+            Text("Tienes ${p.traitPoints} rasgo${if (p.traitPoints > 1) "s" else ""} para elegir", style = T.Title.copy(color = C.Amber))
+            Vspace(8.dp)
+            Trait.entries.filter { it !in p.traits }.forEach { t ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(C.Surface)
+                        .border(1.dp, C.Amber, RoundedCornerShape(12.dp))
+                        .clickable { vm.pickTrait(t) }
+                        .padding(12.dp),
+                ) {
+                    Text(t.label, style = T.Title)
+                    Text(t.blurb, style = T.Small)
+                }
+            }
+        } else if (p.traits.isNotEmpty() && p.nextTraitAt <= 85) {
+            Text("Siguiente rasgo: media ${p.nextTraitAt}.", style = T.Small)
+        }
+
+        Vspace(20.dp)
+        SectionLabel("Botines · tienes ${money(c.money)}")
+        Vspace(8.dp)
+        Palette.boots.forEachIndexed { i, b ->
+            val owned = i in p.ownedBoots
+            val equipped = p.look.boots == i
+            val canBuy = c.money >= b.price
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(C.Surface)
+                    .clickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(38.dp).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(b.color)).border(1.dp, C.Line, RoundedCornerShape(9.dp)))
+                Hspace(12.dp)
+                Text(b.name, style = T.Body, modifier = Modifier.weight(1f))
+                Text(
+                    when {
+                        equipped -> "Puestos"
+                        owned -> "Usar"
+                        else -> money(b.price)
+                    },
+                    style = T.Body.copy(color = if (equipped) C.Lime else if (owned || canBuy) C.Text else C.Faint),
+                )
+            }
+        }
+
+        Vspace(20.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("Tu pinta", Modifier.weight(1f))
+            SecondaryButton(if (editing) "Listo" else "Cambiar") { editing = !editing }
+        }
+        if (editing) {
+            Vspace(10.dp)
+            LookEditor(p.look) { vm.setLook(it) }
+            Vspace(16.dp)
+            SectionLabel("Número de camiseta")
+            Vspace(8.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(7, 8, 9, 10, 11, 14, 19, 21, 22, 30, 77, 99, p.number).distinct().forEach { n ->
+                    SelectChip("$n", n == p.number) { vm.setNumber(n) }
+                }
+            }
+        }
+        Vspace(20.dp)
+        SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
+    }
+}
+
+@Composable
+private fun AttrRow(a: Attr, value: Float, key: Boolean) {
+    val whole = value.toInt()
+    val frac = value - whole
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(a.label, style = T.Body.copy(color = if (key) C.Text else C.Muted), modifier = Modifier.width(92.dp))
+        Text("$whole", style = T.Title.copy(color = if (key) C.Lime else C.Text), modifier = Modifier.width(34.dp))
+        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(C.Surface2)) {
+            Box(Modifier.fillMaxWidth((value / 99f).coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(if (key) C.LimeDim else C.Line))
+        }
+        Hspace(10.dp)
+        Text("+${dec(frac)}", style = T.Small.copy(fontSize = 13.sp), modifier = Modifier.width(36.dp))
+    }
+}
+
+// ---------------------------------------------------------------- LIGA
+
+private fun sorted(rows: List<TableRow>) = rows.sortedWith(
+    compareByDescending<TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf },
+)
+
+@Composable
+private fun LeagueTab(c: Career) {
+    val lg = c.league
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Text(lg.name.uppercase(), style = T.Display.copy(fontSize = 28.sp))
+        Text("Temporada ${c.season} · ascienden el primero, desciende el último", style = T.Small)
+        Vspace(12.dp)
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+            Text("", style = T.Label, modifier = Modifier.width(26.dp))
+            Text("CLUB", style = T.Label, modifier = Modifier.weight(1f))
+            Text("PJ", style = T.Label, modifier = Modifier.width(30.dp))
+            Text("DG", style = T.Label, modifier = Modifier.width(36.dp))
+            Text("PTS", style = T.Label, modifier = Modifier.width(34.dp))
+        }
+        sorted(lg.table).forEachIndexed { i, row ->
+            val mine = row.clubId == c.clubId
+            val club = c.clubById(row.clubId)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 3.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (mine) C.Surface2 else C.Surface)
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${i + 1}",
+                    style = T.Body.copy(color = if (i == 0) C.Lime else if (i == lg.table.lastIndex) C.Red else C.Muted),
+                    modifier = Modifier.width(26.dp),
+                )
+                Text(club.name, style = T.Body.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("${row.played}", style = T.Body.copy(color = C.Muted), modifier = Modifier.width(30.dp))
+                Text("${row.diff}", style = T.Body.copy(color = C.Muted), modifier = Modifier.width(36.dp))
+                Text("${row.points}", style = T.Title, modifier = Modifier.width(34.dp))
+            }
+        }
+        Vspace(16.dp)
+        val played = lg.rounds.indexOfLast { r -> r.any { it.played } }
+        if (played >= 0) {
+            SectionLabel("Última fecha (${played + 1})")
+            Vspace(6.dp)
+            lg.rounds[played].forEach { f ->
+                val mine = f.home == c.clubId || f.away == c.clubId
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text(c.clubById(f.home).name, style = T.Small.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text("${f.homeGoals} - ${f.awayGoals}", style = T.Body, modifier = Modifier.padding(horizontal = 8.dp))
+                    Text(c.clubById(f.away).name, style = T.Small.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- HISTORIA
+
+@Composable
+private fun StoryTab(c: Career) {
+    val all = c.history + c.stats
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Text("TU HISTORIA", style = T.Display.copy(fontSize = 28.sp))
+        Text("Capítulo ${c.chapter} · ${TIER_NAMES.getOrElse(c.chapter - 1) { "" }}", style = T.Small)
+        Vspace(12.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TotalBox("PJ", "${all.sumOf { it.apps }}", Modifier.weight(1f))
+            TotalBox("Goles", "${all.sumOf { it.goals }}", Modifier.weight(1f))
+            TotalBox("Asist.", "${all.sumOf { it.assists }}", Modifier.weight(1f))
+            val apps = all.sumOf { it.apps }
+            val sum = all.fold(0f) { a, s -> a + s.ratingSum }
+            TotalBox("Nota", if (apps > 0) dec(sum / apps, 1) else "–", Modifier.weight(1f))
+        }
+        Vspace(18.dp)
+        SectionLabel("Temporadas")
+        Vspace(6.dp)
+        all.asReversed().forEach { s ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("T${s.season}", style = T.Body.copy(color = C.Muted), modifier = Modifier.width(36.dp))
+                Text(s.clubName, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("${s.apps} PJ · ${s.goals} G · ${s.assists} A", style = T.Small)
+            }
+        }
+        Vspace(18.dp)
+        SectionLabel("Diario")
+        Vspace(6.dp)
+        c.diary.asReversed().take(60).forEach { d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Box(
+                    Modifier
+                        .padding(top = 6.dp)
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when (d.kind) {
+                                DiaryKind.HITO -> C.Lime
+                                DiaryKind.PARTIDO -> C.Sky
+                                DiaryKind.MERCADO -> C.Amber
+                                DiaryKind.LESION -> C.Red
+                                DiaryKind.VIDA -> C.Muted
+                            },
+                        ),
+                )
+                Hspace(10.dp)
+                Column {
+                    Text(d.title, style = T.Title)
+                    Text(d.text, style = T.Small)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TotalBox(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(C.Surface)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, style = T.Display.copy(fontSize = 26.sp, color = C.Lime))
+        Text(label.uppercase(), style = T.Label)
+    }
+}

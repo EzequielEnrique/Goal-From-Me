@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- arco -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M28,70 L28,38 L80,38 L80,70" />
+    <path android:strokeColor="#55FFFFFF" android:strokeWidth="1"
+        android:pathData="M36,38 L36,70 M44,38 L44,70 M52,38 L52,70 M60,38 L60,70 M68,38 L68,70 M28,46 L80,46 M28,54 L80,54 M28,62 L80,62" />
+    <!-- pelota -->
+    <path android:fillColor="#FFC6FF3D"
+        android:pathData="M54,46 a14,14 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#FF0C2A1C"
+        android:pathData="M54,54 l5.7,4.1 -2.2,6.7 h-7 l-2.2,-6.7 Z" />
+    <path android:strokeColor="#FF0C2A1C" android:strokeWidth="1.6"
+        android:pathData="M54,54 L54,46.4 M59.7,58.1 L67,55.8 M57.5,64.8 L62,71 M50.5,64.8 L46,71 M48.3,58.1 L41,55.8" />
+    <!-- estela -->
+    <path android:strokeColor="#FFC6FF3D" android:strokeWidth="2.4" android:strokeLineCap="round"
+        android:pathData="M22,84 Q34,82 42,72" />
+</vector>

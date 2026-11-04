@@ -1,0 +1,56 @@
+package com.goalfromme
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goalfromme.ui.C
+import com.goalfromme.ui.CreationScreen
+import com.goalfromme.ui.GoalTheme
+import com.goalfromme.ui.HubScreen
+import com.goalfromme.ui.MatchScreen
+import com.goalfromme.ui.PostMatchScreen
+import com.goalfromme.ui.PreMatchScreen
+import com.goalfromme.ui.TitleScreen
+import com.goalfromme.ui.PressScreen
+import com.goalfromme.ui.TrainingScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            GoalTheme {
+                val vm: GameViewModel = viewModel()
+                Box(Modifier.fillMaxSize().background(C.Bg)) {
+                    AnimatedContent(
+                        targetState = vm.screen,
+                        transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(200)) },
+                        label = "screen",
+                    ) { screen ->
+                        when (screen) {
+                            Screen.Title -> TitleScreen(vm)
+                            Screen.Creation -> CreationScreen(vm)
+                            Screen.Hub -> HubScreen(vm)
+                            Screen.PreMatch -> PreMatchScreen(vm)
+                            Screen.Match -> MatchScreen(vm)
+                            Screen.PostMatch -> PostMatchScreen(vm)
+                            Screen.Training -> TrainingScreen(vm)
+                            Screen.Press -> PressScreen(vm)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

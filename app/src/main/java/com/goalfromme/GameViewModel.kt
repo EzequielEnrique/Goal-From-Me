@@ -1,0 +1,283 @@
+package com.goalfromme
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import com.goalfromme.data.SaveStore
+import com.goalfromme.engine.Activity
+import com.goalfromme.engine.CareerEngine
+import com.goalfromme.engine.DayReport
+import com.goalfromme.engine.Grade
+import com.goalfromme.engine.Press
+import com.goalfromme.engine.PressOption
+import com.goalfromme.engine.PressQuestion
+import com.goalfromme.engine.PressResult
+import com.goalfromme.engine.Intensity
+import com.goalfromme.engine.MatchEngine
+import com.goalfromme.engine.MatchReport
+import com.goalfromme.engine.NewPlayerInput
+import com.goalfromme.engine.WorldGen
+import com.goalfromme.model.Appearance
+import com.goalfromme.model.Career
+import com.goalfromme.model.Palette
+import com.goalfromme.model.Trait
+import com.goalfromme.model.TransferOffer
+import kotlin.random.Random
+
+sealed interface Screen {
+    data object Title : Screen
+    data object Creation : Screen
+    data object Hub : Screen
+    data object PreMatch : Screen
+    data object Match : Screen
+    data object PostMatch : Screen
+    data object Training : Screen
+    data object Press : Screen
+}
+
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = SaveStore(app)
+
+    var screen by mutableStateOf<Screen>(Screen.Title)
+        private set
+    var career by mutableStateOf<Career?>(store.load())
+        private set
+    var lastDay by mutableStateOf<DayReport?>(null)
+        private set
+    var message by mutableStateOf<String?>(null)
+        private set
+    var engine by mutableStateOf<MatchEngine?>(null)
+        private set
+    var report by mutableStateOf<MatchReport?>(null)
+        private set
+    /** Cómo estaban las estadísticas antes del partido: para mostrar lo que subió. */
+    var hubTab by mutableStateOf(0)
+
+    // ---- minijuego de entrenamiento
+    var trainingActivity by mutableStateOf<Activity?>(null)
+        private set
+    var trainingIntensity by mutableStateOf(Intensity.NORMAL)
+        private set
+    /** Cuando ya se jugó: la nota y lo que dejó la sesión. */
+    var trainingGrade by mutableStateOf<Grade?>(null)
+        private set
+    var trainingScore by mutableStateOf(0f)
+        private set
+
+    // ---- rueda de prensa (opcional, después del partido)
+    var pressQuestions by mutableStateOf<List<PressQuestion>>(emptyList())
+        private set
+    var pressIndex by mutableStateOf(0)
+        private set
+    /** La respuesta ya dada a la pregunta actual (se muestra la reacción antes de pasar a la siguiente). */
+    var pressAnswer by mutableStateOf<Pair<PressOption, PressResult>?>(null)
+        private set
+    var pressTotals by mutableStateOf(Triple(0f, 0f, 0f))
+        private set
+    var pressDone by mutableStateOf(false)
+        private set
+
+    val hasSave get() = career != null
+
+    private fun update(c: Career) {
+        career = c
+        store.save(c)
+    }
+
+    fun goCreate() {
+        screen = Screen.Creation
+    }
+
+    fun goBackToTitle() {
+        screen = Screen.Title
+    }
+
+    fun continueStory() {
+        screen = Screen.Hub
+    }
+
+    fun startCareer(input: NewPlayerInput) {
+        store.delete()
+        lastDay = null
+        message = null
+        hubTab = 0
+        update(WorldGen.newCareer(input, System.nanoTime()))
+        screen = Screen.Hub
+    }
+
+    fun doActivity(activity: Activity, intensity: Intensity) {
+        val c = career ?: return
+        val day = CareerEngine.doActivity(c, activity, intensity)
+        lastDay = day
+        message = null
+        update(day.career)
+    }
+
+    /** Entrenar abre el minijuego de esa actividad; descansar es directo. */
+    fun startTraining(activity: Activity, intensity: Intensity) {
+        if (activity == Activity.REST) {
+            doActivity(activity, intensity)
+            return
+        }
+        trainingActivity = activity
+        trainingIntensity = intensity
+        trainingGrade = null
+        trainingScore = 0f
+        screen = Screen.Training
+    }
+
+    /** El minijuego terminó con `score` (0..1): la nota decide cuánto rinde la sesión. */
+    fun finishTraining(score: Float) {
+        val a = trainingActivity ?: return
+        if (trainingGrade != null) return
+        val grade = Grade.of(score)
+        trainingScore = score
+        trainingGrade = grade
+        val c = career ?: return
+        val day = CareerEngine.doActivity(c, a, trainingIntensity, grade)
+        lastDay = day
+        message = null
+        update(day.career)
+    }
+
+    fun closeTraining() {
+        trainingActivity = null
+        trainingGrade = null
+        screen = Screen.Hub
+    }
+
+    fun startPress() {
+        val c = career ?: return
+        val r = report ?: return
+        pressQuestions = Press.conference(c, r)
+        pressIndex = 0
+        pressAnswer = null
+        pressTotals = Triple(0f, 0f, 0f)
+        screen = Screen.Press
+    }
+
+    fun answerPress(option: PressOption) {
+        val c = career ?: return
+        val q = pressQuestions.getOrNull(pressIndex) ?: return
+        if (pressAnswer != null) return
+        val res = Press.resolve(c, option, Random(c.seed xor (c.day.toLong() shl 8) xor pressIndex.toLong()))
+        pressAnswer = option to res
+        val (f, m, t) = pressTotals
+        pressTotals = Triple(f + res.fame, m + res.morale, t + res.trust)
+        update(Press.apply(c, res, q.text))
+    }
+
+    fun nextPress() {
+        if (pressIndex + 1 >= pressQuestions.size) {
+            pressDone = true
+            screen = Screen.PostMatch
+        } else {
+            pressIndex++
+            pressAnswer = null
+        }
+    }
+
+    /** Salir sin contestar todo: lo ya respondido queda aplicado. */
+    fun skipPress() {
+        pressDone = true
+        screen = Screen.PostMatch
+    }
+
+    fun recoverDay() {
+        val c = career ?: return
+        val day = CareerEngine.recoverDay(c)
+        lastDay = day
+        message = null
+        update(day.career)
+    }
+
+    fun resolveEvent(optionA: Boolean) {
+        val c = career ?: return
+        val (next, text) = CareerEngine.resolveEvent(c, optionA)
+        message = text
+        lastDay = null
+        update(next)
+    }
+
+    fun goToMatch() {
+        val c = career ?: return
+        if (!CareerEngine.canPlayToday(c)) {
+            val (next, text) = CareerEngine.skipMatch(c)
+            message = text
+            lastDay = null
+            update(next)
+            return
+        }
+        engine = MatchEngine(c, CareerEngine.scriptToday(c))
+        screen = Screen.PreMatch
+    }
+
+    fun kickOff() {
+        screen = Screen.Match
+    }
+
+    fun endMatch() {
+        val c = career ?: return
+        val e = engine ?: return
+        val rep = e.finishReport()
+        report = rep
+        update(CareerEngine.applyMatch(c, rep))
+        lastDay = null
+        message = null
+        screen = Screen.PostMatch
+    }
+
+    fun leavePostMatch() {
+        engine = null
+        report = null
+        pressDone = false
+        pressQuestions = emptyList()
+        hubTab = 0
+        screen = Screen.Hub
+    }
+
+    fun acceptOffer(o: TransferOffer) {
+        val c = career ?: return
+        update(CareerEngine.acceptOffer(c, o))
+        message = "Bienvenido a ${c.clubById(o.clubId).name}."
+    }
+
+    fun declineOffers() {
+        val c = career ?: return
+        update(CareerEngine.declineOffers(c))
+    }
+
+    fun setLook(look: Appearance) {
+        val c = career ?: return
+        update(c.copy(player = c.player.copy(look = look)))
+    }
+
+    fun setNumber(n: Int) {
+        val c = career ?: return
+        update(c.copy(player = c.player.copy(number = n.coerceIn(1, 99))))
+    }
+
+    fun buyOrEquipBoots(index: Int) {
+        val c = career ?: return
+        val p = c.player
+        val item = Palette.boots[index]
+        when {
+            index in p.ownedBoots -> update(c.copy(player = p.copy(look = p.look.copy(boots = index))))
+            c.money >= item.price -> update(
+                c.copy(
+                    money = c.money - item.price,
+                    player = p.copy(ownedBoots = p.ownedBoots + index, look = p.look.copy(boots = index)),
+                ),
+            )
+        }
+    }
+
+    fun pickTrait(t: Trait) {
+        val c = career ?: return
+        val p = c.player
+        if (p.traitPoints <= 0 || t in p.traits) return
+        update(c.copy(player = p.copy(traits = p.traits + t, traitPoints = p.traitPoints - 1)))
+    }
+}

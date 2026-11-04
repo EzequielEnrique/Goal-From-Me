@@ -1,0 +1,179 @@
+# Goal From Me
+
+Juego de fútbol para Android con un solo modo: tu historia. Creas a un chico de 16 años, lo entrenas día a día
+con minijuegos y lo ves jugar. **En los partidos tu jugador juega solo**: mete goles o los erra según sus
+estadísticas. No hay controles en las jugadas; lo que se juega con las manos es el entrenamiento.
+
+## Cómo se juega
+
+- **Cada día eliges qué hacer**: entrenar algo (intensidad suave, normal o intensa) o descansar. Eso avanza un día.
+- **Cada entrenamiento es un minijuego** y tu **nota (A, B, C o D)** decide cuánto mejora la estadística.
+  El juego se vuelve más difícil y variado a medida que esa estadística sube (ver más abajo).
+- **El domingo hay partido.** El reloj corre solo (x1, x2, x4) y el relato cuenta cada jugada de tu jugador.
+- **Cuando hay una ocasión**, la pantalla cambia a una cinemática 3D. Tu jugador decide y ejecuta por su cuenta.
+  Al terminar, el juego te dice qué estadística lo decidió: «Definición 47: se fue a 1,3 m del palo».
+- **Después del partido** ves tu nota y todas tus jugadas, y puedes ir a una **rueda de prensa opcional**
+  que mueve tu fama.
+- **Personalización**: pinta, botines, festejo, número y rasgos, que se ganan al subir la media.
+
+### Minijuegos de entrenamiento
+
+| Entrenamiento | Minijuego | Qué se vuelve más difícil |
+| --- | --- | --- |
+| Definición | Patear cuando la mira cruza el círculo verde | Mira más rápida, círculo más chico, aparece un arquero |
+| Pase | Tocar al compañero iluminado antes de que se cierre el aro | Menos tiempo, compañeros marcados, rivales que cortan la línea |
+| Regate | Esquivar conos y rivales cambiando de carril | Más carriles y velocidad, marcadores que se mueven |
+| Velocidad | Reaccionar a la señal y alternar IZQ/DER | Más pasos necesarios en el mismo tiempo |
+| Marca | Quitar la pelota cuando el atacante cruza la zona | Zona más chica y móvil, atacante que cambia de ritmo |
+| Gimnasio | Tocar al ritmo de cada repetición | Ritmo más rápido e irregular |
+| Video y táctica | Repetir la secuencia que se ilumina en la pizarra | Más jugadores, secuencias largas, una ronda al revés |
+
+La dificultad sale de la estadística principal que se entrena (`trainingDifficulty` en `ui/TrainingScreen.kt`).
+La nota multiplica lo que sube la estadística: **A ×1,35 · B ×1,1 · C ×0,8 · D ×0,5**. También se puede
+«simular» la sesión (nota C). Descansar no tiene minijuego.
+
+### Rueda de prensa y fama
+
+Tras cada partido se puede ir a la rueda de prensa (opcional). Son 3 preguntas que dependen de lo que pasó
+(resultado, goles, mala tarde, tarjeta, rival que te marcó, clásico, rumores de fichaje…). Cada pregunta tiene
+3 respuestas con un tono visible (humilde, sincero, polémico, arrogante, gracioso, evasivo) que mueven:
+
+- **Fama** (`Career.reputation`, 0–100): influye en los ojeadores y en las ofertas de fichaje.
+- **Ánimo** del jugador y **confianza del DT**.
+
+Las respuestas picantes pueden salir mal; tu **temple** baja esa probabilidad. La fama tiene nombre
+(de «Desconocido» a «Leyenda viva») y se ve en la pestaña Jugador.
+
+## Progreso lento, a propósito
+
+| Dato | Valor |
+| --- | --- |
+| Temporada | 18 fechas en 140 días. Cada temporada es un año de vida |
+| Una sesión de entrenamiento | Unas décimas de un atributo, nunca un punto entero |
+| Media inicial | Alrededor de 45, a los 16 años |
+| Subida en 30 días entrenando fuerte | Menos de 1 punto de media |
+| Subida en una temporada | Entre 3 y 4 puntos de media al principio |
+| Techo | Oculto y distinto en cada carrera. Retiro a los 38 |
+
+Repetir el mismo entrenamiento en la semana rinde menos, y entrenar sin energía puede lesionarte. Empiezas de suplente y
+la titularidad se gana con buenas notas. Los números están en `engine/Progression.kt`.
+
+## Cómo funciona la «IA»
+
+`ai/AiDirector.kt` es un director **por reglas que corre en el teléfono**: sin internet, sin claves y sin costo.
+No es un modelo de lenguaje como ChatGPT o Claude.
+
+- Elige la jugada según tu posición, el estilo del rival, el marcador, el minuto y lo que ya pasó.
+- Cada partido combina clima, horario, estado de la cancha, árbitro, público e historia del día.
+- **Nunca se repite**: guarda una firma de cada partido y cada jugada, y descarta lo que ya viste en tu carrera.
+- **Recuerda**: el defensor que te amargó vuelve a aparecer, y los arqueros aprenden hacia qué palo sueles rematar.
+
+## Cómo iniciarlo
+
+Requisitos: JDK 17, Android SDK (minSdk 26) y un emulador o un celular con depuración USB.
+
+### Desde Android Studio (recomendado)
+
+1. Abre Android Studio:
+
+   ```bash
+   "$HOME/Desktop/Android Studio/android-studio-quail2-linux/android-studio/bin/studio.sh"
+   ```
+
+2. **File > Open** y elige la carpeta `~/Desktop/GoalFromMe`.
+3. Espera a que termine el *Gradle Sync* (la primera vez tarda unos minutos).
+4. Arriba, elige el emulador **Pixel 10 Pro XL** o tu celular conectado por USB.
+5. Pulsa **Run ▶** (Shift+F10).
+
+### Desde la terminal
+
+```bash
+cd ~/Desktop/GoalFromMe
+./gradlew installDebug          # compila e instala (agrega --offline si no hay internet)
+~/Android/Sdk/platform-tools/adb shell am start -n com.goalfromme/.MainActivity
+```
+
+Para abrir el emulador sin Android Studio:
+
+```bash
+~/Android/Sdk/emulator/emulator -avd Pixel_10_Pro_XL
+```
+
+El instalable queda en `app/build/outputs/apk/debug/app-debug.apk`. En un celular activa
+**Opciones de desarrollador > Depuración USB** y usa cualquiera de los caminos anteriores.
+
+Se puede editar el código con Visual Studio Code, pero para compilar usa `./gradlew` o Android Studio.
+
+## Estructura
+
+```
+app/src/main/java/com/goalfromme/
+  model/       Datos de la carrera, el jugador y los clubes
+  engine/      Progression (entrenamiento y notas), CareerEngine (calendario, mercado, días),
+               MatchEngine (partido minuto a minuto), Press (rueda de prensa y fama), WorldGen
+  ai/          AiDirector (qué jugada y cuándo) y Narrator (relato)
+  scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec
+  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens, SceneScreen
+  ui/scene/    Dibujo 3D por software sobre Canvas de Compose: Camera (proyección), BodyRig (esqueleto
+               con cinemática inversa), ActorPainter (jugadores con sombreado), Stands y StadiumPainter
+               (estadio, tribunas, clima), Lighting
+  data/        Guardado automático
+app/src/debug/ Herramientas de revisión visual (solo en builds debug)
+app/src/test/  Pruebas unitarias
+```
+
+### Las jugadas (cinemáticas)
+
+- `SceneSim` simula a todos los actores: build-up con pases, control, conducción, patada con armado
+  (la pelota sale en el contacto), atajadas con impulso, barridas y festejos. Usa un generador aleatorio
+  aparte para lo puramente cosmético.
+- `BodyRig` calcula el esqueleto (piernas y brazos con IK de dos huesos, zancada según velocidad) y
+  `ActorPainter` lo dibuja ordenado por profundidad con tres tonos de sombreado.
+- `StadiumPainter` y `Stands` dibujan cielo, estadio, público, campo con desgaste, líneas, arcos y clima.
+
+## Herramientas de depuración (solo debug)
+
+`SceneDebugActivity` abre una jugada, una pose o un minijuego sin pasar por una carrera:
+
+```bash
+A=~/Android/Sdk/platform-tools/adb
+# una jugada congelada en el segundo 3,5
+$A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es type BREAKAWAY --ei seed 3 --ef t 3.5 --ez freeze true
+# galería de una pose
+$A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode poses --es pose RUN --ef speed 5.5
+# un minijuego con la estadística en 75
+$A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode train --es act FINISHING --ei level 75
+# simula varias semillas de un tipo de jugada y registra el resultado de cada una (adb logcat -s SURVEY)
+$A shell am start -n com.goalfromme/.debug.SceneDebugActivity --es mode survey --es type EDGE_SHOT --ei n 24 --ei level 80
+```
+
+Otras opciones: `--es time MEDIODIA|TARDE|ATARDECER|NOCHE`, `--es weather SOL|NUBLADO|LLUVIA|TORMENTA|VIENTO|NIEBLA`, `--es pitch IMPECABLE|GASTADO|BARRO|RESECO`, `--ei tier 0..3`,
+`--ei level N`.
+
+## Pruebas
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+Comprueban que la media sube lento, que mejores estadísticas dan mejores resultados, que ningún partido ni jugada
+se repite en seis temporadas, que la partida guardada se recupera igual, que mejor nota da mayor mejora y que la
+rueda de prensa genera preguntas distintas y deja la fama entre 0 y 100. `GameBalanceTest` también imprime la tasa
+de gol de cada tipo de jugada: si cambias la simulación, revísala.
+
+## Flujo de trabajo con git
+
+El código está en GitHub (repositorio **Goal-From-Me**). Para subir cada cambio:
+
+```bash
+cd ~/Desktop/GoalFromMe
+git add -A
+git commit -m "Describe el cambio"
+git push
+```
+
+Los archivos generados (`build/`, `.gradle/`, `local.properties`) no se suben.
+
+## Licencias
+
+La fuente Barlow Condensed se usa bajo la licencia SIL OFL (`FONT_LICENSE_OFL.txt`). Clubes, jugadores y ciudades son ficticios.

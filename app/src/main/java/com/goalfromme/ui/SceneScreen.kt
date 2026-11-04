@@ -1,0 +1,303 @@
+package com.goalfromme.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.goalfromme.scene.SceneOutcome
+import com.goalfromme.scene.SceneResult
+import com.goalfromme.scene.SceneSim
+import com.goalfromme.scene.SceneSpec
+import com.goalfromme.ui.scene.ActorPainter
+import com.goalfromme.ui.scene.CameraRig
+import com.goalfromme.ui.scene.StadiumPainter
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+/** La cinemática de una jugada. Se mira, no se juega: el jugador actúa solo según sus estadísticas. */
+@Composable
+fun SceneScreen(
+    spec: SceneSpec,
+    /** Solo para la pantalla de depuración: avanza la jugada estos segundos antes de mostrarla. */
+    debugAdvance: Float = 0f,
+    /** Solo depuración: deja la jugada quieta en ese instante, para sacar capturas comparables. */
+    debugFreeze: Boolean = false,
+    onFinished: (SceneResult) -> Unit,
+) {
+    val sim = remember(spec) { SceneSim(spec) }
+    val rig = remember(spec) {
+        CameraRig().also {
+            val b = sim.ball
+            it.cam.ex = spec.side * 34f
+            it.cam.ey = b.y + 26f
+            it.cam.ez = 20f
+            it.cam.tx = b.x
+            it.cam.ty = b.y
+            it.cam.tz = .6f
+        }
+    }
+    val stadium = remember(spec) { StadiumPainter(spec.env, spec.seed xor 0x57AD1L) }
+    val actorsPainter = remember(spec) { ActorPainter(spec.env, spec.stats.look, spec.myNumber) }
+    var frame by remember { mutableIntStateOf(0) }
+    var phase by remember { mutableStateOf(sim.phase) }
+    var caption by remember { mutableStateOf("") }
+    var showResult by remember { mutableStateOf(false) }
+    var goalHit by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(sim) {
+        if (debugAdvance > 0f) {
+            var t = 0f
+            while (t < debugAdvance && sim.phase != SceneSim.Phase.DONE) {
+                sim.update(1f / 60f)
+                rig.update(sim, 1f / 60f)
+                t += 1f / 60f
+            }
+            frame++
+            phase = sim.phase
+            caption = sim.caption
+            if (debugFreeze) return@LaunchedEffect
+        }
+        var last = withFrameNanos { it }
+        while (sim.phase != SceneSim.Phase.DONE) {
+            withFrameNanos { now ->
+                val dt = ((now - last) / 1_000_000_000f).coerceAtMost(.05f)
+                last = now
+                sim.update(dt)
+                rig.update(sim, dt)
+                frame++
+                if (sim.phase != phase) phase = sim.phase
+                if (sim.caption != caption) caption = sim.caption
+                val o = sim.result?.outcome
+                if (!goalHit && (o == SceneOutcome.GOAL || o == SceneOutcome.ASSIST)) {
+                    goalHit = true
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+            }
+        }
+        showResult = true
+    }
+
+    val letterbox by animateFloatAsState(
+        targetValue = if (phase == SceneSim.Phase.INTRO || phase == SceneSim.Phase.REPLAY) 1f else .35f,
+        animationSpec = tween(500),
+        label = "letterbox",
+    )
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Canvas(Modifier.fillMaxSize()) {
+            @Suppress("UNUSED_EXPRESSION") frame
+            val cam = rig.cam
+            cam.prepare(size.width, size.height)
+            stadium.excite = sim.crowdExcite
+            stadium.time = sim.clock
+            stadium.drawBackdrop(this, cam)
+            stadium.drawGround(this, cam, sim.netRipple, sim.ball)
+            actorsPainter.drawAll(this, cam, sim, showTag = phase != SceneSim.Phase.OUTCOME)
+            stadium.drawWeather(this, cam, sim.clock)
+            if (sim.isReplay) drawRect(Color(0x26000000))
+            if (sim.flash > 0f) drawRect(Color.White.copy(alpha = (sim.flash * .75f).coerceIn(0f, 1f)))
+
+            // Bandas de cine.
+            val bar = size.height * .085f * letterbox
+            drawRect(Color.Black, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, bar))
+            drawRect(Color.Black, Offset(0f, size.height - bar), androidx.compose.ui.geometry.Size(size.width, bar))
+        }
+
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xCC07130E))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text("${spec.minute}'  ·  ${spec.score}", style = T.Title.copy(color = C.Lime))
+                }
+                Box(Modifier.weight(1f))
+                if (!showResult) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x99000000))
+                            .clickable {
+                                when (sim.phase) {
+                                    SceneSim.Phase.OUTCOME, SceneSim.Phase.REPLAY -> sim.skipCinematicEnding()
+                                    else -> {
+                                        sim.runToEnd()
+                                        caption = sim.caption
+                                    }
+                                }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text("Saltar  ››", style = T.Body.copy(color = Color.White))
+                    }
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                // Presentación del escenario.
+                val introAlpha by animateFloatAsState(if (phase == SceneSim.Phase.INTRO) 1f else 0f, tween(350), label = "intro")
+                if (introAlpha > 0f) {
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(bottom = 56.dp)
+                            .graphicsLayer { alpha = introAlpha },
+                    ) {
+                        Text(spec.introTitle.uppercase(), style = T.Display.copy(color = C.Lime, fontSize = 34.sp))
+                        Vspace(6.dp)
+                        Text(spec.introLine, style = T.Headline.copy(fontSize = 22.sp, color = Color.White))
+                    }
+                }
+                // Grito de gol.
+                val o = sim.result?.outcome
+                val shout = phase == SceneSim.Phase.OUTCOME && o != null && !showResult
+                if (shout && o != null) {
+                    val age by animateFloatAsState(1f, tween(280), label = "shoutIn")
+                    Text(
+                        o.headline,
+                        style = T.Display.copy(
+                            fontSize = if (o == SceneOutcome.GOAL) 60.sp else 40.sp,
+                            lineHeight = 62.sp,
+                            color = when {
+                                o == SceneOutcome.GOAL || o == SceneOutcome.ASSIST -> C.Lime
+                                o.good -> Color.White
+                                else -> C.Amber
+                            },
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = .75f + age * .25f
+                                scaleY = .75f + age * .25f
+                            },
+                    )
+                }
+                if (phase == SceneSim.Phase.REPLAY) {
+                    Text(
+                        "REPETICIÓN",
+                        style = T.Display.copy(fontSize = 22.sp, color = Color.White),
+                        modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp),
+                    )
+                }
+                // Relato.
+                if (phase == SceneSim.Phase.PLAY || phase == SceneSim.Phase.OUTCOME) {
+                    Text(
+                        caption,
+                        style = T.Headline.copy(fontSize = 23.sp, color = Color.White),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(bottom = 26.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xB307130E))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
+
+        if (showResult) {
+            sim.result?.let { ResultCard(spec, it) { onFinished(it) } }
+        }
+    }
+}
+
+@Composable
+private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) {
+    // Sigue solo a los pocos segundos: el partido no se detiene por mucho rato.
+    LaunchedEffect(r) {
+        delay(7000)
+        onContinue()
+    }
+    val accent = when {
+        r.outcome == SceneOutcome.GOAL || r.outcome == SceneOutcome.ASSIST -> C.Lime
+        r.outcome.good -> C.Sky
+        else -> C.Amber
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xA6000000))
+            .clickable(onClick = onContinue)
+            .safeDrawingPadding()
+            .padding(16.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(C.Surface)
+                .padding(18.dp),
+        ) {
+            Text(r.outcome.headline, style = T.Display.copy(color = accent, fontSize = 30.sp))
+            Vspace(4.dp)
+            Text(r.line, style = T.Title.copy(color = C.Text))
+            Vspace(14.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                r.keyAttr?.let {
+                    Box(
+                        Modifier
+                            .size(58.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(C.Surface2),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("${r.keyValue}", style = T.Display.copy(color = accent, fontSize = 30.sp))
+                    }
+                    Hspace(12.dp)
+                }
+                Column(Modifier.weight(1f)) {
+                    SectionLabel(r.keyAttr?.let { "Lo decidió tu ${it.label.lowercase()}" } ?: "Así fue")
+                    Vspace(2.dp)
+                    Text(r.explanation, style = T.Body)
+                }
+            }
+            Vspace(12.dp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                val sign = if (r.ratingDelta >= 0f) "+" else ""
+                Text(
+                    "Nota $sign${String.format(Locale("es"), "%.2f", r.ratingDelta)}",
+                    style = T.Title.copy(color = if (r.ratingDelta >= 0f) C.Lime else C.Red),
+                )
+                Text("Toca para seguir", style = T.Small)
+            }
+        }
+    }
+}
