@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +39,8 @@ import com.goalfromme.scene.SceneOutcome
 import com.goalfromme.scene.SceneResult
 import com.goalfromme.scene.SceneSim
 import com.goalfromme.scene.SceneSpec
-import com.goalfromme.ui.scene.ActorPainter
-import com.goalfromme.ui.scene.CameraRig
-import com.goalfromme.ui.scene.StadiumPainter
+import com.goalfromme.ui.pixel.PixelCanvas
+import com.goalfromme.ui.pixel.PixelScene
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -56,20 +55,12 @@ fun SceneScreen(
     onFinished: (SceneResult) -> Unit,
 ) {
     val sim = remember(spec) { SceneSim(spec) }
-    val rig = remember(spec) {
-        CameraRig().also {
-            val b = sim.ball
-            it.cam.ex = spec.side * 34f
-            it.cam.ey = b.y + 26f
-            it.cam.ez = 20f
-            it.cam.tx = b.x
-            it.cam.ty = b.y
-            it.cam.tz = .6f
-        }
-    }
-    val stadium = remember(spec) { StadiumPainter(spec.env, spec.seed xor 0x57AD1L) }
-    val actorsPainter = remember(spec) { ActorPainter(spec.env, spec.stats.look, spec.myNumber) }
-    var frame by remember { mutableIntStateOf(0) }
+    val scene = remember(spec) { PixelScene(spec.env, spec.stats.look, spec.seed xor 0x57AD1L) }
+    val rig = scene.rig
+    // La cámara arranca sobre la pelota, sin barrido desde cualquier lado.
+    remember(spec) { rig.update(sim, 1f) }
+    val frameState = remember { mutableIntStateOf(0) }
+    var frame by frameState
     var phase by remember { mutableStateOf(sim.phase) }
     var caption by remember { mutableStateOf("") }
     var showResult by remember { mutableStateOf(false) }
@@ -116,16 +107,9 @@ fun SceneScreen(
     )
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+        PixelCanvas(Modifier.fillMaxSize(), frameState) { canvas, w, h -> scene.render(canvas, w, h, sim) }
         Canvas(Modifier.fillMaxSize()) {
             @Suppress("UNUSED_EXPRESSION") frame
-            val cam = rig.cam
-            cam.prepare(size.width, size.height)
-            stadium.excite = sim.crowdExcite
-            stadium.time = sim.clock
-            stadium.drawBackdrop(this, cam)
-            stadium.drawGround(this, cam, sim.netRipple, sim.ball)
-            actorsPainter.drawAll(this, cam, sim, showTag = phase != SceneSim.Phase.OUTCOME)
-            stadium.drawWeather(this, cam, sim.clock)
             if (sim.isReplay) drawRect(Color(0x26000000))
             if (sim.flash > 0f) drawRect(Color.White.copy(alpha = (sim.flash * .75f).coerceIn(0f, 1f)))
 
@@ -139,18 +123,21 @@ fun SceneScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xCC07130E))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .pxShadow()
+                        .clip(PxShape)
+                        .background(Color(0xFFC83A3A))
+                        .border(3.dp, C.Ink, PxShape)
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
                 ) {
-                    Text("${spec.minute}'  ·  ${spec.score}", style = T.Title.copy(color = C.Lime))
+                    Text("${spec.minute}'  ${spec.score}", style = T.Title.copy(color = Color.White))
                 }
                 Box(Modifier.weight(1f))
                 if (!showResult) {
                     Box(
                         Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0x99000000))
+                            .clip(PxShape)
+                            .background(Color(0xCC05100E))
+                            .border(2.dp, C.Line, PxShape)
                             .clickable {
                                 when (sim.phase) {
                                     SceneSim.Phase.OUTCOME, SceneSim.Phase.REPLAY -> sim.skipCinematicEnding()
@@ -177,9 +164,9 @@ fun SceneScreen(
                             .padding(bottom = 56.dp)
                             .graphicsLayer { alpha = introAlpha },
                     ) {
-                        Text(spec.introTitle.uppercase(), style = T.Display.copy(color = C.Lime, fontSize = 34.sp))
+                        Text(spec.introTitle.uppercase(), style = T.Display.copy(color = C.Lime, fontSize = 41.sp))
                         Vspace(6.dp)
-                        Text(spec.introLine, style = T.Headline.copy(fontSize = 22.sp, color = Color.White))
+                        Text(spec.introLine, style = T.Headline.copy(fontSize = 26.sp, color = Color.White))
                     }
                 }
                 // Grito de gol.
@@ -211,7 +198,7 @@ fun SceneScreen(
                 if (phase == SceneSim.Phase.REPLAY) {
                     Text(
                         "REPETICIÓN",
-                        style = T.Display.copy(fontSize = 22.sp, color = Color.White),
+                        style = T.Display.copy(fontSize = 26.sp, color = Color.White),
                         modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp),
                     )
                 }
@@ -219,13 +206,14 @@ fun SceneScreen(
                 if (phase == SceneSim.Phase.PLAY || phase == SceneSim.Phase.OUTCOME) {
                     Text(
                         caption,
-                        style = T.Headline.copy(fontSize = 23.sp, color = Color.White),
+                        style = T.Headline.copy(fontSize = 28.sp, color = Color.White),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .padding(bottom = 26.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xB307130E))
+                            .clip(PxShape)
+                            .background(Color(0xE605100E))
+                            .border(3.dp, C.Line, PxShape)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     )
                 }
@@ -262,11 +250,11 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(PxShape)
                 .background(C.Surface)
                 .padding(18.dp),
         ) {
-            Text(r.outcome.headline, style = T.Display.copy(color = accent, fontSize = 30.sp))
+            Text(r.outcome.headline, style = T.Display.copy(color = accent, fontSize = 36.sp))
             Vspace(4.dp)
             Text(r.line, style = T.Title.copy(color = C.Text))
             Vspace(14.dp)
@@ -275,11 +263,11 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
                     Box(
                         Modifier
                             .size(58.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(PxShape)
                             .background(C.Surface2),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("${r.keyValue}", style = T.Display.copy(color = accent, fontSize = 30.sp))
+                        Text("${r.keyValue}", style = T.Display.copy(color = accent, fontSize = 36.sp))
                     }
                     Hspace(12.dp)
                 }

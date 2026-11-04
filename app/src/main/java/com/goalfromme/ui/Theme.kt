@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -22,6 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,34 +48,54 @@ import com.goalfromme.model.Palette
 import androidx.compose.material3.Typography
 
 object C {
-    val Bg = Color(0xFF07130E)
-    val Surface = Color(0xFF0F2119)
-    val Surface2 = Color(0xFF16301F)
-    val Line = Color(0xFF274536)
-    val Lime = Color(0xFFC6FF3D)
-    val LimeDim = Color(0xFF7FA828)
-    val Amber = Color(0xFFFFB020)
-    val Red = Color(0xFFFF5A4F)
+    val Bg = Color(0xFF0A1F1C)
+    val Surface = Color(0xFF123A34)
+    val Surface2 = Color(0xFF1B5148)
+    val Line = Color(0xFF2F8A74)
+    val Ink = Color(0xFF05100E)
+    val Lime = Color(0xFFD9F24A)
+    val LimeDim = Color(0xFF8CA02C)
+    val Amber = Color(0xFFFFC030)
+    val Red = Color(0xFFE5484D)
     val Sky = Color(0xFF5CC8FF)
-    val Text = Color(0xFFEEF5EC)
-    val Muted = Color(0xFF93AC9E)
-    val Faint = Color(0xFF5E7869)
+    val Text = Color(0xFFF6F2E2)
+    val Muted = Color(0xFF9CC9B8)
+    val Faint = Color(0xFF5F8F80)
 }
 
-val Barlow = FontFamily(
-    Font(R.font.barlow_medium, FontWeight.Medium),
-    Font(R.font.barlow_semibold, FontWeight.SemiBold),
-    Font(R.font.barlow_bold, FontWeight.Bold),
-    Font(R.font.barlow_extrabold_italic, FontWeight.ExtraBold, FontStyle.Italic),
-)
+/** Fuentes pixel: Jersey 10 (títulos), Jersey 15 (texto) y Press Start 2P (etiquetas). Todas con licencia OFL. */
+val Jersey = FontFamily(Font(R.font.jersey10, FontWeight.Normal))
+val Jersey15 = FontFamily(Font(R.font.jersey15, FontWeight.Normal))
+val PressStart = FontFamily(Font(R.font.press_start_2p, FontWeight.Normal))
 
 object T {
-    val Display = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 34.sp, lineHeight = 36.sp, color = C.Text)
-    val Headline = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp, color = C.Text)
-    val Title = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 23.sp, color = C.Text)
-    val Body = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.Medium, fontSize = 17.sp, lineHeight = 22.sp, color = C.Text)
-    val Small = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 19.sp, color = C.Muted)
-    val Label = TextStyle(fontFamily = Barlow, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 1.1.sp, color = C.Muted)
+    val Display = TextStyle(fontFamily = Jersey, fontSize = 44.sp, lineHeight = 44.sp, color = C.Text)
+    val Headline = TextStyle(fontFamily = Jersey, fontSize = 32.sp, lineHeight = 34.sp, color = C.Text)
+    val Title = TextStyle(fontFamily = Jersey, fontSize = 26.sp, lineHeight = 28.sp, color = C.Text)
+    val Body = TextStyle(fontFamily = Jersey15, fontSize = 21.sp, lineHeight = 24.sp, color = C.Text)
+    val Small = TextStyle(fontFamily = Jersey15, fontSize = 18.sp, lineHeight = 21.sp, color = C.Muted)
+    val Label = TextStyle(fontFamily = PressStart, fontSize = 10.sp, lineHeight = 14.sp, color = C.Muted)
+}
+
+/** Esquinas escalonadas: un "píxel" menos en cada vértice, en lugar de curvas. */
+object PxShape : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val n = 3f * density.density
+        val w = size.width
+        val h = size.height
+        val p = Path().apply {
+            moveTo(n, 0f); lineTo(w - n, 0f); lineTo(w - n, n); lineTo(w, n)
+            lineTo(w, h - n); lineTo(w - n, h - n); lineTo(w - n, h); lineTo(n, h)
+            lineTo(n, h - n); lineTo(0f, h - n); lineTo(0f, n); lineTo(n, n); close()
+        }
+        return Outline.Generic(p)
+    }
+}
+
+/** Sombra dura, sin desenfoque, abajo a la derecha. */
+fun Modifier.pxShadow(offset: Dp = 3.dp, color: Color = Color(0x99000000)): Modifier = drawBehind {
+    val o = offset.toPx()
+    drawRect(color, Offset(o, o), size)
 }
 
 @Composable
@@ -93,16 +117,21 @@ fun GoalTheme(content: @Composable () -> Unit) {
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val fill = if (enabled) C.Lime else C.Surface2
+    val edge = if (enabled) C.LimeDim else C.Surface
     Box(
         modifier
             .fillMaxWidth()
             .height(58.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (enabled) C.Lime else C.Surface2)
+            .pxShadow()
+            .clip(PxShape)
+            .background(fill)
+            .drawBehind { drawRect(edge, Offset(0f, size.height - 6.dp.toPx()), Size(size.width, 6.dp.toPx())) }
+            .border(3.dp, C.Ink, PxShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = T.Display.copy(fontSize = 22.sp, color = if (enabled) C.Bg else C.Faint))
+        Text(text.uppercase(), style = T.Display.copy(fontSize = 30.sp, lineHeight = 30.sp, color = if (enabled) C.Ink else C.Faint), modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -111,8 +140,10 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolea
     Box(
         modifier
             .height(50.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.5.dp, if (enabled) C.Line else C.Surface2, RoundedCornerShape(12.dp))
+            .pxShadow()
+            .clip(PxShape)
+            .background(C.Surface)
+            .border(3.dp, if (enabled) C.Line else C.Surface2, PxShape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
@@ -126,9 +157,10 @@ fun Panel(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composab
     Box(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .pxShadow()
+            .clip(PxShape)
             .background(C.Surface)
-            .border(1.dp, C.Line, RoundedCornerShape(16.dp))
+            .border(3.dp, C.Line, PxShape)
             .padding(padding),
     ) { content() }
 }
@@ -142,17 +174,18 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(PxShape)
             .background(if (selected) C.Lime else C.Surface2)
+            .border(2.dp, if (selected) C.Ink else C.Line, PxShape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = T.Body.copy(color = if (selected) C.Bg else if (enabled) C.Text else C.Faint, fontWeight = FontWeight.SemiBold))
+        Text(text, style = T.Title.copy(fontSize = 22.sp, color = if (selected) C.Ink else if (enabled) C.Text else C.Faint))
     }
 }
 
-/** Barra de medidor: energía, forma, ánimo. */
+/** Barra segmentada: energía, forma, ánimo. */
 @Composable
 fun Meter(label: String, value: Float, color: Color, modifier: Modifier = Modifier) {
     Column(modifier) {
@@ -160,113 +193,83 @@ fun Meter(label: String, value: Float, color: Color, modifier: Modifier = Modifi
             Text(label.uppercase(), style = T.Label)
             Text("${value.toInt()}", style = T.Label.copy(color = C.Text))
         }
-        Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(C.Surface2)) {
-            Box(Modifier.fillMaxWidth((value / 100f).coerceIn(0f, 1f)).height(7.dp).clip(RoundedCornerShape(4.dp)).background(color))
+        Spacer(Modifier.height(5.dp))
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val n = 20
+            val gap = 2.dp.toPx()
+            val seg = (size.width - gap * (n - 1)) / n
+            val on = ((value / 100f).coerceIn(0f, 1f) * n + .5f).toInt()
+            for (i in 0 until n) {
+                drawRect(if (i < on) color else C.Surface2, Offset(i * (seg + gap), 0f), Size(seg, size.height))
+            }
         }
     }
 }
 
-/** Escudo dibujado con los colores del club. */
+/** Escudo de píxeles con los colores del club. */
 @Composable
 fun ClubBadge(club: Club, size: Dp = 40.dp) {
     val a = Color(club.primary)
     val b = Color(club.secondary)
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val p = Path().apply {
-                moveTo(w * .08f, h * .08f)
-                lineTo(w * .92f, h * .08f)
-                lineTo(w * .92f, h * .55f)
-                quadraticTo(w * .86f, h * .84f, w * .5f, h * .98f)
-                quadraticTo(w * .14f, h * .84f, w * .08f, h * .55f)
-                close()
+            val u = this.size.width / 12f
+            val widths = intArrayOf(12, 12, 12, 12, 12, 10, 10, 8, 6, 4, 2)
+            for ((row, wd) in widths.withIndex()) {
+                val x0 = (12 - wd) / 2f
+                drawRect(C.Ink, Offset((x0 - .5f).coerceAtLeast(0f) * u, row * u * 1.0f), Size((wd + 1f).coerceAtMost(12f) * u, u))
             }
-            drawPath(p, a)
-            drawRect(b.copy(alpha = .9f), Offset(w * .08f, h * .08f), Size(w * .84f, h * .13f))
-            drawPath(p, Color(0x55FFFFFF), style = androidx.compose.ui.graphics.drawscope.Stroke(w * .03f))
+            for ((row, wd) in widths.withIndex()) {
+                val x0 = (12 - wd) / 2f + .5f
+                drawRect(if (row < 2) b else a, Offset(x0 * u, row * u), Size((wd - 1f).coerceAtLeast(1f) * u, u))
+            }
         }
         Text(
             club.short.take(3),
-            style = T.Label.copy(fontSize = (size.value * .27f).sp, color = b, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+            style = T.Label.copy(fontSize = (size.value * .2f).sp, lineHeight = (size.value * .22f).sp, color = b, letterSpacing = 0.sp),
             modifier = Modifier.padding(top = size * .1f),
         )
     }
 }
 
-/** Retrato del jugador: se actualiza con cada cambio de look. */
+/** Retrato del jugador en píxeles: se actualiza con cada cambio de look. */
 @Composable
 fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: Int, modifier: Modifier = Modifier) {
     val skin = Color(Palette.skins[look.skin.coerceIn(0, Palette.skins.lastIndex)])
     val hair = Color(Palette.hairColors[look.hairColor.coerceIn(0, Palette.hairColors.lastIndex)])
+    val shade = Color(skin.red * .82f, skin.green * .8f, skin.blue * .8f)
     Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val cx = w / 2f
-        val headR = w * .2f
-        val headY = h * .42f
-
-        // Hombros y camiseta.
-        val shirt = Path().apply {
-            moveTo(cx - w * .46f, h)
-            quadraticTo(cx - w * .44f, h * .74f, cx - w * .13f, h * .68f)
-            lineTo(cx + w * .13f, h * .68f)
-            quadraticTo(cx + w * .44f, h * .74f, cx + w * .46f, h)
-            close()
-        }
-        drawPath(shirt, primary)
-        // Cuello.
-        drawRoundRect(skin.copy(red = skin.red * .88f, green = skin.green * .88f, blue = skin.blue * .88f), Offset(cx - w * .08f, headY + headR * .6f), Size(w * .16f, h * .17f), CornerRadius(w * .04f))
-        // Escote.
-        drawArc(secondary, 0f, 180f, false, Offset(cx - w * .11f, h * .62f), Size(w * .22f, h * .11f), style = androidx.compose.ui.graphics.drawscope.Stroke(w * .02f, cap = StrokeCap.Round))
-
-        // Pelo de atrás para la melena.
-        if (look.hairStyle == 4) {
-            drawRoundRect(hair, Offset(cx - headR * 1.2f, headY - headR * .4f), Size(headR * 2.4f, headR * 2.1f), CornerRadius(headR * .6f))
-        }
-        // Orejas y cara.
-        drawCircle(skin, headR * .2f, Offset(cx - headR * .98f, headY + headR * .08f))
-        drawCircle(skin, headR * .2f, Offset(cx + headR * .98f, headY + headR * .08f))
-        drawOval(skin, Offset(cx - headR, headY - headR * 1.1f), Size(headR * 2, headR * 2.3f))
-
-        // Ojos, cejas, boca.
-        val eyeY = headY - headR * .02f
+        val g = 20
+        val u = kotlin.math.floor(minOf(size.width, size.height) / g).coerceAtLeast(1f)
+        val ox = (size.width - u * g) / 2f
+        val oy = (size.height - u * g) / 2f
+        fun r(x: Float, y: Float, w: Float, h: Float, c: Color) = drawRect(c, Offset(ox + x * u, oy + y * u), Size(w * u, h * u))
         val dark = Color(0xFF1C1512)
-        drawOval(Color.White, Offset(cx - headR * .6f, eyeY - headR * .1f), Size(headR * .42f, headR * .24f))
-        drawOval(Color.White, Offset(cx + headR * .18f, eyeY - headR * .1f), Size(headR * .42f, headR * .24f))
-        drawCircle(dark, headR * .1f, Offset(cx - headR * .39f, eyeY + headR * .02f))
-        drawCircle(dark, headR * .1f, Offset(cx + headR * .39f, eyeY + headR * .02f))
-        drawLine(hair, Offset(cx - headR * .66f, eyeY - headR * .25f), Offset(cx - headR * .18f, eyeY - headR * .3f), headR * .09f, StrokeCap.Round)
-        drawLine(hair, Offset(cx + headR * .18f, eyeY - headR * .3f), Offset(cx + headR * .66f, eyeY - headR * .25f), headR * .09f, StrokeCap.Round)
-        drawLine(skin.copy(red = skin.red * .8f, green = skin.green * .78f, blue = skin.blue * .78f), Offset(cx, eyeY + headR * .12f), Offset(cx - headR * .06f, eyeY + headR * .42f), headR * .06f, StrokeCap.Round)
-        drawArc(Color(0xFF6E3A32), 20f, 140f, false, Offset(cx - headR * .3f, eyeY + headR * .4f), Size(headR * .6f, headR * .28f), style = androidx.compose.ui.graphics.drawscope.Stroke(headR * .07f, cap = StrokeCap.Round))
-
+        // Camiseta y cuello.
+        r(2f, 15f, 16f, 5f, primary)
+        r(2f, 15f, 16f, 1f, Color(0x33FFFFFF))
+        r(8f, 15f, 4f, 1f, secondary)
+        r(7f, 13f, 6f, 2f, shade)
+        // Pelo de atrás (melena).
+        if (look.hairStyle == 4) r(3f, 5f, 14f, 10f, hair)
+        // Orejas y cara.
+        r(4f, 8f, 1f, 3f, skin); r(15f, 8f, 1f, 3f, skin)
+        r(5f, 4f, 10f, 10f, skin)
+        r(5f, 13f, 10f, 1f, shade)
+        // Ojos, cejas, boca.
+        r(7f, 8f, 2f, 2f, Color.White); r(11f, 8f, 2f, 2f, Color.White)
+        r(8f, 8f, 1f, 2f, dark); r(12f, 8f, 1f, 2f, dark)
+        r(7f, 7f, 2f, 1f, hair); r(11f, 7f, 2f, 1f, hair)
+        r(9f, 10f, 2f, 2f, shade)
+        r(8f, 12f, 4f, 1f, Color(0xFF8A3A32))
         // Pelo.
-        val top = headY - headR * 1.1f
         when (look.hairStyle) {
-            0 -> drawArc(hair.copy(alpha = .4f), 180f, 180f, true, Offset(cx - headR, top), Size(headR * 2, headR * 1.3f))
-            1 -> {
-                drawArc(hair, 180f, 180f, true, Offset(cx - headR * 1.03f, top - headR * .12f), Size(headR * 2.06f, headR * 1.3f))
-            }
-            2 -> {
-                drawArc(hair, 180f, 180f, true, Offset(cx - headR * 1.03f, top - headR * .12f), Size(headR * 2.06f, headR * 1.3f))
-                for (i in -3..3) {
-                    val x = cx + i * headR * .34f
-                    val y = top + headR * (.02f + kotlin.math.abs(i) * .1f)
-                    drawCircle(hair, headR * .3f, Offset(x, y))
-                }
-            }
-            3 -> {
-                drawArc(hair.copy(alpha = .35f), 180f, 180f, true, Offset(cx - headR, top), Size(headR * 2, headR * 1.3f))
-                drawRoundRect(hair, Offset(cx - headR * .24f, top - headR * .42f), Size(headR * .48f, headR * 1f), CornerRadius(headR * .2f))
-            }
-            4 -> drawArc(hair, 180f, 180f, true, Offset(cx - headR * 1.12f, top - headR * .14f), Size(headR * 2.24f, headR * 1.4f))
-            else -> {
-                drawArc(hair, 180f, 180f, true, Offset(cx - headR * 1.03f, top - headR * .12f), Size(headR * 2.06f, headR * 1.3f))
-                drawOval(hair, Offset(cx - headR * .35f, top - headR * .32f), Size(headR * 1.4f, headR * .7f))
-            }
+            0 -> r(5f, 4f, 10f, 1f, hair.copy(alpha = .55f))
+            1 -> { r(5f, 3f, 10f, 2f, hair); r(4f, 5f, 1f, 2f, hair); r(15f, 5f, 1f, 2f, hair) }
+            2 -> { r(4f, 2f, 12f, 3f, hair); r(3f, 4f, 2f, 3f, hair); r(15f, 4f, 2f, 3f, hair); r(6f, 1f, 3f, 1f, hair); r(11f, 1f, 3f, 1f, hair) }
+            3 -> { r(5f, 4f, 10f, 1f, hair.copy(alpha = .5f)); r(8f, 0f, 4f, 5f, hair) }
+            4 -> { r(4f, 3f, 12f, 3f, hair); r(4f, 6f, 2f, 5f, hair); r(14f, 6f, 2f, 5f, hair) }
+            else -> { r(5f, 3f, 10f, 2f, hair); r(4f, 4f, 3f, 3f, hair); r(8f, 2f, 7f, 1f, hair); r(14f, 4f, 1f, 2f, hair) }
         }
     }
 }

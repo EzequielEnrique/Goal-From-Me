@@ -16,9 +16,10 @@ import com.goalfromme.scene.SceneEnv
 import com.goalfromme.scene.Side
 import com.goalfromme.scene.TimeOfDay
 import com.goalfromme.scene.Weather
-import com.goalfromme.ui.scene.ActorPainter
-import com.goalfromme.ui.scene.Camera3D
-import com.goalfromme.ui.scene.StadiumPainter
+import androidx.compose.runtime.mutableIntStateOf
+import com.goalfromme.ui.pixel.PixelCam
+import com.goalfromme.ui.pixel.PixelCanvas
+import com.goalfromme.ui.pixel.PixelScene
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos
@@ -38,27 +39,12 @@ fun PoseGallery(pose: Pose, speed: Float, cols: Int, time: TimeOfDay, keeper: Bo
             homePrimary = 0xFF4FA8E8, awayPrimary = 0xFFF26B1D, stadium = "",
         )
     }
-    val painter = remember(env) { ActorPainter(env, Appearance(), 9) }
-    val stadium = remember(env) { StadiumPainter(env, 3L) }
-    val cam = remember { Camera3D() }
+    val scene = remember(env) { PixelScene(env, Appearance(), 3L) }
+    val frame = remember { mutableIntStateOf(0) }
+    val cam = remember { PixelCam().also { it.ppm = 22f; it.x = 0f; it.y = 13f } }
     val ball = remember { Ball().also { it.x = 0f; it.y = 120f; it.z = .11f } }
     val actors = remember(pose, speed, cols, keeper, left) { buildActors(pose, speed, cols, keeper, left) }
-    Canvas(Modifier.fillMaxSize()) {
-        val aspect = size.width / size.height
-        val fov = 30f
-        val half = cols * 1.0f + .7f
-        val dist = half / (tan(Math.toRadians(fov / 2.0)).toFloat() * aspect)
-        // Cámara elevada unos 22 grados: las tres filas se ven una encima de otra sin taparse.
-        val elev = Math.toRadians(22.0)
-        cam.ex = 0f; cam.ey = 13f + dist * cos(elev).toFloat(); cam.ez = 1.2f + dist * sin(elev).toFloat()
-        cam.tx = 0f; cam.ty = 13f; cam.tz = 1.2f
-        cam.fov = fov
-        cam.prepare(size.width, size.height)
-        stadium.drawBackdrop(this, cam)
-        stadium.drawGround(this, cam, 0f, null)
-        painter.drawActors(this, cam, actors, ball, 1f, false)
-        @Suppress("UNUSED_VARIABLE") val unused = atan(1f)
-    }
+    PixelCanvas(Modifier.fillMaxSize(), frame) { c, w, h -> scene.renderRaw(c, w, h, cam, actors, ball, 1f) }
 }
 
 private fun buildActors(pose: Pose, speed: Float, cols: Int, keeper: Boolean, left: Boolean): List<Actor> {

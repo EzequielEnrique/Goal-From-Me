@@ -10,7 +10,7 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 - **Cada entrenamiento es un minijuego** y tu **nota (A, B, C o D)** decide cuánto mejora la estadística.
   El juego se vuelve más difícil y variado a medida que esa estadística sube (ver más abajo).
 - **El domingo hay partido.** El reloj corre solo (x1, x2, x4) y el relato cuenta cada jugada de tu jugador.
-- **Cuando hay una ocasión**, la pantalla cambia a una cinemática 3D. Tu jugador decide y ejecuta por su cuenta.
+- **Cuando hay una ocasión**, la pantalla cambia a una cinemática en pixel-art. Tu jugador decide y ejecuta por su cuenta.
   Al terminar, el juego te dice qué estadística lo decidió: «Definición 47: se fue a 1,3 m del palo».
 - **Después del partido** ves tu nota y todas tus jugadas, y puedes ir a una **rueda de prensa opcional**
   que mueve tu fama.
@@ -113,10 +113,11 @@ app/src/main/java/com/goalfromme/
                MatchEngine (partido minuto a minuto), Press (rueda de prensa y fama), WorldGen
   ai/          AiDirector (qué jugada y cuándo) y Narrator (relato)
   scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec
-  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens, SceneScreen
-  ui/scene/    Dibujo 3D por software sobre Canvas de Compose: Camera (proyección), BodyRig (esqueleto
-               con cinemática inversa), ActorPainter (jugadores con sombreado), Stands y StadiumPainter
-               (estadio, tribunas, clima), Lighting
+  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens, SceneScreen;
+               Theme.kt define el estilo retro (paleta, fuentes pixel, esquinas escalonadas, barras segmentadas)
+  ui/pixel/    Render pixel-art cenital: PixelStage (cancha, arcos, tribunas, clima y hora), PixelSprites (jugadores
+               y pelota hechos de rectángulos), PixelScene (cámara y orquestación), PixelCanvas/PixelDraw (lienzo
+               de baja resolución que se agranda sin suavizar)
   data/        Guardado automático
 app/src/debug/ Herramientas de revisión visual (solo en builds debug)
 app/src/test/  Pruebas unitarias
@@ -127,9 +128,13 @@ app/src/test/  Pruebas unitarias
 - `SceneSim` simula a todos los actores: build-up con pases, control, conducción, patada con armado
   (la pelota sale en el contacto), atajadas con impulso, barridas y festejos. Usa un generador aleatorio
   aparte para lo puramente cosmético.
-- `BodyRig` calcula el esqueleto (piernas y brazos con IK de dos huesos, zancada según velocidad) y
-  `ActorPainter` lo dibuja ordenado por profundidad con tres tonos de sombreado.
-- `StadiumPainter` y `Stands` dibujan cielo, estadio, público, campo con desgaste, líneas, arcos y clima.
+- El dibujo es pixel-art visto desde arriba (el arco ataca hacia arriba de la pantalla). Todo se dibuja en un
+  bitmap de unos 190 px de ancho (escala entera) y se agranda sin suavizar: eso da el aspecto retro y mantiene
+  el juego liviano (la CPU dibuja unos 80 mil píxeles por cuadro en vez de la pantalla entera).
+- `PixelSprites` arma cada jugador con rectángulos (de frente, de espaldas o de perfil) y cambia piernas, brazos
+  y cabeza según la pose (carrera, patada, estirada, barrida, festejo…). `PixelStage` dibuja césped en franjas con
+  desgaste, líneas, arcos con red, público, vallas, clima, hora del día (de noche, un foco en anillos) y confeti.
+- Las fuentes pixel están en `res/font`: Jersey 10 (títulos), Jersey 15 (texto) y Press Start 2P (etiquetas).
 
 ## Herramientas de depuración (solo debug)
 
@@ -176,4 +181,4 @@ Los archivos generados (`build/`, `.gradle/`, `local.properties`) no se suben.
 
 ## Licencias
 
-La fuente Barlow Condensed se usa bajo la licencia SIL OFL (`FONT_LICENSE_OFL.txt`). Clubes, jugadores y ciudades son ficticios.
+Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL OFL (`FONT_LICENSE_OFL.txt`). Clubes, jugadores y ciudades son ficticios.

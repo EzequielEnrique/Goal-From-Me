@@ -1,0 +1,508 @@
+package com.goalfromme.ui.pixel
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import com.goalfromme.model.Appearance
+import com.goalfromme.model.Celebration
+import com.goalfromme.model.Palette
+import com.goalfromme.scene.Actor
+import com.goalfromme.scene.Ball
+import com.goalfromme.scene.Pose
+import com.goalfromme.scene.SceneEnv
+import com.goalfromme.scene.Side
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Jugadores y pelota en píxeles. Cada jugador se arma con rectángulos sobre una grilla de unos 18 px de alto
+ * (de frente, de espaldas o de perfil) y las poses cambian la posición de las piernas, los brazos y la cabeza.
+ */
+class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
+    private val fill = Paint().apply { isAntiAlias = false; style = Paint.Style.FILL }
+    private val line = Paint().apply { isAntiAlias = false; style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
+    private val rect = RectF()
+
+    private class Kit(
+        val shirt: Int, val shade: Int, val trim: Int, val shorts: Int, val sock: Int, val boots: Int,
+        val skin: Int, val skinShade: Int, val hair: Int, val hairStyle: Int, val gloves: Int, val pattern: Int,
+    )
+
+    private val kits = HashMap<Actor, Kit>()
+    private val skins = Palette.skins.map { it.toInt() or (0xFF shl 24) }
+    private val hairs = Palette.hairColors.map { it.toInt() or (0xFF shl 24) }
+
+    private fun opaque(c: Long) = c.toInt() or (0xFF shl 24)
+
+    private fun kitFor(a: Actor): Kit = kits.getOrPut(a) {
+        val looks = a.spec.looks
+        val me = a.side == Side.ME
+        val skin = if (me) skins[myLook.skin.coerceIn(0, skins.lastIndex)] else skins[(looks * 7 + 3) % skins.size]
+        val hair = if (me) hairs[myLook.hairColor.coerceIn(0, hairs.lastIndex)] else hairs[(looks * 13 + 5) % hairs.size]
+        val style = if (me) myLook.hairStyle else (looks * 5 + 1) % 6
+        val boots = if (me) Palette.boots[myLook.boots.coerceIn(0, Palette.boots.lastIndex)].color.toInt() or (0xFF shl 24)
+        else if (looks % 3 == 0) 0xFFEDEDED.toInt() else 0xFF15171A.toInt()
+        val keeper = a.side == Side.KEEPER
+        val primary: Int
+        val secondary: Int
+        when {
+            keeper -> { primary = 0xFFFF9F1A.toInt(); secondary = 0xFF1E1E1E.toInt() }
+            a.side == Side.RIVAL -> { primary = opaque(env.rivalPrimary); secondary = opaque(env.rivalSecondary) }
+            else -> { primary = opaque(env.myPrimary); secondary = opaque(env.mySecondary) }
+        }
+        Kit(
+            shirt = primary, shade = mix(primary, 0xFF000000.toInt(), .25f), trim = secondary,
+            shorts = if (keeper) secondary else mix(secondary, 0xFF000000.toInt(), .1f),
+            sock = if (keeper) secondary else primary, boots = boots,
+            skin = skin, skinShade = mix(skin, 0xFF000000.toInt(), .2f), hair = hair, hairStyle = style,
+            gloves = if (keeper) 0xFFC6FF3D.toInt() else skin,
+            pattern = if (keeper) 1 else ((primary ushr 3) and 0x1F) % 3,
+        )
+    }
+
+    // ---- estado del dibujo del jugador actual
+    private lateinit var cv: Canvas
+    private var fx = 0
+    private var fy = 0
+    private var u = 1f
+    private var flip = 1
+    private var yoff = 0f
+
+    private fun sx(lx: Float) = fx + flip * (lx * u).roundToInt()
+    private fun sy(ly: Float) = fy - ((ly + yoff) * u).roundToInt()
+
+    private fun r(x0: Float, y0: Float, x1: Float, y1: Float, col: Int) {
+        val a = sx(x0)
+        val b = sx(x1)
+        val l = min(a, b)
+        val rr = max(max(a, b), l + 1)
+        val top = min(sy(y1), sy(y0))
+        val bot = max(max(sy(y1), sy(y0)), top + 1)
+        fill.color = col
+        rect.set(l.toFloat(), top.toFloat(), rr.toFloat(), bot.toFloat())
+        cv.drawRect(rect, fill)
+    }
+
+    private fun limb(x0: Float, y0: Float, x1: Float, y1: Float, thick: Float, col: Int) {
+        line.color = col
+        line.strokeWidth = max(1f, (thick * u).roundToInt().toFloat())
+        cv.drawLine(sx(x0).toFloat(), sy(y0).toFloat(), sx(x1).toFloat(), sy(y1).toFloat(), line)
+    }
+
+    // ------------------------------------------------------------ pelota
+
+    fun drawBall(c: Canvas, p: Proj, b: Ball) {
+        val s = max(3, (p.ppm * .3f).roundToInt())
+        val gx = p.sx(b.x)
+        val gy = p.sy(b.y)
+        val by = p.sy(b.y, b.z)
+        if (gx < -8 || gx > p.w + 8 || by < -8 || by > p.h + 8) return
+        val air = ((gy - by) / (p.ppm * 2f)).coerceIn(0f, 1f)
+        fill.color = withAlpha(0xFF000000.toInt(), .38f - .15f * air)
+        rect.set((gx - s / 2 - 1).toFloat(), (gy - 1).toFloat(), (gx + s / 2 + 2).toFloat(), (gy + 1).toFloat())
+        c.drawRect(rect, fill)
+        val sp = hypot(hypot(b.dx, b.dy), b.dz)
+        if (sp > 9f) {
+            val k = p.ppm * .022f
+            for (i in 1..2) {
+                fill.color = withAlpha(0xFFFFFFFF.toInt(), .5f / i)
+                val tx = (gx - b.dx * k * i).roundToInt()
+                val ty = (by - b.dy * k * i * Proj.TILT + b.dz * k * i).roundToInt()
+                c.drawRect((tx - s / 2).toFloat(), (ty - s).toFloat(), (tx - s / 2 + s - 1).toFloat(), (ty - 1).toFloat(), fill)
+            }
+        }
+        val x0 = gx - s / 2
+        val y0 = by - s
+        fill.color = 0xFF1B1B22.toInt()
+        c.drawRect((x0 - 1).toFloat(), (y0).toFloat(), (x0 + s + 1).toFloat(), (y0 + s).toFloat(), fill)
+        c.drawRect((x0).toFloat(), (y0 - 1).toFloat(), (x0 + s).toFloat(), (y0 + s + 1).toFloat(), fill)
+        fill.color = 0xFFFFFFFF.toInt()
+        c.drawRect(x0.toFloat(), y0.toFloat(), (x0 + s).toFloat(), (y0 + s).toFloat(), fill)
+        // El parche oscuro gira con la pelota.
+        val q = ((b.spin * 1.6f).toInt() % 4 + 4) % 4
+        fill.color = 0xFF2A2A33.toInt()
+        val px = x0 + if (q == 1 || q == 2) s - 2 else 0
+        val py = y0 + if (q >= 2) s - 2 else 0
+        c.drawRect(px.toFloat(), py.toFloat(), (px + 2).toFloat(), (py + 2).toFloat(), fill)
+    }
+
+    // ------------------------------------------------------------ sombras y orden
+
+    private fun drawShadow(c: Canvas, p: Proj, a: Actor, u: Float) {
+        val lying = a.pose == Pose.DIVE || a.pose == Pose.FALLEN || a.pose == Pose.SLIDE
+        val gx = p.sx(a.x)
+        val gy = p.sy(a.y)
+        val hw = ((if (lying) 7.5f else 4.2f) * u * (1f - (a.z * .2f).coerceAtMost(.4f))).roundToInt()
+        val hh = max(1, ((if (lying) 2.2f else 1.9f) * u).roundToInt())
+        fill.color = withAlpha(0xFF000000.toInt(), .32f)
+        rect.set((gx - hw).toFloat(), (gy - hh + 1).toFloat(), (gx + hw).toFloat(), (gy + hh).toFloat())
+        c.drawRect(rect, fill)
+        rect.set((gx - hw + 1).toFloat(), (gy - hh).toFloat(), (gx + hw - 1).toFloat(), (gy + hh + 1).toFloat())
+        c.drawRect(rect, fill)
+    }
+
+    private val ents = arrayOfNulls<Any>(80)
+    private val keys = FloatArray(80)
+
+    /** Sombras, y después jugadores y pelota de atrás hacia adelante. */
+    fun drawEntities(c: Canvas, p: Proj, actors: List<Actor>, ball: Ball?, clock: Float) {
+        var n = 0
+        for (a in actors) {
+            if (n >= ents.size - 1) break
+            val s = (p.ppm / 10.5f * (a.height / 1.8f)).coerceAtLeast(.7f)
+            drawShadow(c, p, a, s)
+            ents[n] = a; keys[n] = a.y; n++
+        }
+        if (ball != null) { ents[n] = ball; keys[n] = ball.y + .05f; n++ }
+        for (i in 1 until n) {
+            val k = keys[i]; val e = ents[i]
+            var j = i - 1
+            while (j >= 0 && keys[j] > k) { keys[j + 1] = keys[j]; ents[j + 1] = ents[j]; j-- }
+            keys[j + 1] = k; ents[j + 1] = e
+        }
+        for (i in 0 until n) {
+            val e = ents[i]
+            if (e is Actor) drawActor(c, p, e, clock) else if (e is Ball) drawBall(c, p, e)
+        }
+    }
+
+    // ------------------------------------------------------------ jugadores
+
+    private enum class View { FRONT, BACK, SIDE }
+
+    private fun drawActor(c: Canvas, p: Proj, a: Actor, clock: Float) {
+        u = (p.ppm / 10.5f * (a.height / 1.8f)).coerceAtLeast(.7f)
+        fx = p.sx(a.x)
+        val ground = p.sy(a.y)
+        fy = ground - (a.z * p.ppm).roundToInt()
+        if (fx < -30 || fx > p.w + 30 || fy < -40 || fy > p.h + 40) return
+        cv = c
+        yoff = 0f
+        val kit = kitFor(a)
+        val me = a.side == Side.ME
+        val pose = a.pose
+        val hd = if ((pose == Pose.KICK || pose == Pose.HEADER || pose == Pose.FEINT) && !a.aimHeading.isNaN()) a.aimHeading else a.heading
+        val ch = cos(hd)
+        val sh = sin(hd)
+        val view = when {
+            abs(ch) > .55f -> View.SIDE
+            sh > 0f -> View.FRONT
+            else -> View.BACK
+        }
+        flip = if (view == View.SIDE && ch < 0f) -1 else 1
+        val moving = a.speed > .8f
+        val run = sin(2f * PI.toFloat() * a.stride)
+        val seed = (a.spec.looks % 7) * .9f
+
+        if (me) marker(c, p, a, ground, clock)
+
+        when (pose) {
+            Pose.DIVE -> {
+                flip = if (a.diveDir >= 0f) 1 else -1
+                lying(kit, 0, if (a.reachZ > 1.4f) 1.6f else 0f)
+            }
+            Pose.FALLEN -> {
+                flip = if (a.spec.looks % 2 == 0) 1 else -1
+                lying(kit, 1, 0f)
+            }
+            Pose.SLIDE -> {
+                flip = if (abs(ch) > .25f) (if (ch >= 0f) 1 else -1) else (if (a.spec.looks % 2 == 0) 1 else -1)
+                lying(kit, 2, 0f)
+                // Tierra levantada por detrás.
+                fill.color = withAlpha(0xFFB89868.toInt(), .8f)
+                val t = (clock * 12f).toInt() % 3
+                for (i in 0..2) {
+                    val dx = sx(-8f - i * 2f - t)
+                    val dy = fy - ((1f + (i + t) % 3) * u).roundToInt()
+                    c.drawRect(dx.toFloat(), dy.toFloat(), (dx + 2).toFloat(), (dy + 1).toFloat(), fill)
+                }
+            }
+            else -> standing(a, kit, view, pose, moving, run, clock, seed, hd)
+        }
+        if (me && pose != Pose.CELEBRATE) arrow(c, a, fy, clock)
+    }
+
+    private fun marker(c: Canvas, p: Proj, a: Actor, ground: Int, clock: Float) {
+        val s = (p.ppm / 10.5f).coerceAtLeast(.7f)
+        val pulse = (sin(clock * 6f) * .5f + .5f)
+        line.color = withAlpha(0xFF3BE8E0.toInt(), .65f + .35f * pulse)
+        line.strokeWidth = 1f
+        val hw = 6.2f * s + pulse
+        val hh = 2.6f * s + pulse * .6f
+        rect.set(p.sx(a.x) - hw, ground - hh, p.sx(a.x) + hw, ground + hh)
+        c.drawOval(rect, line)
+    }
+
+    private fun arrow(c: Canvas, a: Actor, feetY: Int, clock: Float) {
+        val top = feetY - (20.5f * u).roundToInt() - 3 - (sin(clock * 7f) * 1.2f).roundToInt()
+        fill.color = 0xFF05100E.toInt()
+        c.drawRect((fx - 3).toFloat(), top.toFloat(), (fx + 4).toFloat(), (top + 2).toFloat(), fill)
+        c.drawRect((fx - 2).toFloat(), (top + 2).toFloat(), (fx + 3).toFloat(), (top + 4).toFloat(), fill)
+        c.drawRect(fx.toFloat(), (top + 4).toFloat(), (fx + 1).toFloat(), (top + 5).toFloat(), fill)
+        fill.color = 0xFFFFD23F.toInt()
+        c.drawRect((fx - 2).toFloat(), (top + 1).toFloat(), (fx + 3).toFloat(), (top + 2).toFloat(), fill)
+        c.drawRect((fx - 1).toFloat(), (top + 2).toFloat(), (fx + 2).toFloat(), (top + 3).toFloat(), fill)
+    }
+
+    // ---- de pie, en carrera, pateando, saltando, festejando…
+
+    private fun standing(a: Actor, k: Kit, view: View, pose: Pose, moving: Boolean, run: Float, clock: Float, seed: Float, hd: Float) {
+        val running = moving && (pose == Pose.RUN || pose == Pose.IDLE || pose == Pose.CONTROL || pose == Pose.FEINT)
+        // Cuerpo: sube y baja con cada paso; agachado baja todo.
+        yoff = when (pose) {
+            Pose.CROUCH -> -3.4f
+            Pose.CELEBRATE -> abs(sin(clock * 9f + seed)) * 2.2f
+            else -> if (running) abs(run) * .8f else sin(clock * 2.2f + seed) * .25f
+        }
+        val tuck = pose == Pose.JUMP || pose == Pose.HEADER
+        var liftL = 0f
+        var liftR = 0f
+        var swing = 0f
+        if (running) {
+            liftL = max(0f, run) * 2.2f
+            liftR = max(0f, -run) * 2.2f
+            swing = run * 3.3f
+        }
+        if (tuck) { liftL = 2.6f; liftR = 3.2f; swing = 1.2f }
+        if (pose == Pose.CROUCH) { liftL = 0f; liftR = 0f }
+        if (pose == Pose.CONTROL) liftR = max(liftR, 1.2f + sin(a.poseT * 14f) * .5f)
+
+        // ¿Pierna que patea? (patada, amague)
+        var kx = 0f
+        var ky = 0f
+        var kicking = false
+        if (pose == Pose.KICK || pose == Pose.FEINT) {
+            val c = max(.05f, a.kickContact)
+            val t = a.poseT
+            val sw = if (pose == Pose.FEINT) sin(t * 18f) * .7f else when {
+                t < c * .55f -> -t / (c * .55f)
+                t < c -> -1f + 2f * (t - c * .55f) / (c * .45f)
+                t < c + .22f -> 1f - .4f * (t - c) / .22f
+                else -> .6f * max(0f, 1f - (t - c - .22f) / .2f)
+            }
+            val ax = cos(hd)
+            val ays = sin(hd) * Proj.TILT
+            val power = .6f + a.kickPower * .6f
+            kx = ax * 5.2f * sw * power * (if (view == View.SIDE) 1f else .4f)
+            ky = -ays * 5.2f * sw * power + (if (sw > 0f) 1.4f * sw else 0f)
+            kicking = true
+        }
+
+        when (view) {
+            View.SIDE -> sidePose(a, k, pose, swing, liftL, liftR, kicking, kx, ky, running, run, clock)
+            else -> frontBack(a, k, view == View.BACK, pose, liftL, liftR, kicking, kx, ky, running, run, clock)
+        }
+    }
+
+    private fun hair(k: Kit, view: View) {
+        val h = k.hair
+        val s = k.hairStyle
+        if (view == View.BACK) {
+            if (s == 0) r(-2.6f, 17.4f, 2.6f, 18.6f, mix(k.skin, h, .6f))
+            else r(-2.9f, 15.4f, 2.9f, 19f, h)
+            if (s == 4) r(-3f, 13.2f, 3f, 15.6f, h)
+            if (s == 3) r(-.9f, 18.8f, .9f, 20.6f, h)
+            if (s == 2) r(-3.4f, 17.2f, 3.4f, 19.8f, h)
+            return
+        }
+        when (s) {
+            0 -> r(-2.6f, 18f, 2.6f, 18.6f, mix(k.skin, h, .6f))
+            1 -> { r(-2.9f, 17.6f, 2.9f, 19f, h); r(-2.9f, 16.2f, -2.3f, 17.6f, h); r(2.3f, 16.2f, 2.9f, 17.6f, h) }
+            2 -> { r(-3.5f, 17f, 3.5f, 19.6f, h); r(-3.5f, 15.6f, -2.5f, 17f, h); r(2.5f, 15.6f, 3.5f, 17f, h) }
+            3 -> { r(-2.6f, 18f, 2.6f, 18.6f, mix(k.skin, h, .6f)); r(-1f, 18.4f, 1f, 20.6f, h) }
+            4 -> { r(-3f, 17.4f, 3f, 19f, h); r(-3.2f, 14.4f, -2.4f, 17.6f, h); r(2.4f, 14.4f, 3.2f, 17.6f, h) }
+            else -> { r(-2.9f, 17.6f, 2.9f, 19f, h); r(-2.9f, 16.4f, -1.1f, 17.6f, h) }
+        }
+    }
+
+    private fun torsoPattern(k: Kit, x0: Float, x1: Float, y0: Float, y1: Float) {
+        when (k.pattern) {
+            0 -> { var x = x0 + 1f; while (x < x1 - .4f) { r(x, y0, x + 1f, y1, k.trim); x += 2f } }
+            2 -> { r(x0, y0 + 1.6f, x1, y0 + 2.8f, k.trim) }
+            else -> Unit
+        }
+    }
+
+    private fun armDown(k: Kit, x: Float, shift: Float) {
+        val dir = if (x < 0) -1f else 1f
+        val x0 = x; val x1 = x + dir * 1.5f
+        r(x0, 11.6f + shift, x1, 13.8f + shift, k.shirt)
+        r(x0, 9.4f + shift, x1, 11.6f + shift, k.gloves)
+    }
+
+    private fun armUp(k: Kit, x: Float) {
+        val dir = if (x < 0) -1f else 1f
+        r(x, 13.6f, x + dir * 1.5f, 15.6f, k.shirt)
+        r(x, 15.6f, x + dir * 1.5f, 18f, k.gloves)
+    }
+
+    private fun armOut(k: Kit, x: Float) {
+        val dir = if (x < 0) -1f else 1f
+        r(x, 12.4f, x + dir * 1.8f, 13.8f, k.shirt)
+        r(x + dir * 1.8f, 12.4f, x + dir * 4.4f, 13.8f, k.gloves)
+    }
+
+    private fun frontBack(a: Actor, k: Kit, back: Boolean, pose: Pose, liftL: Float, liftR: Float, kicking: Boolean, kx: Float, ky: Float, running: Boolean, run: Float, clock: Float) {
+        val crouch = pose == Pose.CROUCH
+        // Piernas.
+        fun leg(x: Float, lift: Float) {
+            r(x, 3.2f + lift, x + 2f, 6.2f, k.skin)
+            r(x, 1.2f + lift, x + 2f, 3.4f + lift, k.sock)
+            r(x - .3f, 0f + lift, x + 2.3f, 1.4f + lift, k.boots)
+        }
+        val kickLeft = a.kickLeft
+        if (kicking) {
+            val hipX = if (kickLeft) -2f else 1f
+            if (kickLeft) leg(1f, 0f) else leg(-3f, 0f)
+            limb(hipX + 1f, 5.6f, hipX + 1f + kx, 5.6f + ky - 3.6f, 2.2f, k.sock)
+            r(hipX + kx - .2f, 5.6f + ky - 4.8f, hipX + kx + 2.4f, 5.6f + ky - 3.4f, k.boots)
+        } else {
+            leg(-3f, liftL)
+            leg(1f, liftR)
+        }
+        r(-3.6f, 6f, 3.6f, 9.4f, k.shorts)
+        r(-.3f, 6f, .3f, 8f, k.shade)
+        // Brazos detrás del tronco cuando están abajo.
+        val up = pose == Pose.CELEBRATE || pose == Pose.HEAD_HANDS || pose == Pose.CATCH
+        val aS = if (running) run * 1.3f else 0f
+        if (pose == Pose.CELEBRATE) celebrateArms(a, k, true, clock)
+        else if (pose == Pose.HEAD_HANDS) { r(-4.6f, 13.6f, -3.4f, 17f, k.shirt); r(4.3f, 13.6f, 5.5f, 17f, k.shirt) }
+        else if (pose == Pose.JUMP || pose == Pose.HEADER) { armOut(k, -4f); armOut(k, 4f) }
+        else if (pose == Pose.CATCH) { armUp(k, -4.2f); armUp(k, 4.2f) }
+        else if (pose == Pose.KICK && !back) { armOut(k, -4f); armOut(k, 4f) }
+        else { armDown(k, -5.5f, aS); armDown(k, 4.2f, -aS) }
+        // Tronco.
+        r(-4f, 9f, 4f, 14.2f, k.shirt)
+        torsoPattern(k, -4f, 4f, 9f, 14.2f)
+        r(-4f, 9f, 4f, 10.1f, k.shade)
+        if (back) r(-1.2f, 11f, 1.2f, 12.6f, k.trim) else r(-1.6f, 13.4f, 1.6f, 14.2f, k.trim)
+        // Cabeza.
+        r(-2.6f, 14.2f, 2.6f, 18.6f, k.skin)
+        r(-2.6f, 14.2f, 2.6f, 14.9f, k.skinShade)
+        if (!back) {
+            r(-1.7f, 16.1f, -.8f, 17.2f, 0xFF1C1512.toInt())
+            r(.8f, 16.1f, 1.7f, 17.2f, 0xFF1C1512.toInt())
+            if (pose == Pose.CELEBRATE) r(-1f, 14.8f, 1f, 15.6f, 0xFF7A2A25.toInt())
+        }
+        hair(k, if (back) View.BACK else View.FRONT)
+        if (pose == Pose.CATCH) { r(-3f, 11f, 3f, 13f, k.gloves) }
+        if (pose == Pose.CELEBRATE) celebrateArms(a, k, false, clock)
+        @Suppress("UNUSED_VARIABLE") val u2 = up
+        @Suppress("UNUSED_VARIABLE") val c2 = crouch
+    }
+
+    /** Festejos: brazos arriba, avioncito, señalar al cielo, puño. Los demás siempre con los brazos arriba. */
+    private fun celebrateArms(a: Actor, k: Kit, behind: Boolean, clock: Float) {
+        if (behind) return
+        val kind = if (a.side == Side.ME) myLook.celebration else Celebration.BRAZOS
+        when (kind) {
+            Celebration.BRAZOS -> { armUp(k, -5.4f); armUp(k, 4f) }
+            Celebration.AVION -> { armOut(k, -4f); armOut(k, 4f) }
+            Celebration.CIELO -> { armDown(k, -5.5f, 0f); armUp(k, 4f); r(3.4f, 18f, 5.4f, 19.2f, k.gloves) }
+            Celebration.PUNO -> { armDown(k, -5.5f, 0f); r(4f, 13.6f, 5.6f, 15.6f, k.shirt); r(4f, 15.6f, 6.4f, 17.6f, k.gloves) }
+        }
+    }
+
+    private fun sidePose(a: Actor, k: Kit, pose: Pose, swing: Float, liftL: Float, liftR: Float, kicking: Boolean, kx: Float, ky: Float, running: Boolean, run: Float, clock: Float) {
+        fun leg(sw: Float, lift: Float, shade: Boolean) {
+            val sk = if (shade) mix(k.skin, 0xFF000000.toInt(), .15f) else k.skin
+            val so = if (shade) mix(k.sock, 0xFF000000.toInt(), .2f) else k.sock
+            val bo = if (shade) mix(k.boots, 0xFF000000.toInt(), .15f) else k.boots
+            r(-1f + sw * .4f, 3.4f + lift, 1f + sw * .4f, 6.2f, sk)
+            r(-1f + sw, 1.2f + lift, 1f + sw, 3.6f + lift, so)
+            r(-1f + sw, 0f + lift, 2.2f + sw, 1.4f + lift, bo)
+        }
+        val crouch = pose == Pose.CROUCH
+        leg(-swing, liftR, true)
+        if (kicking) {
+            limb(0f, 5.8f, kx, 5.8f + ky - 3.2f, 2.2f, k.sock)
+            r(kx - .6f, 5.8f + ky - 4.4f, kx + 2.4f, 5.8f + ky - 3f, k.boots)
+        } else leg(swing, liftL, false)
+        r(-2.9f, 6f, 2.9f, 9.4f, k.shorts)
+        // Brazo de atrás.
+        val aw = if (running) -run * 1.6f else 0f
+        if (pose == Pose.CELEBRATE) celebrateSide(a, k, true)
+        else if (pose == Pose.CATCH) r(.4f, 11.2f, 4.2f, 13f, k.gloves)
+        else if (pose == Pose.JUMP || pose == Pose.HEADER || pose == Pose.KICK) r(-.8f, 12.4f, -4.6f, 13.8f, k.gloves)
+        else r(-1f + aw, 9.6f, .6f + aw, 13.8f, mix(k.shirt, 0xFF000000.toInt(), .2f))
+        r(-2.9f, 9f, 2.9f, 14.2f, k.shirt)
+        torsoPattern(k, -2.9f, 2.9f, 9f, 14.2f)
+        r(-2.9f, 9f, 2.9f, 10.1f, k.shade)
+        r(1.4f, 13.4f, 2.9f, 14.2f, k.trim)
+        // Cabeza de perfil.
+        r(-2.4f, 14.2f, 2.6f, 18.6f, k.skin)
+        r(2.6f, 15.4f, 3.3f, 16.4f, k.skinShade)
+        r(1.1f, 16.1f, 2f, 17.2f, 0xFF1C1512.toInt())
+        // Pelo: de atrás hacia arriba, y la cresta o los rulos.
+        val h = k.hair
+        when (k.hairStyle) {
+            0 -> r(-2.4f, 18f, 2.4f, 18.6f, mix(k.skin, h, .6f))
+            1 -> { r(-2.9f, 15.8f, 1.2f, 19f, h); r(1.2f, 18f, 2.6f, 19f, h) }
+            2 -> { r(-3.2f, 15.8f, 1.6f, 19.6f, h); r(1.2f, 18.2f, 3f, 19.4f, h) }
+            3 -> { r(-2.9f, 15.8f, .2f, 18.6f, h); r(-1.2f, 18.4f, 1.4f, 20.6f, h) }
+            4 -> { r(-3.2f, 14f, 1f, 19f, h); r(1f, 18f, 2.6f, 19f, h) }
+            else -> { r(-2.9f, 15.8f, 1f, 19f, h); r(1f, 17.8f, 2.8f, 19f, h) }
+        }
+        if (pose == Pose.CELEBRATE) celebrateSide(a, k, false)
+        else if (pose == Pose.CATCH) r(.6f, 11.4f, 4.4f, 12.8f, k.gloves)
+        else if (pose == Pose.JUMP || pose == Pose.HEADER || pose == Pose.KICK) r(.4f, 12.4f, 4.8f, 13.8f, k.gloves)
+        else if (pose == Pose.HEAD_HANDS) r(.2f, 14.6f, 1.6f, 17.4f, k.shirt)
+        else if (pose != Pose.CELEBRATE) r(-.6f - aw, 9.6f, 1f - aw, 13.8f, k.shirt).also { r(-.6f - aw, 9.4f, 1f - aw, 11.2f, k.gloves) }
+        @Suppress("UNUSED_VARIABLE") val c2 = crouch
+    }
+
+    private fun celebrateSide(a: Actor, k: Kit, behind: Boolean) {
+        if (behind) return
+        val kind = if (a.side == Side.ME) myLook.celebration else Celebration.BRAZOS
+        when (kind) {
+            Celebration.BRAZOS -> { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 16.4f, 1.2f, 18.8f, k.gloves) }
+            Celebration.AVION -> { r(-5f, 12.4f, 5f, 13.8f, k.shirt) }
+            Celebration.CIELO -> { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 17f, 1.2f, 19.6f, k.gloves) }
+            Celebration.PUNO -> { r(.2f, 13.6f, 1.8f, 16.6f, k.shirt); r(.2f, 16.6f, 2.6f, 18.4f, k.gloves) }
+        }
+    }
+
+    /** Cuerpo tendido: estirada del arquero (0), caído (1) o barrida (2). */
+    private fun lying(k: Kit, kind: Int, armLift: Float) {
+        when (kind) {
+            0 -> {
+                r(-6f, .4f, -3f, 3.2f, k.shorts)
+                r(-9f, .6f, -6f, 2.2f, k.sock)
+                r(-10.4f, .4f, -9f, 2.4f, k.boots)
+                r(-3f, .4f, 3.4f, 3.8f, k.shirt)
+                r(-3f, .4f, 3.4f, 1.2f, k.shade)
+                r(3.4f, 1f, 6.4f, 4.4f, k.skin)
+                r(3.4f, 3.4f, 6.4f, 4.4f, k.hair)
+                r(5.2f, 2.4f, 6f, 3.2f, 0xFF1C1512.toInt())
+                r(6.4f, 2.2f + armLift, 9.6f, 3.6f + armLift, k.shirt)
+                r(9f, 1.8f + armLift, 11.6f, 3.8f + armLift, k.gloves)
+            }
+            1 -> {
+                r(-8f, .2f, -3f, 2.6f, k.shorts)
+                r(-8f, .2f, -5.6f, 2f, k.sock)
+                r(-9.4f, 0f, -8f, 2.2f, k.boots)
+                r(-3f, .2f, 3.2f, 3.4f, k.shirt)
+                r(-3f, .2f, 3.2f, 1f, k.shade)
+                r(3.2f, .6f, 6.2f, 4f, k.skin)
+                r(3.2f, 3f, 6.2f, 4f, k.hair)
+                r(0f, 3.4f, 3f, 4.6f, k.shirt)
+            }
+            else -> {
+                r(-3f, .2f, 3f, 3.4f, k.shirt)
+                r(-3f, .2f, 3f, 1f, k.shade)
+                r(-6f, 1.2f, -3f, 4.4f, k.skin)
+                r(-6f, 3.4f, -3f, 4.4f, k.hair)
+                r(3f, .4f, 6.4f, 2.8f, k.shorts)
+                r(6.4f, .4f, 9.4f, 2.2f, k.sock)
+                r(9.4f, .2f, 10.8f, 2.4f, k.boots)
+                r(-6.4f, 2f, -3f, 3f, k.shirt)
+            }
+        }
+    }
+}

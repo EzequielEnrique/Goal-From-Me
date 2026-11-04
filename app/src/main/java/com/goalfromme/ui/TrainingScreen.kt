@@ -69,7 +69,7 @@ private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, on
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SectionLabel("Entrenamiento · ${vm.trainingIntensity.label}")
-            Text(title.uppercase(), style = T.Display.copy(fontSize = 44.sp, color = C.Lime))
+            Text(title.uppercase(), style = T.Display.copy(fontSize = 53.sp, color = C.Lime))
             Vspace(4.dp)
             Text("${main.label} ${c.player.attr(main).toInt()} · Nivel del ejercicio: ${levelName(d)}", style = T.Title)
             Vspace(14.dp)
@@ -80,7 +80,7 @@ private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, on
             Grade.entries.forEach { g ->
                 Box(Modifier.padding(bottom = 6.dp)) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(g.letter, style = T.Display.copy(fontSize = 30.sp, color = gradeColor(g)), modifier = Modifier.padding(end = 12.dp))
+                        Text(g.letter, style = T.Display.copy(fontSize = 36.sp, color = gradeColor(g)), modifier = Modifier.padding(end = 12.dp))
                         Text("${g.label} · rinde ${(g.mult * 100).toInt()}%", style = T.Body)
                     }
                 }
@@ -106,7 +106,7 @@ private fun ResultView(vm: GameViewModel, title: String, grade: Grade) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Vspace(24.dp)
             SectionLabel("$title · resultado")
-            Text(grade.letter, style = T.Display.copy(fontSize = 150.sp, lineHeight = 150.sp, color = accent))
+            Text(grade.letter, style = T.Display.copy(fontSize = 180.sp, lineHeight = 180.sp, color = accent))
             Text(grade.label, style = T.Headline.copy(color = accent))
             Text("Puntaje ${(vm.trainingScore * 100).toInt()}%", style = T.Small)
             Vspace(18.dp)

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.engine.Activity
+import com.goalfromme.ui.pixel.PixelDraw
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
@@ -108,7 +109,7 @@ private fun rememberFrame(onTick: (Float) -> Unit): IntState {
 private fun GameShell(title: String, hud: String, hint: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title.uppercase(), style = T.Display.copy(fontSize = 26.sp, color = C.Lime))
+            Text(title.uppercase(), style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
             Box(Modifier.weight(1f))
             Text(hud, style = T.Title)
         }
@@ -295,9 +296,9 @@ private fun FinishingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     }
     GameShell("Definición", hud, "Toca para patear cuando la mira esté sobre el círculo verde.") {
         Box(Modifier.fillMaxSize().onPress { _, _, _ -> st.shoot() }) {
-            Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
+            PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
             Box(Modifier.align(Alignment.Center).padding(top = 140.dp)) {
-                Text(msg, style = T.Display.copy(fontSize = 38.sp, color = if (st.good) C.Lime else C.Red))
+                Text(msg, style = T.Display.copy(fontSize = 46.sp, color = if (st.good) C.Lime else C.Red))
             }
         }
     }
@@ -431,8 +432,8 @@ private fun PassingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     }
     GameShell("Pase", hud, "Toca al compañero en verde. Evita a los marcados (naranja) y a los rivales sobre la línea.") {
         Box(Modifier.fillMaxSize().onPress { o, w, h -> st.tap(o.x / w, o.y / h) }) {
-            Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
-            Box(Modifier.align(Alignment.Center)) { Text(msg, style = T.Display.copy(fontSize = 32.sp, color = if (st.fbGood) C.Lime else C.Red)) }
+            PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
+            Box(Modifier.align(Alignment.Center)) { Text(msg, style = T.Display.copy(fontSize = 38.sp, color = if (st.fbGood) C.Lime else C.Red)) }
         }
     }
 }
@@ -545,7 +546,7 @@ private fun DribblingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     }
     GameShell("Regate", hud, "Toca la mitad izquierda o derecha para cambiar de carril.") {
         Box(Modifier.fillMaxSize().onPress { o, w, _ -> st.tap(o.x / w) }) {
-            Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
+            PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
         }
     }
 }
@@ -623,7 +624,7 @@ private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     GameShell("Velocidad", hud, "Alterna IZQ y DER. Si repites el mismo lado, trastabillas.") {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
+                PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
                 CenterText(big, if (big == "¡YA!") C.Lime else C.Text, 48)
             }
             Row(Modifier.fillMaxWidth().height(170.dp)) {
@@ -633,10 +634,10 @@ private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
                             .weight(1f)
                             .fillMaxSize()
                             .padding(6.dp)
-                            .background(if (side == st.last) C.Surface2 else C.Surface, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                            .background(if (side == st.last) C.Surface2 else C.Surface, PxShape)
                             .onPress { _, _, _ -> st.tap(side) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (side == 0) "IZQ" else "DER", style = T.Display.copy(fontSize = 40.sp, color = C.Lime)) }
+                    ) { Text(if (side == 0) "IZQ" else "DER", style = T.Display.copy(fontSize = 48.sp, color = C.Lime)) }
                 }
             }
         }
@@ -733,8 +734,8 @@ private fun DefendingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     }
     GameShell("Marca", hud, "Toca para quitar la pelota cuando el atacante cruce la zona verde.") {
         Box(Modifier.fillMaxSize().onPress { _, _, _ -> st.tap() }) {
-            Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
-            Box(Modifier.align(Alignment.Center)) { Text(msg, style = T.Display.copy(fontSize = 32.sp, color = if (st.good) C.Lime else C.Red)) }
+            PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
+            Box(Modifier.align(Alignment.Center)) { Text(msg, style = T.Display.copy(fontSize = 38.sp, color = if (st.good) C.Lime else C.Red)) }
         }
     }
 }
@@ -835,8 +836,8 @@ private fun GymGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     }
     GameShell("Gimnasio", hud, "Toca justo cuando el aro blanco llega al círculo verde.") {
         Box(Modifier.fillMaxSize().onPress { _, _, _ -> st.tap() }) {
-            Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 90.dp)) { Text(msg, style = T.Display.copy(fontSize = 28.sp, color = if (st.good) C.Lime else C.Red)) }
+            PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 90.dp)) { Text(msg, style = T.Display.copy(fontSize = 34.sp, color = if (st.good) C.Lime else C.Red)) }
         }
     }
 }
@@ -961,7 +962,7 @@ private fun VideoGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     }
     GameShell("Video y táctica", hud, "Repite el orden en que se iluminan los jugadores.") {
         Box(Modifier.fillMaxSize().onPress { o, w, h -> st.tap(o.x / w, o.y / h) }) {
-            Canvas(Modifier.fillMaxSize()) { frame.intValue; st.draw(this) }
+            PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
             Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) {
                 Text(info, style = T.Title.copy(color = if (st.reversed) C.Amber else C.Text), modifier = Modifier.background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp))
             }

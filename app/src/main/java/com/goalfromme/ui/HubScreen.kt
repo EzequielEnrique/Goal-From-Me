@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,11 +90,11 @@ private fun HubHeader(c: Career) {
         Box(
             Modifier
                 .size(50.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(PxShape)
                 .background(C.Lime),
             contentAlignment = Alignment.Center,
         ) {
-            Text("${p.overall}", style = T.Display.copy(color = C.Bg, fontSize = 30.sp))
+            Text("${p.overall}", style = T.Display.copy(color = C.Bg, fontSize = 36.sp))
         }
         Hspace(12.dp)
         Column(Modifier.weight(1f)) {
@@ -114,6 +112,7 @@ private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit)
         Modifier
             .fillMaxWidth()
             .background(C.Surface)
+            .border(2.dp, C.Ink)
             .navigationBarsPadding(),
     ) {
         tabs.forEachIndexed { i, t ->
@@ -127,15 +126,16 @@ private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         t,
+                        maxLines = 1,
                         style = T.Label.copy(
-                            fontSize = 15.sp,
+                            fontSize = 10.sp,
                             color = if (selected == i) C.Lime else C.Muted,
                             fontWeight = FontWeight.Bold,
                         ),
                     )
                     if (i == 1 && playerDot) {
                         Hspace(5.dp)
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(C.Amber))
+                        Box(Modifier.size(8.dp).clip(PxShape).background(C.Amber))
                     }
                 }
                 if (selected == i) {
@@ -215,18 +215,18 @@ private fun MatchDayCard(vm: GameViewModel, c: Career) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(PxShape)
             .background(C.Surface2)
-            .border(2.dp, C.Lime, RoundedCornerShape(18.dp))
+            .border(2.dp, C.Lime, PxShape)
             .padding(18.dp),
     ) {
-        Text("DÍA DE PARTIDO", style = T.Display.copy(color = C.Lime, fontSize = 30.sp))
+        Text("DÍA DE PARTIDO", style = T.Display.copy(color = C.Lime, fontSize = 36.sp))
         Text("Fecha ${c.matchRound} · ${if (home) "Local" else "Visitante"}", style = T.Small)
         Vspace(14.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             ClubBadge(if (home) c.club else opp, 52.dp)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("VS", style = T.Display.copy(fontSize = 26.sp, color = C.Muted))
+                Text("VS", style = T.Display.copy(fontSize = 31.sp, color = C.Muted))
             }
             ClubBadge(if (home) opp else c.club, 52.dp)
         }
@@ -279,7 +279,7 @@ private fun EventCard(vm: GameViewModel, c: Career) {
 @Composable
 private fun OffersCard(vm: GameViewModel, c: Career) {
     Column {
-        Text("MERCADO DE PASES", style = T.Display.copy(fontSize = 28.sp))
+        Text("MERCADO DE PASES", style = T.Display.copy(fontSize = 34.sp))
         Text("Terminó la temporada y te llamaron. Decide con calma.", style = T.Body.copy(color = C.Muted))
         Vspace(12.dp)
         c.pendingOffers.forEach { o ->
@@ -311,7 +311,7 @@ private fun RetiredCard(vm: GameViewModel, c: Career) {
     val all = c.history + c.stats
     Panel {
         Column {
-            Text("FIN DE LA HISTORIA", style = T.Display.copy(fontSize = 28.sp, color = C.Lime))
+            Text("FIN DE LA HISTORIA", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
             Vspace(6.dp)
             Text("${c.player.fullName} colgó los botines a los ${c.player.age} años.", style = T.Body)
             Vspace(8.dp)
@@ -341,7 +341,7 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
             }
             Text(
                 "$days",
-                style = T.Display.copy(color = C.Lime, fontSize = 34.sp),
+                style = T.Display.copy(color = C.Lime, fontSize = 41.sp),
             )
             Hspace(4.dp)
             Text(if (days == 1) "día" else "días", style = T.Small)
@@ -354,7 +354,7 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(PxShape)
             .background(if (p.energy < 35f) C.Lime else C.Surface2)
             .clickable { vm.doActivity(Activity.REST, Intensity.NORMAL) }
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -385,9 +385,9 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
             Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(PxShape)
                 .background(C.Surface)
-                .border(1.dp, C.Line, RoundedCornerShape(12.dp))
+                .border(1.dp, C.Line, PxShape)
                 .clickable { vm.startTraining(a, intensity) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -398,7 +398,7 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("hasta +${dec(gain * Grade.A.mult)}", style = T.Title.copy(color = C.Lime))
-                Text("-${cost.toInt()} energía", style = T.Small.copy(fontSize = 13.sp))
+                Text("-${cost.toInt()} energía", style = T.Small.copy(fontSize = 16.sp))
             }
         }
     }
@@ -422,12 +422,12 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
                 p.look, Color(c.club.primary), Color(c.club.secondary), p.number,
                 Modifier
                     .size(112.dp)
-                    .clip(CircleShape)
+                    .clip(PxShape)
                     .background(C.Surface2),
             )
             Hspace(14.dp)
             Column(Modifier.weight(1f)) {
-                Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 30.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 36.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
                 Text(p.country, style = T.Small)
                 Vspace(6.dp)
@@ -469,9 +469,9 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
                     Modifier
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(PxShape)
                         .background(C.Surface)
-                        .border(1.dp, C.Amber, RoundedCornerShape(12.dp))
+                        .border(1.dp, C.Amber, PxShape)
                         .clickable { vm.pickTrait(t) }
                         .padding(12.dp),
                 ) {
@@ -494,13 +494,13 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = 6.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(PxShape)
                     .background(C.Surface)
                     .clickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(38.dp).height(18.dp).clip(RoundedCornerShape(9.dp)).background(Color(b.color)).border(1.dp, C.Line, RoundedCornerShape(9.dp)))
+                Box(Modifier.width(38.dp).height(18.dp).clip(PxShape).background(Color(b.color)).border(1.dp, C.Line, PxShape))
                 Hspace(12.dp)
                 Text(b.name, style = T.Body, modifier = Modifier.weight(1f))
                 Text(
@@ -543,11 +543,11 @@ private fun AttrRow(a: Attr, value: Float, key: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(a.label, style = T.Body.copy(color = if (key) C.Text else C.Muted), modifier = Modifier.width(92.dp))
         Text("$whole", style = T.Title.copy(color = if (key) C.Lime else C.Text), modifier = Modifier.width(34.dp))
-        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(C.Surface2)) {
-            Box(Modifier.fillMaxWidth((value / 99f).coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(if (key) C.LimeDim else C.Line))
+        Box(Modifier.weight(1f).height(10.dp).clip(PxShape).background(C.Surface2)) {
+            Box(Modifier.fillMaxWidth((value / 99f).coerceIn(0f, 1f)).height(10.dp).clip(PxShape).background(if (key) C.LimeDim else C.Line))
         }
         Hspace(10.dp)
-        Text("+${dec(frac)}", style = T.Small.copy(fontSize = 13.sp), modifier = Modifier.width(36.dp))
+        Text("+${dec(frac)}", style = T.Small.copy(fontSize = 16.sp), modifier = Modifier.width(36.dp))
     }
 }
 
@@ -566,7 +566,7 @@ private fun LeagueTab(c: Career) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Text(lg.name.uppercase(), style = T.Display.copy(fontSize = 28.sp))
+        Text(lg.name.uppercase(), style = T.Display.copy(fontSize = 34.sp))
         Text("Temporada ${c.season} · ascienden el primero, desciende el último", style = T.Small)
         Vspace(12.dp)
         Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -583,7 +583,7 @@ private fun LeagueTab(c: Career) {
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = 3.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(PxShape)
                     .background(if (mine) C.Surface2 else C.Surface)
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -627,7 +627,7 @@ private fun StoryTab(c: Career) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Text("TU HISTORIA", style = T.Display.copy(fontSize = 28.sp))
+        Text("TU HISTORIA", style = T.Display.copy(fontSize = 34.sp))
         Text("Capítulo ${c.chapter} · ${TIER_NAMES.getOrElse(c.chapter - 1) { "" }}", style = T.Small)
         Vspace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -657,7 +657,7 @@ private fun StoryTab(c: Career) {
                     Modifier
                         .padding(top = 6.dp)
                         .size(9.dp)
-                        .clip(CircleShape)
+                        .clip(PxShape)
                         .background(
                             when (d.kind) {
                                 DiaryKind.HITO -> C.Lime
@@ -682,12 +682,12 @@ private fun StoryTab(c: Career) {
 private fun TotalBox(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(PxShape)
             .background(C.Surface)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(value, style = T.Display.copy(fontSize = 26.sp, color = C.Lime))
+        Text(value, style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
         Text(label.uppercase(), style = T.Label)
     }
 }

@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,13 +73,13 @@ fun PreMatchScreen(vm: GameViewModel) {
     ) {
         SectionLabel("Fecha ${s.round} · ${e.home.stadium}")
         Vspace(4.dp)
-        Text(s.headline.uppercase(), style = T.Display.copy(fontSize = 38.sp, lineHeight = 40.sp, color = C.Lime))
+        Text(s.headline.uppercase(), style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp, color = C.Lime))
         Vspace(6.dp)
         Text(s.subtitle, style = T.Body)
         Vspace(24.dp)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             TeamBlock(e.home, Modifier.weight(1f))
-            Text("VS", style = T.Display.copy(fontSize = 28.sp, color = C.Muted))
+            Text("VS", style = T.Display.copy(fontSize = 34.sp, color = C.Muted))
             TeamBlock(e.away, Modifier.weight(1f))
         }
         Vspace(24.dp)
@@ -225,9 +223,9 @@ fun MatchScreen(vm: GameViewModel) {
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("MINUTO ${flashing?.minute}", style = T.Label.copy(fontSize = 16.sp, color = C.Lime))
+                    Text("MINUTO ${flashing?.minute}", style = T.Label.copy(fontSize = 12.sp, color = C.Lime))
                     Vspace(8.dp)
-                    Text("¡OCASIÓN!", style = T.Display.copy(fontSize = 66.sp, lineHeight = 68.sp, color = C.Text))
+                    Text("¡OCASIÓN!", style = T.Display.copy(fontSize = 79.sp, lineHeight = 82.sp, color = C.Text))
                     Text(e.career.player.lastName, style = T.Headline.copy(color = C.Muted))
                 }
             }
@@ -242,7 +240,7 @@ fun MatchScreen(vm: GameViewModel) {
             ) {
                 Column(Modifier.align(Alignment.Center)) {
                     SectionLabel("Vestuario")
-                    Text("ENTRETIEMPO", style = T.Display.copy(fontSize = 44.sp, color = C.Lime))
+                    Text("ENTRETIEMPO", style = T.Display.copy(fontSize = 53.sp, color = C.Lime))
                     Vspace(4.dp)
                     Text("${e.home.short} ${e.homeGoals} - ${e.awayGoals} ${e.away.short}", style = T.Headline)
                     Vspace(16.dp)
@@ -272,7 +270,7 @@ private fun ScoreBar(e: MatchEngine, live: LiveState) {
         Hspace(8.dp)
         Text(e.home.short, style = T.Title, modifier = Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${live.home} - ${live.away}", style = T.Display.copy(fontSize = 38.sp, lineHeight = 40.sp))
+            Text("${live.home} - ${live.away}", style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp))
             Text(live.clock, style = T.Title.copy(color = C.Lime))
         }
         Text(e.away.short, style = T.Title, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
@@ -302,7 +300,7 @@ private fun RatingStrip(name: String, live: LiveState, speed: Int, onSpeed: (Int
             Box(
                 Modifier
                     .padding(start = 6.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(PxShape)
                     .background(if (speed == s) C.Lime else C.Surface2)
                     .clickable { onSpeed(s) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -363,7 +361,7 @@ private fun LivePitch(e: MatchEngine, modifier: Modifier) {
     }
     val mine = Color(e.my.primary)
     val theirs = Color(e.opp.primary).let { if (kotlin.math.abs(it.red - mine.red) + kotlin.math.abs(it.green - mine.green) + kotlin.math.abs(it.blue - mine.blue) < .4f) Color.White else it }
-    Canvas(modifier.clip(RoundedCornerShape(12.dp))) {
+    Canvas(modifier.clip(PxShape)) {
         val w = size.width
         val h = size.height
         val stripes = 10
@@ -456,7 +454,7 @@ fun PostMatchScreen(vm: GameViewModel) {
             ClubBadge(e.home, 46.dp)
             Text(
                 "$scoreHome - $scoreAway",
-                style = T.Display.copy(fontSize = 50.sp, lineHeight = 52.sp),
+                style = T.Display.copy(fontSize = 60.sp, lineHeight = 62.sp),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
@@ -467,7 +465,7 @@ fun PostMatchScreen(vm: GameViewModel) {
             Box(
                 Modifier
                     .size(82.dp)
-                    .clip(CircleShape)
+                    .clip(PxShape)
                     .background(
                         when {
                             r.minutes == 0 -> C.Surface2
@@ -480,7 +478,7 @@ fun PostMatchScreen(vm: GameViewModel) {
             ) {
                 Text(
                     if (r.minutes > 0) dec(r.rating) else "–",
-                    style = T.Display.copy(fontSize = 34.sp, color = if (r.minutes > 0 && (r.rating >= 7.5f || r.rating < 6.2f)) C.Bg else C.Text),
+                    style = T.Display.copy(fontSize = 41.sp, color = if (r.minutes > 0 && (r.rating >= 7.5f || r.rating < 6.2f)) C.Bg else C.Text),
                 )
             }
             Hspace(14.dp)
@@ -540,13 +538,13 @@ fun PostMatchScreen(vm: GameViewModel) {
 private fun Stat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(PxShape)
             .background(C.Surface)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(value, style = T.Title)
-        Text(label, style = T.Small.copy(fontSize = 13.sp))
+        Text(label, style = T.Small.copy(fontSize = 16.sp))
     }
 }
 
@@ -556,7 +554,7 @@ private fun PlayRow(p: MyPlay) {
         Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .then(if (p.big) Modifier.clip(RoundedCornerShape(10.dp)).background(C.Surface).border(1.dp, C.Line, RoundedCornerShape(10.dp)).padding(10.dp) else Modifier.padding(horizontal = 10.dp, vertical = 3.dp)),
+            .then(if (p.big) Modifier.clip(PxShape).background(C.Surface).border(1.dp, C.Line, PxShape).padding(10.dp) else Modifier.padding(horizontal = 10.dp, vertical = 3.dp)),
     ) {
         Text(p.label, style = T.Body.copy(color = C.Faint), modifier = Modifier.width(48.dp))
         Column(Modifier.weight(1f)) {

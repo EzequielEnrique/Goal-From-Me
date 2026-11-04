@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -59,8 +57,16 @@ import com.goalfromme.scene.PitchState
 import com.goalfromme.scene.SceneEnv
 import com.goalfromme.scene.TimeOfDay
 import com.goalfromme.scene.Weather
-import com.goalfromme.ui.scene.Camera3D
-import com.goalfromme.ui.scene.StadiumPainter
+import com.goalfromme.scene.Actor
+import com.goalfromme.scene.ActorSpec
+import com.goalfromme.scene.Ball
+import com.goalfromme.scene.Pose
+import com.goalfromme.scene.Side
+import com.goalfromme.ui.pixel.PixelCam
+import com.goalfromme.ui.pixel.PixelCanvas
+import com.goalfromme.ui.pixel.PixelScene
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -82,8 +88,8 @@ fun TitleScreen(vm: GameViewModel) {
                 .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
             Box(Modifier.weight(1f))
-            Text("GOAL", style = T.Display.copy(fontSize = 84.sp, lineHeight = 78.sp, color = C.Text))
-            Text("FROM ME", style = T.Display.copy(fontSize = 54.sp, lineHeight = 54.sp, color = C.Lime))
+            Text("GOAL", style = T.Display.copy(fontSize = 101.sp, lineHeight = 94.sp, color = C.Text))
+            Text("FROM ME", style = T.Display.copy(fontSize = 65.sp, lineHeight = 65.sp, color = C.Lime))
             Vspace(8.dp)
             Text(
                 "Una sola historia. La tuya. Del fondo del banco hasta donde te den las piernas.",
@@ -130,41 +136,63 @@ private fun TitleBackdrop() {
             tier = 3,
             crowd = 1f,
             windX = 0f,
-            myPrimary = 0xFFC6FF3D,
+            myPrimary = 0xFFD9F24A,
             mySecondary = 0xFF07130E,
             rivalPrimary = 0xFFFFFFFF,
             rivalSecondary = 0xFF111111,
-            homePrimary = 0xFFC6FF3D,
+            homePrimary = 0xFFD9F24A,
             awayPrimary = 0xFFFFFFFF,
             stadium = "",
         )
     }
-    val painter = remember { StadiumPainter(env, 7L) }
-    val cam = remember { Camera3D() }
-    var t by remember { mutableFloatStateOf(0f) }
+    val scene = remember { PixelScene(env, Appearance(), 7L) }
+    val frame = remember { mutableIntStateOf(0) }
+    val cam = remember { PixelCam().also { it.ppm = 12f; it.y = 52f } }
+    val ball = remember { Ball() }
+    val actors = remember {
+        List(7) { i ->
+            val side = when (i) { 0 -> Side.ME; in 1..3 -> Side.RIVAL; else -> Side.MATE }
+            Actor(ActorSpec(side, "Jugador", "J$i", 10 + i, 60f, 0f, 52f, looks = i * 11 + 3))
+        }
+    }
+    val clock = remember { floatArrayOf(0f) }
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
-                t += (now - last) / 1_000_000_000f
+                val dt = ((now - last) / 1_000_000_000f).coerceAtMost(.05f)
                 last = now
+                clock[0] += dt
+                val t = clock[0]
+                for ((i, a) in actors.withIndex()) {
+                    // Cada uno trota en su propia órbita alrededor del medio campo.
+                    val w = .45f + i * .07f
+                    val th = t * w + i * 1.1f
+                    val rx = 6f + i * 1.6f
+                    val ry = 8f + (i % 3) * 3f
+                    val nx = cos(th) * rx
+                    val ny = 52f + sin(th) * ry
+                    a.vx = (nx - a.x) / dt.coerceAtLeast(.001f)
+                    a.vy = (ny - a.y) / dt.coerceAtLeast(.001f)
+                    a.x = nx
+                    a.y = ny
+                    val sp = hypot(a.vx, a.vy)
+                    if (sp > .5f) a.heading = atan2(a.vy, a.vx)
+                    a.stride += sp * dt / (1.1f + .36f * sp)
+                    a.pose = Pose.RUN
+                }
+                val me = actors[0]
+                ball.x = me.x + cos(me.heading) * .6f
+                ball.y = me.y + sin(me.heading) * .6f
+                ball.z = .11f
+                ball.spin += dt * 9f
+                cam.x = sin(t * .13f) * 4f
+                cam.y = 52f + cos(t * .1f) * 5f
+                frame.intValue++
             }
         }
     }
-    Canvas(Modifier.fillMaxSize()) {
-        val a = t * .05f
-        cam.ex = sin(a) * 12f
-        cam.ey = 19f + cos(a) * 3f
-        cam.ez = 3.2f
-        cam.tx = sin(a) * 2f
-        cam.ty = -2f
-        cam.tz = 7.5f
-        cam.fov = 66f
-        cam.prepare(size.width, size.height)
-        painter.drawBackdrop(this, cam)
-        painter.drawGround(this, cam, 0f, null)
-        painter.drawWeather(this, cam, t)
-    }
+    PixelCanvas(Modifier.fillMaxSize(), frame) { c, w, h -> scene.renderRaw(c, w, h, cam, actors, ball, clock[0]) }
 }
 
 private val inputColors
@@ -222,7 +250,7 @@ fun CreationScreen(vm: GameViewModel) {
                 look, kitA, kitB, number.toIntOrNull() ?: 9,
                 Modifier
                     .size(92.dp)
-                    .clip(CircleShape)
+                    .clip(PxShape)
                     .background(C.Surface2),
             )
         }
@@ -271,9 +299,9 @@ fun CreationScreen(vm: GameViewModel) {
                             Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 8.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(PxShape)
                                 .background(if (sel) C.Surface2 else C.Surface)
-                                .border(1.5.dp, if (sel) C.Lime else C.Line, RoundedCornerShape(12.dp))
+                                .border(1.5.dp, if (sel) C.Lime else C.Line, PxShape)
                                 .clickable { position = p }
                                 .padding(14.dp),
                         ) {
@@ -353,9 +381,9 @@ private fun SwatchRow(colors: List<Long>, selected: Int, onPick: (Int) -> Unit) 
             Box(
                 Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(PxShape)
                     .background(Color(c))
-                    .border(if (i == selected) 3.dp else 1.dp, if (i == selected) C.Lime else C.Line, CircleShape)
+                    .border(if (i == selected) 3.dp else 1.dp, if (i == selected) C.Lime else C.Line, PxShape)
                     .clickable { onPick(i) },
             )
         }

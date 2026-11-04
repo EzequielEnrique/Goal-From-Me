@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +52,7 @@ fun PressScreen(vm: GameViewModel) {
                 .padding(18.dp),
         ) {
             SectionLabel("Rueda de prensa · pregunta ${vm.pressIndex + 1} de ${vm.pressQuestions.size}")
-            Text("MICRÓFONOS", style = T.Display.copy(fontSize = 38.sp, color = C.Lime))
+            Text("MICRÓFONOS", style = T.Display.copy(fontSize = 46.sp, color = C.Lime))
             Vspace(4.dp)
             Meter("Fama · ${Fame.title(c.reputation)}", c.reputation, C.Amber)
             Vspace(16.dp)
@@ -71,9 +70,9 @@ fun PressScreen(vm: GameViewModel) {
                         Modifier
                             .fillMaxWidth()
                             .padding(bottom = 10.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(PxShape)
                             .background(C.Surface)
-                            .border(1.dp, C.Line, RoundedCornerShape(12.dp))
+                            .border(1.dp, C.Line, PxShape)
                             .clickable { vm.answerPress(o) }
                             .padding(14.dp),
                     ) {
@@ -88,7 +87,7 @@ fun PressScreen(vm: GameViewModel) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(PxShape)
                         .background(C.Surface2)
                         .padding(14.dp),
                 ) {
@@ -140,6 +139,6 @@ private fun Eff(label: String, v: Float) {
     }
     Column {
         Text(fx(v), style = T.Title.copy(color = color))
-        Text(label, style = T.Small.copy(fontSize = 13.sp))
+        Text(label, style = T.Small.copy(fontSize = 16.sp))
     }
 }
