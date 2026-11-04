@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,7 +116,7 @@ fun IntroScreen(vm: GameViewModel) {
                 val last = step - 2 == TUTORIAL.lastIndex
                 SectionLabel("Tutorial · ${step - 1} de ${TUTORIAL.size}")
                 Vspace(4.dp)
-                Text(page.title.uppercase(), style = T.Display.copy(fontSize = 40.sp, lineHeight = 42.sp, color = C.Lime))
+                Text(up(page.title), style = T.Display.copy(fontSize = 40.sp, lineHeight = 42.sp, color = C.Lime))
                 Vspace(14.dp)
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     page.lines.forEach { line ->
@@ -180,12 +179,14 @@ private fun ColumnScope.StatsWindow(vm: GameViewModel) {
             Text("Media ${"%.1f".format(java.util.Locale.US, p.overallExact)}", style = T.Title.copy(color = C.Lime))
             Vspace(6.dp)
             StatHexagon(p, Modifier.fillMaxWidth().height(230.dp))
-            Text(style.label.uppercase(), style = T.Headline.copy(color = C.Lime), modifier = Modifier.fillMaxWidth())
+            Text(up(style.label), style = T.Headline.copy(color = C.Lime), modifier = Modifier.fillMaxWidth())
             Text(style.blurb, style = T.Small)
             Vspace(10.dp)
-            Attr.entries.sortedByDescending { p.attr(it) }.forEach { a -> AttrRow(a, p.attr(a), a == best) }
+            Attr.entries.sortedByDescending { p.attr(it) }.forEach { a -> AttrRow(a, p.attr(a), a == best && p.attr(a) - p.attr(Attr.entries.sortedByDescending { x -> p.attr(x) }[3]) >= 8f) }
             Vspace(4.dp)
-            Text("Tu punto fuerte: ${best.label} ${p.attr(best).toInt()}.", style = T.Body.copy(color = C.Amber))
+            val sorted = Attr.entries.map { p.attr(it) }.sortedDescending()
+            if (sorted[0] - sorted[3] >= 8f) Text("Tu punto fuerte: ${best.label} ${p.attr(best).toInt()}.", style = T.Body.copy(color = C.Amber))
+            else Text("No tienes un punto fuerte claro: eres un jugador parejo. Tú decides en qué te especializas.", style = T.Body.copy(color = C.Amber))
             if (skills.isNotEmpty()) Text("Ya sabes: ${skills.joinToString { it.label }}.", style = T.Small.copy(color = C.Lime))
             Vspace(6.dp)
             Text("Sueldo: ${moneyText(c.contract.monthlyWage)} por mes · contrato hasta la temporada ${c.contract.endSeason}.", style = T.Small)

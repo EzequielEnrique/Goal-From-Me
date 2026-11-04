@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -159,7 +158,7 @@ private fun TodayTab(vm: GameViewModel, c: Career) {
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(c.weekday.uppercase(), style = T.Display)
+            Text(up(c.weekday), style = T.Display)
             Hspace(10.dp)
             Text("Temporada ${c.season} · semana ${c.week}", style = T.Small, modifier = Modifier.padding(bottom = 5.dp))
         }
@@ -514,6 +513,10 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
         Vspace(20.dp)
         SecondaryButton("Ver el tutorial", Modifier.fillMaxWidth(), onClick = vm::openTutorial)
         Vspace(8.dp)
+        var langOpen by remember { mutableStateOf(false) }
+        SecondaryButton("Idioma", Modifier.fillMaxWidth()) { langOpen = true }
+        if (langOpen) LanguageDialog(vm) { langOpen = false }
+        Vspace(8.dp)
         SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
     }
 }
@@ -550,7 +553,7 @@ private fun LeagueTab(c: Career) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Text(lg.name.uppercase(), style = T.Display.copy(fontSize = 34.sp))
+        Text(up(lg.name), style = T.Display.copy(fontSize = 34.sp))
         Text(
             if (c.realWorld != null && c.club.tier == 3) "Temporada ${c.season} · sin descensos en este formato"
             else "Temporada ${c.season} · ascienden el primero, desciende el último",
@@ -688,6 +691,6 @@ private fun TotalBox(label: String, value: String, modifier: Modifier = Modifier
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(value, style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
-        Text(label.uppercase(), style = T.Label)
+        Text(up(label), style = T.Label)
     }
 }

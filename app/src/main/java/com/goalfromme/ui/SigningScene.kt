@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -111,7 +110,7 @@ fun SigningOverlay(player: String, club: Club, kind: String, onDone: () -> Unit)
                         .padding(18.dp),
                 ) {
                     Text("CONTRATO", style = T.Display.copy(fontSize = 34.sp, color = Ink))
-                    Text(kind.uppercase(), style = T.Label.copy(color = Color(0xFF6A5C3A)))
+                    Text(up(kind), style = T.Label.copy(color = Color(0xFF6A5C3A)))
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         ClubBadge(club, 40.dp)
                         Text(club.name, style = T.Title.copy(color = Ink), modifier = Modifier.padding(start = 10.dp))

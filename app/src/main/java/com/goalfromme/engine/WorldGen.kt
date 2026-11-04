@@ -228,8 +228,8 @@ object WorldGen {
 
     private fun makePlayer(input: NewPlayerInput, rng: Random): PlayerState {
         val priorities = com.goalfromme.model.OVERALL_WEIGHTS.getValue(input.position)
-        // Todos arrancan bajos (28–37). Después se sortea en qué sobresale: casi siempre en una cosa,
-        // algunas veces en dos y muy rara vez en tres.
+        // Todos arrancan bajos (28–37). Después, con algo de suerte, sobresale una estadística: casi siempre una sola,
+        // algunas veces dos y muy rara vez tres. Si no hay suerte, el jugador arranca parejo.
         val attrs = Attr.entries.associateWith { a -> 28f + rng.nextFloat() * 8f + (priorities[a] ?: 0f) * 6f }.toMutableMap()
         val weights = Attr.entries.associateWith { 1f + (priorities[it] ?: 0f) * 6f }.toMutableMap()
         fun boost(low: Float, high: Float) {
@@ -239,9 +239,12 @@ object WorldGen {
             attrs[pick] = attrs.getValue(pick) + low + rng.nextFloat() * (high - low)
             weights.remove(pick)
         }
-        boost(14f, 24f)
-        if (rng.nextFloat() < .14f) boost(8f, 14f)
-        if (rng.nextFloat() < .02f) boost(6f, 10f)
+        // No todos tienen un punto fuerte: más o menos 6 de cada 10 sí; el resto arranca parejo.
+        if (rng.nextFloat() < .6f) {
+            boost(14f, 24f)
+            if (rng.nextFloat() < .14f) boost(8f, 14f)
+            if (rng.nextFloat() < .02f) boost(6f, 10f)
+        }
         return PlayerState(
             firstName = input.firstName,
             lastName = input.lastName,

@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Idioma guardado (si no es español, se leen sus textos antes de dibujar la primera pantalla).
+        com.goalfromme.i18n.I18n.init(applicationContext)
         setContent {
             GoalTheme {
                 val vm: GameViewModel = viewModel()
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
                             Screen.Press -> PressScreen(vm)
                         }
                     }
+                    vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }
                 }
             }
         }

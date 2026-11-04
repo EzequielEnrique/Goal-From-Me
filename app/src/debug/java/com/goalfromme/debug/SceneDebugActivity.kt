@@ -41,6 +41,7 @@ import com.goalfromme.ui.SceneScreen
 class SceneDebugActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.goalfromme.i18n.I18n.init(applicationContext)
         enableEdgeToEdge()
         val i = intent
         if (i.getStringExtra("mode") == "poses") {
@@ -51,6 +52,10 @@ class SceneDebugActivity : ComponentActivity() {
                     PoseGallery(
                         pose, i.getFloatExtra("speed", 5.5f), i.getIntExtra("cols", 5), time,
                         i.getBooleanExtra("keeper", false), i.getBooleanExtra("left", false),
+                        if (i.getBooleanExtra("acc", false)) Appearance(
+                            hairStyle = i.getIntExtra("hair", 1), hairColor = 2, facial = i.getIntExtra("facial", 1), headband = i.getBooleanExtra("band", true),
+                            wrist = 3, accColor = 3, sleeves = i.getBooleanExtra("sleeves", false), armband = true, lowSocks = true,
+                        ) else Appearance(),
                     )
                 }
             }

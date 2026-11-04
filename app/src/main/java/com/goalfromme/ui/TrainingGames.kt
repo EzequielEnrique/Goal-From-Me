@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
@@ -110,7 +109,7 @@ internal fun rememberFrame(onTick: (Float) -> Unit): IntState {
 internal fun GameShell(title: String, hud: String, hint: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title.uppercase(), style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
+            Text(up(title), style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
             Box(Modifier.weight(1f))
             Text(hud, style = T.Title)
         }

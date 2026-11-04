@@ -32,6 +32,9 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
     private class Kit(
         val shirt: Int, val shade: Int, val trim: Int, val shorts: Int, val sock: Int, val boots: Int,
         val skin: Int, val skinShade: Int, val hair: Int, val hairStyle: Int, val gloves: Int, val pattern: Int,
+        // Accesorios (solo el jugador propio): barba, vincha, muñequeras, mangas largas, brazalete y medias bajas.
+        val facial: Int = 0, val headband: Boolean = false, val wrist: Int = 0, val band: Int = 0,
+        val sleeves: Boolean = false, val armband: Boolean = false, val lowSocks: Boolean = false,
     )
 
     private val kits = HashMap<Actor, Kit>()
@@ -52,13 +55,14 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         set(v) { field = v; tagPaint.typeface = v }
 
     /** Cartelito sobre un jugador: caja oscura con el texto en el color de la jugada. */
-    fun drawTag(c: Canvas, p: Proj, a: Actor, text: String, color: Int, age: Float, left: Float) {
+    fun drawTag(c: Canvas, p: Proj, a: Actor, text0: String, color: Int, age: Float, left: Float) {
         val fadeIn = (age / .12f).coerceIn(0f, 1f)
         val fadeOut = (left / .25f).coerceIn(0f, 1f)
         if (fadeIn * fadeOut <= 0f) return
         val u = (p.ppm / 10.5f * (a.height / 1.8f)).coerceAtLeast(.7f)
         val cx = p.sx(a.x)
         val top = p.sy(a.y, a.z) - (22f * u).roundToInt() - 7 - (sin(age * 8f) * 1f).roundToInt()
+        val text = com.goalfromme.i18n.I18n.tr(text0)
         val w = tagPaint.measureText(text).roundToInt() + 6
         val h = 11
         fill.color = withAlpha(0xFF05100E.toInt(), .85f * fadeOut)
@@ -76,7 +80,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         val me = a.side == Side.ME
         val skin = if (me) skins[myLook.skin.coerceIn(0, skins.lastIndex)] else skins[(looks * 7 + 3) % skins.size]
         val hair = if (me) hairs[myLook.hairColor.coerceIn(0, hairs.lastIndex)] else hairs[(looks * 13 + 5) % hairs.size]
-        val style = if (me) myLook.hairStyle else (looks * 5 + 1) % 6
+        val style = if (me) myLook.hairStyle else (looks * 5 + 1) % 9
         val boots = if (me) Palette.boots[myLook.boots.coerceIn(0, Palette.boots.lastIndex)].color.toInt() or (0xFF shl 24)
         else if (looks % 3 == 0) 0xFFEDEDED.toInt() else 0xFF15171A.toInt()
         val keeper = a.side == Side.KEEPER
@@ -102,6 +106,13 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             skin = skin, skinShade = mix(skin, 0xFF000000.toInt(), .2f), hair = hair, hairStyle = style,
             gloves = if (keeper) 0xFFC6FF3D.toInt() else skin,
             pattern = if (keeper) 1 else ((primary ushr 3) and 0x1F) % 3,
+            facial = if (me) myLook.facial else if (looks % 5 == 2) 1 else 0,
+            headband = me && myLook.headband,
+            wrist = if (me) myLook.wrist else 0,
+            band = opaque(Palette.accColors[myLook.accColor.coerceIn(0, Palette.accColors.lastIndex)]),
+            sleeves = me && myLook.sleeves,
+            armband = me && myLook.armband,
+            lowSocks = me && myLook.lowSocks,
         )
     }
 
@@ -355,23 +366,66 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
 
     private fun hair(k: Kit, view: View) {
         val h = k.hair
-        val s = k.hairStyle
+        val st = k.hairStyle
         if (view == View.BACK) {
-            if (s == 0) r(-2.6f, 17.4f, 2.6f, 18.6f, mix(k.skin, h, .6f))
-            else r(-2.9f, 15.4f, 2.9f, 19f, h)
-            if (s == 4) r(-3f, 13.2f, 3f, 15.6f, h)
-            if (s == 3) r(-.9f, 18.8f, .9f, 20.6f, h)
-            if (s == 2) r(-3.4f, 17.2f, 3.4f, 19.8f, h)
+            when (st) {
+                0 -> r(-2.6f, 17.4f, 2.6f, 18.6f, mix(k.skin, h, .6f))
+                10 -> Unit
+                6 -> r(-4.2f, 15.2f, 4.2f, 21f, h)
+                else -> r(-2.9f, 15.4f, 2.9f, 19f, h)
+            }
+            if (st == 4) r(-3f, 13.2f, 3f, 15.6f, h)
+            if (st == 3) r(-.9f, 18.8f, .9f, 20.6f, h)
+            if (st == 2) r(-3.4f, 17.2f, 3.4f, 19.8f, h)
+            if (st == 7) { r(-3.2f, 11.6f, -2.2f, 17f, h); r(2.2f, 11.6f, 3.2f, 17f, h) }
+            if (st == 8) r(-.9f, 13.2f, .9f, 18.6f, h)
+            if (st == 9) for (x in listOf(-2.9f, -1.5f, -.1f, 1.3f, 2.3f)) r(x, 12.6f, x + .7f, 17.4f, h)
             return
         }
-        when (s) {
+        when (st) {
             0 -> r(-2.6f, 18f, 2.6f, 18.6f, mix(k.skin, h, .6f))
             1 -> { r(-2.9f, 17.6f, 2.9f, 19f, h); r(-2.9f, 16.2f, -2.3f, 17.6f, h); r(2.3f, 16.2f, 2.9f, 17.6f, h) }
             2 -> { r(-3.5f, 17f, 3.5f, 19.6f, h); r(-3.5f, 15.6f, -2.5f, 17f, h); r(2.5f, 15.6f, 3.5f, 17f, h) }
             3 -> { r(-2.6f, 18f, 2.6f, 18.6f, mix(k.skin, h, .6f)); r(-1f, 18.4f, 1f, 20.6f, h) }
             4 -> { r(-3f, 17.4f, 3f, 19f, h); r(-3.2f, 14.4f, -2.4f, 17.6f, h); r(2.4f, 14.4f, 3.2f, 17.6f, h) }
+            6 -> { r(-4.2f, 17.4f, 4.2f, 21f, h); r(-4.2f, 15.2f, -2.6f, 17.4f, h); r(2.6f, 15.2f, 4.2f, 17.4f, h) }
+            7 -> { r(-2.9f, 17.6f, 2.9f, 19f, h); r(-3.4f, 12.6f, -2.5f, 17.6f, h); r(2.5f, 12.6f, 3.4f, 17.6f, h) }
+            8 -> { r(-2.9f, 17.6f, 2.9f, 19f, h); r(-2.9f, 16.2f, -2.3f, 17.6f, h); r(2.3f, 16.2f, 2.9f, 17.6f, h) }
+            9 -> { r(-3.1f, 17.2f, 3.1f, 19.4f, h); r(-3.5f, 14.4f, -2.7f, 17.6f, h); r(2.7f, 14.4f, 3.5f, 17.6f, h); r(-1.6f, 16.8f, -.9f, 17.6f, h); r(.9f, 16.8f, 1.6f, 17.6f, h) }
+            10 -> r(-1.2f, 18.1f, 1.2f, 18.6f, mix(k.skin, 0xFFFFFFFF.toInt(), .25f))
             else -> { r(-2.9f, 17.6f, 2.9f, 19f, h); r(-2.9f, 16.4f, -1.1f, 17.6f, h) }
         }
+    }
+
+    /** Barba, bigote o perilla (sobre la cara, bajo el pelo). */
+    private fun facial(k: Kit, view: View) {
+        if (k.facial == 0 || view == View.BACK) return
+        val h = k.hair
+        if (view == View.SIDE) {
+            when (k.facial) {
+                1 -> { r(.2f, 14.2f, 2.8f, 15.7f, h); r(-1.2f, 15.6f, .4f, 16.4f, h) }
+                2 -> r(1.2f, 15.3f, 2.9f, 15.9f, h)
+                else -> r(1.1f, 14.2f, 2.7f, 15.3f, h)
+            }
+            return
+        }
+        when (k.facial) {
+            1 -> { r(-2.6f, 14.2f, 2.6f, 15.5f, h); r(-2.6f, 15.5f, -2f, 16.6f, h); r(2f, 15.5f, 2.6f, 16.6f, h); r(-.9f, 15.1f, .9f, 15.5f, mix(k.skin, 0xFF7A2A25.toInt(), .5f)) }
+            2 -> r(-1.7f, 15.3f, 1.7f, 15.9f, h)
+            else -> r(-.9f, 14.2f, .9f, 15.4f, h)
+        }
+    }
+
+    /** Vincha: una tira sobre la frente. */
+    private fun headband(k: Kit, view: View) {
+        if (!k.headband) return
+        if (view == View.SIDE) r(-2.9f, 17.2f, 2.8f, 18.1f, k.band) else r(-2.9f, 17.2f, 2.9f, 18.1f, k.band)
+    }
+
+    /** Muñequera sobre la mano del lado [x] (<0 izquierda en pantalla, >0 derecha). */
+    private fun wristBand(k: Kit, x: Float, y0: Float, y1: Float, x0: Float, x1: Float) {
+        val bit = if (x < 0) 1 else 2
+        if (k.wrist and bit != 0) r(x0, y0, x1, y1, k.band)
     }
 
     private fun torsoPattern(k: Kit, x0: Float, x1: Float, y0: Float, y1: Float) {
@@ -385,20 +439,29 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
     private fun armDown(k: Kit, x: Float, shift: Float) {
         val dir = if (x < 0) -1f else 1f
         val x0 = x; val x1 = x + dir * 1.5f
-        r(x0, 11.6f + shift, x1, 13.8f + shift, k.shirt)
-        r(x0, 9.4f + shift, x1, 11.6f + shift, k.gloves)
+        val cuff = if (k.sleeves) 10.4f else 11.6f
+        r(x0, cuff + shift, x1, 13.8f + shift, k.shirt)
+        r(x0, 9.4f + shift, x1, cuff + shift, k.gloves)
+        wristBand(k, x, cuff - .5f + shift, cuff + .3f + shift, x0, x1)
+        if (k.armband && x < 0) r(x0, 12.6f + shift, x1, 13.4f + shift, 0xFFFFD100.toInt())
     }
 
     private fun armUp(k: Kit, x: Float) {
         val dir = if (x < 0) -1f else 1f
-        r(x, 13.6f, x + dir * 1.5f, 15.6f, k.shirt)
-        r(x, 15.6f, x + dir * 1.5f, 18f, k.gloves)
+        val cuff = if (k.sleeves) 17f else 15.6f
+        r(x, 13.6f, x + dir * 1.5f, cuff, k.shirt)
+        r(x, cuff, x + dir * 1.5f, 18f, k.gloves)
+        wristBand(k, x, cuff - .8f, cuff - .1f, x, x + dir * 1.5f)
+        if (k.armband && x < 0) r(x, 13.8f, x + dir * 1.5f, 14.6f, 0xFFFFD100.toInt())
     }
 
     private fun armOut(k: Kit, x: Float) {
         val dir = if (x < 0) -1f else 1f
-        r(x, 12.4f, x + dir * 1.8f, 13.8f, k.shirt)
-        r(x + dir * 1.8f, 12.4f, x + dir * 4.4f, 13.8f, k.gloves)
+        val cuff = if (k.sleeves) 3.6f else 1.8f
+        r(x, 12.4f, x + dir * cuff, 13.8f, k.shirt)
+        r(x + dir * cuff, 12.4f, x + dir * 4.4f, 13.8f, k.gloves)
+        wristBand(k, x, 12.4f, 13.8f, x + dir * (cuff - .8f), x + dir * cuff)
+        if (k.armband && x < 0) r(x + dir * .4f, 12.4f, x + dir * 1.2f, 13.8f, 0xFFFFD100.toInt())
     }
 
     private fun frontBack(a: Actor, k: Kit, back: Boolean, pose: Pose, liftL: Float, liftR: Float, kicking: Boolean, kx: Float, ky: Float, running: Boolean, run: Float, clock: Float) {
@@ -406,7 +469,8 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         // Piernas.
         fun leg(x: Float, lift: Float) {
             r(x, 3.2f + lift, x + 2f, 6.2f, k.skin)
-            r(x, 1.2f + lift, x + 2f, 3.4f + lift, k.sock)
+            if (k.lowSocks) { r(x, 2.4f + lift, x + 2f, 3.4f + lift, k.skin); r(x, 1.2f + lift, x + 2f, 2.4f + lift, k.sock) }
+            else r(x, 1.2f + lift, x + 2f, 3.4f + lift, k.sock)
             r(x - .3f, 0f + lift, x + 2.3f, 1.4f + lift, k.boots)
         }
         val kickLeft = a.kickLeft
@@ -443,7 +507,9 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             r(.8f, 16.1f, 1.7f, 17.2f, 0xFF1C1512.toInt())
             if (pose == Pose.CELEBRATE) r(-1f, 14.8f, 1f, 15.6f, 0xFF7A2A25.toInt())
         }
+        facial(k, if (back) View.BACK else View.FRONT)
         hair(k, if (back) View.BACK else View.FRONT)
+        headband(k, if (back) View.BACK else View.FRONT)
         if (pose == Pose.CATCH) { r(-3f, 11f, 3f, 13f, k.gloves) }
         if (pose == Pose.CELEBRATE) celebrateArms(a, k, false, clock)
         @Suppress("UNUSED_VARIABLE") val u2 = up
@@ -458,7 +524,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             Celebration.BRAZOS -> { armUp(k, -5.4f); armUp(k, 4f) }
             Celebration.AVION -> { armOut(k, -4f); armOut(k, 4f) }
             Celebration.CIELO -> { armDown(k, -5.5f, 0f); armUp(k, 4f); r(3.4f, 18f, 5.4f, 19.2f, k.gloves) }
-            Celebration.PUNO -> { armDown(k, -5.5f, 0f); r(4f, 13.6f, 5.6f, 15.6f, k.shirt); r(4f, 15.6f, 6.4f, 17.6f, k.gloves) }
+            Celebration.PUNO -> { armDown(k, -5.5f, 0f); r(4f, 13.6f, 5.6f, 15.6f, k.shirt); r(4f, 15.6f, 6.4f, 17.6f, k.gloves); wristBand(k, 4f, 15.2f, 15.9f, 4f, 5.6f) }
         }
     }
 
@@ -468,7 +534,8 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             val so = if (shade) mix(k.sock, 0xFF000000.toInt(), .2f) else k.sock
             val bo = if (shade) mix(k.boots, 0xFF000000.toInt(), .15f) else k.boots
             r(-1f + sw * .4f, 3.4f + lift, 1f + sw * .4f, 6.2f, sk)
-            r(-1f + sw, 1.2f + lift, 1f + sw, 3.6f + lift, so)
+            if (k.lowSocks) { r(-1f + sw, 2.4f + lift, 1f + sw, 3.6f + lift, sk); r(-1f + sw, 1.2f + lift, 1f + sw, 2.4f + lift, so) }
+            else r(-1f + sw, 1.2f + lift, 1f + sw, 3.6f + lift, so)
             r(-1f + sw, 0f + lift, 2.2f + sw, 1.4f + lift, bo)
         }
         val crouch = pose == Pose.CROUCH
@@ -483,7 +550,10 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         if (pose == Pose.CELEBRATE) celebrateSide(a, k, true)
         else if (pose == Pose.CATCH) r(.4f, 11.2f, 4.2f, 13f, k.gloves)
         else if (pose == Pose.JUMP || pose == Pose.HEADER || pose == Pose.KICK) r(-.8f, 12.4f, -4.6f, 13.8f, k.gloves)
-        else r(-1f + aw, 9.6f, .6f + aw, 13.8f, mix(k.shirt, 0xFF000000.toInt(), .2f))
+        else {
+            r(-1f + aw, 9.6f, .6f + aw, 13.8f, mix(k.shirt, 0xFF000000.toInt(), .2f))
+            if (k.wrist and 1 != 0) r(-1f + aw, 10.2f, .6f + aw, 10.9f, mix(k.band, 0xFF000000.toInt(), .25f))
+        }
         r(-2.9f, 9f, 2.9f, 14.2f, k.shirt)
         torsoPattern(k, -2.9f, 2.9f, 9f, 14.2f)
         r(-2.9f, 9f, 2.9f, 10.1f, k.shade)
@@ -492,6 +562,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         r(-2.4f, 14.2f, 2.6f, 18.6f, k.skin)
         r(2.6f, 15.4f, 3.3f, 16.4f, k.skinShade)
         r(1.1f, 16.1f, 2f, 17.2f, 0xFF1C1512.toInt())
+        facial(k, View.SIDE)
         // Pelo: de atrás hacia arriba, y la cresta o los rulos.
         val h = k.hair
         when (k.hairStyle) {
@@ -500,13 +571,25 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             2 -> { r(-3.2f, 15.8f, 1.6f, 19.6f, h); r(1.2f, 18.2f, 3f, 19.4f, h) }
             3 -> { r(-2.9f, 15.8f, .2f, 18.6f, h); r(-1.2f, 18.4f, 1.4f, 20.6f, h) }
             4 -> { r(-3.2f, 14f, 1f, 19f, h); r(1f, 18f, 2.6f, 19f, h) }
+            6 -> { r(-4.4f, 15.2f, 2.8f, 21f, h) }
+            7 -> { r(-2.9f, 15.8f, 1.2f, 19f, h); r(1.2f, 18f, 2.6f, 19f, h); r(-3.6f, 11.8f, -2.6f, 17f, h) }
+            8 -> { r(-2.9f, 15.8f, 1.2f, 19f, h); r(1.2f, 18f, 2.6f, 19f, h); r(-4.6f, 14f, -2.4f, 18.2f, h) }
+            9 -> { r(-3f, 15.8f, 1.4f, 19.4f, h); r(1.2f, 18f, 2.8f, 19.2f, h); r(-3.8f, 13.4f, -2.4f, 17.6f, h); r(-1.8f, 14.6f, -.9f, 16.2f, h) }
+            10 -> r(-1.2f, 18.1f, 1.2f, 18.6f, mix(k.skin, 0xFFFFFFFF.toInt(), .25f))
             else -> { r(-2.9f, 15.8f, 1f, 19f, h); r(1f, 17.8f, 2.8f, 19f, h) }
         }
+        headband(k, View.SIDE)
         if (pose == Pose.CELEBRATE) celebrateSide(a, k, false)
         else if (pose == Pose.CATCH) r(.6f, 11.4f, 4.4f, 12.8f, k.gloves)
         else if (pose == Pose.JUMP || pose == Pose.HEADER || pose == Pose.KICK) r(.4f, 12.4f, 4.8f, 13.8f, k.gloves)
         else if (pose == Pose.HEAD_HANDS) r(.2f, 14.6f, 1.6f, 17.4f, k.shirt)
-        else if (pose != Pose.CELEBRATE) r(-.6f - aw, 9.6f, 1f - aw, 13.8f, k.shirt).also { r(-.6f - aw, 9.4f, 1f - aw, 11.2f, k.gloves) }
+        else if (pose != Pose.CELEBRATE) {
+            val cuff = if (k.sleeves) 10.2f else 11.2f
+            r(-.6f - aw, 9.6f, 1f - aw, 13.8f, k.shirt)
+            r(-.6f - aw, 9.4f, 1f - aw, cuff, k.gloves)
+            if (k.wrist and 2 != 0) r(-.6f - aw, cuff - .7f, 1f - aw, cuff + .1f, k.band)
+            if (k.armband) r(-.6f - aw, 12.6f, 1f - aw, 13.4f, 0xFFFFD100.toInt())
+        }
         @Suppress("UNUSED_VARIABLE") val c2 = crouch
     }
 

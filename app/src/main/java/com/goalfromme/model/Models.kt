@@ -58,6 +58,18 @@ data class Appearance(
     val hairColor: Int = 0,
     val boots: Int = 0,
     val celebration: Celebration = Celebration.BRAZOS,
+    /** 0 sin barba, 1 barba, 2 bigote, 3 perilla. */
+    val facial: Int = 0,
+    val headband: Boolean = false,
+    /** Muñequeras: 0 ninguna, 1 izquierda, 2 derecha, 3 las dos. */
+    val wrist: Int = 0,
+    /** Color de vincha y muñequeras (índice de [Palette.accColors]). */
+    val accColor: Int = 0,
+    /** Mangas largas bajo la camiseta. */
+    val sleeves: Boolean = false,
+    /** Brazalete de capitán. */
+    val armband: Boolean = false,
+    val lowSocks: Boolean = false,
 )
 
 @Serializable
@@ -403,7 +415,9 @@ val PlayerState.overall: Int get() = overallExact.toInt()
 object Palette {
     val skins = listOf(0xFFF6D7BE, 0xFFE8BC98, 0xFFD19C74, 0xFFA9744F, 0xFF7C5236, 0xFF553625)
     val hairColors = listOf(0xFF17120E, 0xFF3B2416, 0xFF6E4322, 0xFFB98A4A, 0xFFE3C988, 0xFFB5451F, 0xFFD8D8D8, 0xFF2B4DFF)
-    val hairStyles = listOf("Rapado", "Corto", "Rulos", "Cresta", "Melena", "Peinado al costado")
+    val hairStyles = listOf("Rapado", "Corto", "Rulos", "Cresta", "Melena", "Peinado al costado", "Afro", "Trenzas", "Cola de caballo", "Rastas", "Calvo")
+    val facials = listOf("Sin barba", "Barba", "Bigote", "Perilla")
+    val accColors = listOf(0xFFFFFFFF, 0xFF15171A, 0xFFC6FF3D, 0xFFE63946, 0xFF2469FF, 0xFFFFD100)
     val boots = listOf(
         BootItem("Clásicos negros", 0xFF15171A, 0),
         BootItem("Blancos gastados", 0xFFE8E8E2, 40),

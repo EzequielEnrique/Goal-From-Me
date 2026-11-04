@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +72,7 @@ fun PreMatchScreen(vm: GameViewModel) {
     ) {
         SectionLabel("${s.competition.ifEmpty { "Fecha ${s.round}" }} · ${e.home.stadium}")
         Vspace(4.dp)
-        Text(s.headline.uppercase(), style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp, color = C.Lime))
+        Text(up(s.headline), style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp, color = C.Lime))
         Vspace(6.dp)
         Text(s.subtitle, style = T.Body)
         Vspace(24.dp)

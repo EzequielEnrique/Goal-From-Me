@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -131,7 +130,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean 
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.uppercase(), style = T.Display.copy(fontSize = 30.sp, lineHeight = 30.sp, color = if (enabled) C.Ink else C.Faint), modifier = Modifier.padding(bottom = 4.dp))
+        Text(up(text), style = T.Display.copy(fontSize = 30.sp, lineHeight = 30.sp, color = if (enabled) C.Ink else C.Faint), modifier = Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -167,7 +166,7 @@ fun Panel(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composab
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = T.Label, modifier = modifier)
+    Text(up(text), style = T.Label, modifier = modifier)
 }
 
 @Composable
@@ -190,7 +189,7 @@ fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, e
 fun Meter(label: String, value: Float, color: Color, modifier: Modifier = Modifier) {
     Column(modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label.uppercase(), style = T.Label)
+            Text(up(label), style = T.Label)
             Text("${value.toInt()}", style = T.Label.copy(color = C.Text))
         }
         Spacer(Modifier.height(5.dp))
@@ -251,7 +250,13 @@ fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: I
         r(8f, 15f, 4f, 1f, secondary)
         r(7f, 13f, 6f, 2f, shade)
         // Pelo de atrás (melena).
-        if (look.hairStyle == 4) r(3f, 5f, 14f, 10f, hair)
+        when (look.hairStyle) {
+            4 -> r(3f, 5f, 14f, 10f, hair)
+            6 -> r(2f, 1f, 16f, 10f, hair)
+            7 -> { r(3f, 6f, 2f, 9f, hair); r(15f, 6f, 2f, 9f, hair) }
+            8 -> r(14f, 3f, 3f, 7f, hair)
+            9 -> { r(3f, 5f, 2f, 8f, hair); r(15f, 5f, 2f, 8f, hair) }
+        }
         // Orejas y cara.
         r(4f, 8f, 1f, 3f, skin); r(15f, 8f, 1f, 3f, skin)
         r(5f, 4f, 10f, 10f, skin)
@@ -261,6 +266,11 @@ fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: I
         r(8f, 8f, 1f, 2f, dark); r(12f, 8f, 1f, 2f, dark)
         r(7f, 7f, 2f, 1f, hair); r(11f, 7f, 2f, 1f, hair)
         r(9f, 10f, 2f, 2f, shade)
+        when (look.facial) {
+            1 -> { r(5f, 11f, 10f, 3f, hair); r(7f, 10f, 6f, 1f, hair) }
+            2 -> r(7f, 10.5f, 6f, 1f, hair)
+            3 -> r(9f, 12.5f, 2f, 2f, hair)
+        }
         r(8f, 12f, 4f, 1f, Color(0xFF8A3A32))
         // Pelo.
         when (look.hairStyle) {
@@ -269,8 +279,14 @@ fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: I
             2 -> { r(4f, 2f, 12f, 3f, hair); r(3f, 4f, 2f, 3f, hair); r(15f, 4f, 2f, 3f, hair); r(6f, 1f, 3f, 1f, hair); r(11f, 1f, 3f, 1f, hair) }
             3 -> { r(5f, 4f, 10f, 1f, hair.copy(alpha = .5f)); r(8f, 0f, 4f, 5f, hair) }
             4 -> { r(4f, 3f, 12f, 3f, hair); r(4f, 6f, 2f, 5f, hair); r(14f, 6f, 2f, 5f, hair) }
+            6 -> { r(3f, 1f, 14f, 4f, hair); r(2f, 3f, 3f, 5f, hair); r(15f, 3f, 3f, 5f, hair) }
+            7 -> { r(5f, 3f, 10f, 2f, hair); r(4f, 5f, 1f, 2f, hair); r(15f, 5f, 1f, 2f, hair) }
+            8 -> { r(5f, 3f, 10f, 2f, hair); r(4f, 5f, 1f, 2f, hair); r(15f, 5f, 1f, 2f, hair) }
+            9 -> { r(4f, 2f, 12f, 3f, hair); r(5f, 5f, 1f, 2f, hair); r(8f, 5f, 1f, 1f, hair); r(12f, 5f, 1f, 2f, hair); r(14f, 5f, 1f, 2f, hair) }
+            10 -> r(7f, 4f, 4f, 1f, Color(0x33FFFFFF))
             else -> { r(5f, 3f, 10f, 2f, hair); r(4f, 4f, 3f, 3f, hair); r(8f, 2f, 7f, 1f, hair); r(14f, 4f, 1f, 2f, hair) }
         }
+        if (look.headband) r(4f, 5f, 12f, 1f, Color(Palette.accColors[look.accColor.coerceIn(0, Palette.accColors.lastIndex)]))
     }
 }
 

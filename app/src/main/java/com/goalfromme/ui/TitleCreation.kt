@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +76,7 @@ import kotlin.math.sin
 fun TitleScreen(vm: GameViewModel) {
     // Ranura sobre la que se pide confirmación: para borrar o para pisar con una historia nueva.
     var confirm by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    var langOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         TitleBackdrop()
         Box(
@@ -106,7 +106,9 @@ fun TitleScreen(vm: GameViewModel) {
                 Vspace(10.dp)
             }
         }
+        GearButton(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(16.dp)) { langOpen = true }
     }
+    if (langOpen) LanguageDialog(vm) { langOpen = false }
     confirm?.let { (slot, delete) ->
         val name = vm.slots.getOrNull(slot)?.player?.fullName.orEmpty()
         AlertDialog(
@@ -478,7 +480,7 @@ fun ClubPicker(
             }
         }
         Vspace(4.dp)
-        Text("Tus estadísticas iniciales se sortean: bajas, con alguna que destaca.", style = T.Small)
+        Text("Tus estadísticas iniciales se sortean: todas bajas; con suerte alguna destaca, y si no, arrancas parejo.", style = T.Small)
     }
 }
 
@@ -517,6 +519,27 @@ fun LookEditor(look: Appearance, onChange: (Appearance) -> Unit) {
         SectionLabel("Color de pelo")
         Vspace(8.dp)
         SwatchRow(Palette.hairColors, look.hairColor) { onChange(look.copy(hairColor = it)) }
+        Vspace(16.dp)
+        SectionLabel("Barba")
+        Vspace(8.dp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Palette.facials.forEachIndexed { i, s -> SelectChip(s, look.facial == i) { onChange(look.copy(facial = i)) } }
+        }
+        Vspace(16.dp)
+        SectionLabel("Accesorios")
+        Vspace(8.dp)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectChip("Vincha", look.headband) { onChange(look.copy(headband = !look.headband)) }
+            SelectChip("Muñequera izq.", look.wrist and 1 != 0) { onChange(look.copy(wrist = look.wrist xor 1)) }
+            SelectChip("Muñequera der.", look.wrist and 2 != 0) { onChange(look.copy(wrist = look.wrist xor 2)) }
+            SelectChip("Mangas largas", look.sleeves) { onChange(look.copy(sleeves = !look.sleeves)) }
+            SelectChip("Brazalete de capitán", look.armband) { onChange(look.copy(armband = !look.armband)) }
+            SelectChip("Medias bajas", look.lowSocks) { onChange(look.copy(lowSocks = !look.lowSocks)) }
+        }
+        Vspace(10.dp)
+        Text("Color de vincha y muñequeras", style = T.Small)
+        Vspace(6.dp)
+        SwatchRow(Palette.accColors, look.accColor) { onChange(look.copy(accColor = it)) }
         Vspace(16.dp)
         SectionLabel("Festejo de gol")
         Vspace(8.dp)

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -169,7 +168,7 @@ fun SceneScreen(
                             .padding(bottom = 56.dp)
                             .graphicsLayer { alpha = introAlpha },
                     ) {
-                        Text(spec.introTitle.uppercase(), style = T.Display.copy(color = C.Lime, fontSize = 41.sp))
+                        Text(up(spec.introTitle), style = T.Display.copy(color = C.Lime, fontSize = 41.sp))
                         Vspace(6.dp)
                         Text(spec.introLine, style = T.Headline.copy(fontSize = 26.sp, color = Color.White))
                     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +85,7 @@ fun StatHexagon(p: PlayerState, modifier: Modifier = Modifier) {
             val v = pt(i, (p.attr(a) / 100f).coerceIn(.05f, 1f))
             drawRect(C.Lime, Offset(v.x - 3.dp.toPx(), v.y - 3.dp.toPx()), Size(6.dp.toPx(), 6.dp.toPx()))
             val lp = pt(i, 1.24f)
-            val name = measurer.measure(a.short, labelStyle)
+            val name = measurer.measure(com.goalfromme.i18n.I18n.pixelSafe(com.goalfromme.i18n.I18n.tr(a.short)), labelStyle)
             val num = measurer.measure("${p.attr(a).toInt()}", valueStyle)
             drawText(name, topLeft = Offset(lp.x - name.size.width / 2f, lp.y - name.size.height))
             drawText(num, topLeft = Offset(lp.x - num.size.width / 2f, lp.y + 1.dp.toPx()))
@@ -101,7 +100,7 @@ fun PlayStyleCard(c: Career) {
     val fit = style.fit(c.club.style)
     Panel {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(style.label.uppercase(), style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
+            Text(up(style.label), style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
             Text(style.blurb, style = T.Small, modifier = Modifier.padding(horizontal = 6.dp))
             StatHexagon(p, Modifier.fillMaxWidth().height(250.dp))
             Text(
@@ -157,12 +156,12 @@ fun ContractDialog(c: Career, k: Contract, title: String, onSign: (() -> Unit)?,
                 .border(3.dp, C.Lime, PxShape)
                 .padding(16.dp),
         ) {
-            Text(title.uppercase(), style = T.Display.copy(fontSize = 30.sp, color = C.Lime))
+            Text(up(title), style = T.Display.copy(fontSize = 30.sp, color = C.Lime))
             Text(c.clubById(k.clubId).name, style = T.Title)
             Vspace(8.dp)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 Contracts.clauses(c, k, isOffer, midSeason).forEach { (h, body) ->
-                    Text(h.uppercase(), style = T.Label.copy(color = C.Amber))
+                    Text(up(h), style = T.Label.copy(color = C.Amber))
                     Text(body, style = T.Body)
                     Vspace(8.dp)
                 }
@@ -288,7 +287,7 @@ fun OffersCard(vm: GameViewModel, c: Career) {
             player = c.player.fullName,
             club = c.clubById(o.clubId),
             kind = when { o.renewal -> "Renovación"; o.loan -> "Cesión a préstamo"; o.midSeason -> "Fichaje de invierno"; else -> "Contrato profesional" },
-        ) { vm.acceptOffer(o) }
+        ) { signing = null; vm.acceptOffer(o) }
     }
 }
 

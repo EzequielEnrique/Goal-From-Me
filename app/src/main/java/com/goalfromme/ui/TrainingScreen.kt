@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +70,7 @@ private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, va
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SectionLabel("Entrenamiento · ${vm.trainingIntensity.label}")
-            Text(title.uppercase(), style = T.Display.copy(fontSize = 53.sp, color = C.Lime))
+            Text(up(title), style = T.Display.copy(fontSize = 53.sp, color = C.Lime))
             Vspace(4.dp)
             Text("${main.label} ${c.player.attr(main).toInt()} · Nivel del ejercicio: ${levelName(d)}", style = T.Title)
             Vspace(14.dp)

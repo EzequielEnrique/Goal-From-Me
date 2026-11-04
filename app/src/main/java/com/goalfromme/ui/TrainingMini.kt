@@ -92,7 +92,7 @@ internal fun MiniHost(title: String, hint: String, st: Mini, onFinish: (Float) -
 @Composable
 private fun CenterTextTop(text: String, color: Color) {
     if (text.isEmpty()) return
-    androidx.compose.material3.Text(
+    Text(
         text,
         style = T.Display.copy(fontSize = 30.sp, color = color),
         modifier = Modifier.padding(top = 70.dp).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),

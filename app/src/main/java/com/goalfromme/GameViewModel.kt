@@ -5,6 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.goalfromme.data.SaveStore
 import com.goalfromme.engine.Activity
 import com.goalfromme.engine.CareerEngine
@@ -26,6 +31,9 @@ import com.goalfromme.model.Trait
 import com.goalfromme.model.TransferOffer
 import kotlin.random.Random
 
+/** Una carga en curso: título, avance (0..1) y el paso que se está haciendo. */
+class LoadingState(val title: String, val progress: Float, val step: String)
+
 sealed interface Screen {
     data object Title : Screen
     data object Creation : Screen
@@ -39,6 +47,46 @@ sealed interface Screen {
 }
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
+    var loading by mutableStateOf<LoadingState?>(null)
+        private set
+
+    /**
+     * Hace un trabajo pesado en segundo plano mostrando una barra de carga (al menos [minMs] milisegundos, para que se lea
+     * qué está pasando). Cuando terminan el trabajo y la barra, llama a [done] en el hilo principal.
+     */
+    private fun <T> withLoading(title: String, steps: List<String>, minMs: Long, work: () -> T, done: (T) -> Unit) {
+        if (loading != null) return
+        loading = LoadingState(title, 0f, steps.first())
+        viewModelScope.launch {
+            val job = async(Dispatchers.Default) { work() }
+            val t0 = System.currentTimeMillis()
+            while (true) {
+                val elapsed = System.currentTimeMillis() - t0
+                val p = (elapsed.toFloat() / minMs).coerceIn(0f, 1f) * if (job.isCompleted) 1f else .96f
+                loading = LoadingState(title, p, steps[((p * steps.size).toInt()).coerceIn(0, steps.lastIndex)])
+                if (job.isCompleted && elapsed >= minMs) break
+                delay(40)
+            }
+            val result = job.await()
+            loading = LoadingState(title, 1f, steps.last())
+            delay(160)
+            loading = null
+            done(result)
+        }
+    }
+
+    /** Cambia el idioma de todo el juego (con barra de carga mientras se leen los textos). */
+    fun changeLanguage(l: com.goalfromme.i18n.Lang) {
+        if (l == com.goalfromme.i18n.I18n.lang) return
+        val app = getApplication<Application>()
+        withLoading(
+            "Cambiando el idioma",
+            listOf("Leyendo los textos…", "Preparando las frases…", "Traduciendo el juego…"),
+            1300,
+            { com.goalfromme.i18n.I18n.load(app, l) { } },
+        ) { loaded -> com.goalfromme.i18n.I18n.apply(l, loaded, app) }
+    }
+
     private val stores = listOf(SaveStore(app, 1), SaveStore(app, 2))
     private val store get() = stores[activeSlot]
 
@@ -134,12 +182,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Seguir con la partida guardada en la ranura [slot]. */
     fun continueSlot(slot: Int) {
         val c = slots.getOrNull(slot) ?: return
-        activeSlot = slot
-        career = c
-        lastDay = null
-        message = null
-        hubTab = 0
-        screen = Screen.Hub
+        withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { c }) { loaded ->
+            activeSlot = slot
+            career = loaded
+            lastDay = null
+            message = null
+            hubTab = 0
+            screen = Screen.Hub
+        }
     }
 
     fun deleteSlot(slot: Int) {
@@ -149,13 +199,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startCareer(input: NewPlayerInput) {
-        lastDay = null
-        message = null
-        hubTab = 0
-        update(WorldGen.newCareer(input, System.nanoTime()))
-        introStep = 0
-        introFromHub = false
-        screen = Screen.Intro
+        withLoading(
+            "Creando tu mundo",
+            listOf("Armando las ligas…", "Generando los clubes y los planteles…", "Sorteando tus estadísticas…", "Preparando el calendario y las copas…"),
+            2400,
+            { WorldGen.newCareer(input, System.nanoTime()) },
+        ) { c ->
+            lastDay = null
+            message = null
+            hubTab = 0
+            update(c)
+            introStep = 0
+            introFromHub = false
+            screen = Screen.Intro
+        }
     }
 
     fun doActivity(activity: Activity, intensity: Intensity) {
@@ -280,8 +337,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             update(next)
             return
         }
-        engine = MatchEngine(c, CareerEngine.scriptToday(c))
-        screen = Screen.PreMatch
+        withLoading(
+            "Preparando el partido",
+            listOf("Armando las alineaciones…", "Revisando el clima y el campo…", "Calentando motores…"),
+            1100,
+            { MatchEngine(c, CareerEngine.scriptToday(c)) },
+        ) { e ->
+            engine = e
+            screen = Screen.PreMatch
+        }
     }
 
     fun kickOff() {
@@ -310,8 +374,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun acceptOffer(o: TransferOffer) {
         val c = career ?: return
-        update(CareerEngine.acceptOffer(c, o))
-        message = "Bienvenido a ${c.clubById(o.clubId).name}."
+        val club = c.clubById(o.clubId)
+        withLoading(
+            "Cargando ${club.name}",
+            listOf("Firmando los papeles…", "Armando el vestuario…", "Actualizando la tabla y las copas…", "Cargando el calendario de ${club.name}…"),
+            2200,
+            { CareerEngine.acceptOffer(c, o) },
+        ) { next ->
+            update(next)
+            message = "Bienvenido a ${club.name}."
+        }
     }
 
     fun declineOffers() {
