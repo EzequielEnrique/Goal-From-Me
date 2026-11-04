@@ -479,7 +479,7 @@ object CareerEngine {
         val opp = c.clubById(r.script.oppId)
         if (r.minutes > 0) {
             c = c.milestone("debut", "Debut", "Debutaste con ${c.club.name} ante ${opp.name}, con ${r.minutes} minutos en cancha.")
-            if (r.started) c = c.milestone("start", "Primer partido de titular", "${p.lastName} salió de arranque por primera vez, ante ${opp.name}.")
+            if (r.started) c = c.milestone("start", "Primer partido de titular", "${p.callName} salió de arranque por primera vez, ante ${opp.name}.")
         }
         if (r.line.goals > 0) c = c.milestone("goal1", "Tu primer gol", "Lo gritaste con el alma ante ${opp.name}. Nunca te lo vas a olvidar.")
         if (r.line.assists > 0) c = c.milestone("assist1", "Primera asistencia", "Le diste un gol a un compañero ante ${opp.name}.")
@@ -732,6 +732,12 @@ object CareerEngine {
                 CHAPTER_LINES.getOrElse(club.tier) { "Otro nivel." },
                 DiaryKind.HITO,
             )
+        }
+        // Después de unas temporadas sin apodo propio, la gente te bautiza según cómo juegas.
+        if (next.player.nickname.isBlank() && !next.player.nicknameAuto && next.season >= 4) {
+            val nick = PlayStyle.of(next.player).nicknames.random(Random(next.seed xor next.season.toLong()))
+            next = next.copy(player = next.player.copy(nickname = nick, nicknameAuto = true))
+                .addDiary("Ya tienes apodo", "En la tribuna y en la radio ya no dicen ${next.player.lastName}: dicen \"$nick\".", DiaryKind.HITO)
         }
         // Copas de la temporada: las continentales según cómo terminó tu club la liga pasada.
         val rank = if (club.tier == 3 && next.realWorld != null) {

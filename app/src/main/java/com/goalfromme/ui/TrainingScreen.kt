@@ -52,18 +52,20 @@ fun TrainingScreen(vm: GameViewModel) {
     val main = a.main ?: return
     val d = trainingDifficulty(c.player.attr(main))
     var started by remember(a) { mutableStateOf(false) }
+    val seed = c.seed xor (c.day.toLong() * 31L) xor a.ordinal.toLong()
+    val variant = TrainingVariants.of(a)[TrainingVariants.pick(a, seed)]
 
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when {
             grade != null -> ResultView(vm, a.label, grade)
-            !started -> IntroView(vm, a.label, main, d) { started = true }
-            else -> TrainingGame(a, d, c.seed xor (c.day.toLong() * 31L) xor a.ordinal.toLong()) { vm.finishTraining(it) }
+            !started -> IntroView(vm, a.label, main, d, variant) { started = true }
+            else -> TrainingGame(a, d, seed) { vm.finishTraining(it) }
         }
     }
 }
 
 @Composable
-private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, onStart: () -> Unit) {
+private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, variant: TrainingVariants.Variant, onStart: () -> Unit) {
     val a = vm.trainingActivity ?: return
     val c = vm.career ?: return
     Column(Modifier.fillMaxSize().padding(18.dp)) {
@@ -73,7 +75,7 @@ private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, on
             Vspace(4.dp)
             Text("${main.label} ${c.player.attr(main).toInt()} · Nivel del ejercicio: ${levelName(d)}", style = T.Title)
             Vspace(14.dp)
-            Panel { Text(TrainingInfo.howTo(a), style = T.Body) }
+            Panel { Column { Text("Hoy: ${variant.name}", style = T.Title.copy(color = C.Amber)); Vspace(4.dp); Text(variant.howTo, style = T.Body) } }
             Vspace(14.dp)
             SectionLabel("Qué nota te llevas")
             Vspace(6.dp)

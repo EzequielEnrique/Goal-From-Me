@@ -254,7 +254,7 @@ object AiDirector {
         myPos: Int,
         nemesis: String?,
     ): Triple<String, String, Float?> {
-        val me = c.player.lastName
+        val me = c.player.callName
         fun Random.of(vararg o: String) = o[nextInt(o.size)]
         return when (arc) {
             MatchArc.DEBUT -> Triple(
@@ -426,7 +426,7 @@ object AiDirector {
         val sig = signature(type, actors, ctx.script.weather, side)
 
         val late = ctx.minute >= 78
-        val intro = Narrator.sceneIntro(r, type, c.player.lastName, ctx.script.weather.label, ctx.myGoals < ctx.oppGoals, late, nemesis)
+        val intro = Narrator.sceneIntro(r, type, c.player.callName, ctx.script.weather.label, ctx.myGoals < ctx.oppGoals, late, nemesis)
         return SceneSpec(
             type = type,
             seed = seed,
@@ -436,7 +436,7 @@ object AiDirector {
             side = side,
             env = env,
             stats = stats,
-            myName = c.player.lastName,
+            myName = c.player.callName,
             myNumber = c.player.number,
             rivalName = ctx.opp.name,
             tension = tension,

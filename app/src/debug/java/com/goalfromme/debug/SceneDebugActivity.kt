@@ -99,12 +99,16 @@ class SceneDebugActivity : ComponentActivity() {
         if (i.getStringExtra("mode") == "train") {
             val act = runCatching { com.goalfromme.engine.Activity.valueOf(i.getStringExtra("act") ?: "FINISHING") }.getOrDefault(com.goalfromme.engine.Activity.FINISHING)
             val lvl = i.getIntExtra("level", 60).toFloat()
+            // "variant" fuerza qué ejercicio de la actividad se abre (busca una semilla que lo sortee).
+            val want = i.getIntExtra("variant", -1)
+            val seed0 = i.getIntExtra("seed", 1).toLong()
+            val seed = if (want < 0) seed0 else (seed0..seed0 + 2000L).first { com.goalfromme.ui.TrainingVariants.pick(act, it) == want }
             setContent {
                 GoalTheme {
                     androidx.compose.foundation.layout.Box(
                         androidx.compose.ui.Modifier.fillMaxSize().safeDrawingPadding().background(com.goalfromme.ui.C.Bg),
                     ) {
-                        com.goalfromme.ui.TrainingGame(act, com.goalfromme.ui.trainingDifficulty(lvl), i.getIntExtra("seed", 1).toLong()) {
+                        com.goalfromme.ui.TrainingGame(act, com.goalfromme.ui.trainingDifficulty(lvl), seed) {
                             android.util.Log.i("TRAIN", "score=$it grade=${com.goalfromme.engine.Grade.of(it)}")
                         }
                     }

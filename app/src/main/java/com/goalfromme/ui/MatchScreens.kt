@@ -211,7 +211,7 @@ fun MatchScreen(vm: GameViewModel) {
             val live = remember(version) { LiveState(e.clock, e.homeGoals, e.awayGoals, e.onPitch, e.rating) }
             ScoreBar(e, live)
             LiveBoard(board, speed, Modifier.fillMaxWidth().height(230.dp).padding(horizontal = 12.dp))
-            RatingStrip(e.career.player.lastName, live, speed) { speed = it }
+            RatingStrip(e.career.player.callName, live, speed) { speed = it }
             HorizontalLine()
             val feed = remember(version) { e.feed.toList() }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {

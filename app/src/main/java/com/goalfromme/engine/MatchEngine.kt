@@ -242,13 +242,13 @@ class MatchEngine(val career: Career, val script: MatchScript) {
             onPitch = true
             everPlayed = true
             val out = myRoster.filter { it.line != 0 }.random(rng).short
-            push(FeedItem(label, Narrator.subIn(rng, player.lastName, out), FeedKind.SUB))
+            push(FeedItem(label, Narrator.subIn(rng, player.callName, out), FeedKind.SUB))
         }
         val exit = script.exitMinute
         if (onPitch && exit != null && minute >= exit && !(extra > 0)) {
             onPitch = false
             val inName = myRoster.drop(11).random(rng).short
-            push(FeedItem(label, Narrator.subOut(rng, player.lastName, inName), FeedKind.SUB))
+            push(FeedItem(label, Narrator.subOut(rng, player.callName, inName), FeedKind.SUB))
         }
     }
 
@@ -420,7 +420,7 @@ class MatchEngine(val career: Career, val script: MatchScript) {
         push(FeedItem("46'", "Arranca el segundo tiempo.", FeedKind.WHISTLE))
         val trailing = myGoals < oppGoals
         val leading = myGoals > oppGoals
-        return Narrator.halftime(rng, trailing, leading, player.lastName, rating, onPitch)
+        return Narrator.halftime(rng, trailing, leading, player.callName, rating, onPitch)
     }
 
     fun finishReport(): MatchReport {

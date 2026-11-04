@@ -38,11 +38,17 @@ sealed interface Screen {
 }
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = SaveStore(app)
+    private val stores = listOf(SaveStore(app, 1), SaveStore(app, 2))
+    private val store get() = stores[activeSlot]
 
     var screen by mutableStateOf<Screen>(Screen.Title)
         private set
-    var career by mutableStateOf<Career?>(store.load())
+    /** Las dos partidas guardadas (null = ranura vacía). */
+    var slots by mutableStateOf(stores.map { it.load() })
+        private set
+    var activeSlot by mutableStateOf(0)
+        private set
+    var career by mutableStateOf<Career?>(null)
         private set
     var lastDay by mutableStateOf<DayReport?>(null)
         private set
@@ -79,7 +85,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var pressDone by mutableStateOf(false)
         private set
 
-    val hasSave get() = career != null
 
     /** Habilidades recién desbloqueadas, pendientes de mostrar. */
     var newSkills by mutableStateOf<List<com.goalfromme.model.Skill>>(emptyList())
@@ -95,9 +100,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (fresh.isNotEmpty()) newSkills = newSkills + fresh
         career = c
         store.save(c)
+        slots = slots.toMutableList().also { it[activeSlot] = c }
     }
 
-    fun goCreate() {
+    /** Empezar una historia nueva en la ranura [slot] (si había una, se pisa). */
+    fun goCreate(slot: Int) {
+        activeSlot = slot
         screen = Screen.Creation
     }
 
@@ -105,12 +113,24 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Title
     }
 
-    fun continueStory() {
+    /** Seguir con la partida guardada en la ranura [slot]. */
+    fun continueSlot(slot: Int) {
+        val c = slots.getOrNull(slot) ?: return
+        activeSlot = slot
+        career = c
+        lastDay = null
+        message = null
+        hubTab = 0
         screen = Screen.Hub
     }
 
+    fun deleteSlot(slot: Int) {
+        stores[slot].delete()
+        slots = slots.toMutableList().also { it[slot] = null }
+        if (activeSlot == slot) career = null
+    }
+
     fun startCareer(input: NewPlayerInput) {
-        store.delete()
         lastDay = null
         message = null
         hubTab = 0

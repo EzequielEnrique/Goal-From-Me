@@ -49,14 +49,15 @@ import kotlin.random.Random
  */
 @Composable
 fun TrainingGame(activity: Activity, d: Float, seed: Long, onFinish: (Float) -> Unit) {
+    val v = TrainingVariants.pick(activity, seed)
     when (activity) {
-        Activity.FINISHING -> FinishingGame(d, seed, onFinish)
-        Activity.PASSING -> PassingGame(d, seed, onFinish)
-        Activity.DRIBBLING -> DribblingGame(d, seed, onFinish)
-        Activity.SPRINT -> SprintGame(d, seed, onFinish)
-        Activity.DEFENDING -> DefendingGame(d, seed, onFinish)
-        Activity.GYM -> GymGame(d, seed, onFinish)
-        Activity.VIDEO -> VideoGame(d, seed, onFinish)
+        Activity.FINISHING -> when (v) { 1 -> PenaltyScreen(d, seed, onFinish); 2 -> TargetsScreen(d, seed, onFinish); else -> FinishingGame(d, seed, onFinish) }
+        Activity.PASSING -> when (v) { 1 -> ChainScreen(d, seed, onFinish); 2 -> AimPassScreen(d, seed, onFinish); else -> PassingGame(d, seed, onFinish) }
+        Activity.DRIBBLING -> when (v) { 1 -> SlalomScreen(d, seed, onFinish); 2 -> MovesScreen(d, seed, onFinish); else -> DribblingGame(d, seed, onFinish) }
+        Activity.SPRINT -> when (v) { 1 -> HurdlesScreen(d, seed, onFinish); 2 -> LaunchScreen(d, seed, onFinish); else -> SprintGame(d, seed, onFinish) }
+        Activity.DEFENDING -> when (v) { 1 -> ShadowScreen(d, seed, onFinish); 2 -> LanesDefScreen(d, seed, onFinish); else -> DefendingGame(d, seed, onFinish) }
+        Activity.GYM -> when (v) { 1 -> PulseScreen(d, seed, onFinish); 2 -> TabataScreen(d, seed, onFinish); else -> GymGame(d, seed, onFinish) }
+        Activity.VIDEO -> when (v) { 1 -> FreeManScreen(d, seed, onFinish); 2 -> SpotChangeScreen(d, seed, onFinish); else -> VideoGame(d, seed, onFinish) }
         Activity.REST -> Unit
     }
 }
@@ -88,7 +89,7 @@ object TrainingInfo {
 // ------------------------------------------------------------------ base
 
 @Composable
-private fun rememberFrame(onTick: (Float) -> Unit): IntState {
+internal fun rememberFrame(onTick: (Float) -> Unit): IntState {
     val frame = remember { mutableIntStateOf(0) }
     val cb = rememberUpdatedState(onTick)
     LaunchedEffect(Unit) {
@@ -106,7 +107,7 @@ private fun rememberFrame(onTick: (Float) -> Unit): IntState {
 }
 
 @Composable
-private fun GameShell(title: String, hud: String, hint: String, content: @Composable () -> Unit) {
+internal fun GameShell(title: String, hud: String, hint: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title.uppercase(), style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
@@ -123,26 +124,26 @@ private fun GameShell(title: String, hud: String, hint: String, content: @Compos
     }
 }
 
-private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+internal fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
-private val Turf = Color(0xFF14391F)
-private val TurfLight = Color(0xFF1B4A29)
-private val Bad = Color(0xFFFF5A4F)
-private val Good = Color(0xFFC6FF3D)
+internal val Turf = Color(0xFF14391F)
+internal val TurfLight = Color(0xFF1B4A29)
+internal val Bad = Color(0xFFFF5A4F)
+internal val Good = Color(0xFFC6FF3D)
 
-private fun DrawScope.turf() {
+internal fun DrawScope.turf() {
     drawRect(Turf)
     val n = 8
     for (i in 0 until n step 2) drawRect(TurfLight, Offset(0f, size.height * i / n), Size(size.width, size.height / n))
 }
 
-private fun DrawScope.ball(c: Offset, r: Float) {
+internal fun DrawScope.ball(c: Offset, r: Float) {
     drawCircle(Color(0x55000000), r, Offset(c.x + r * .25f, c.y + r * .45f))
     drawCircle(Color.White, r, c)
     drawCircle(Color(0xFF222222), r * .38f, c)
 }
 
-private fun DrawScope.player(c: Offset, r: Float, body: Color, ring: Color? = null) {
+internal fun DrawScope.player(c: Offset, r: Float, body: Color, ring: Color? = null) {
     drawCircle(Color(0x55000000), r, Offset(c.x + r * .2f, c.y + r * .35f))
     drawCircle(body, r, c)
     drawCircle(Color(0xFFE8BC98), r * .5f, Offset(c.x, c.y - r * .1f))
@@ -155,7 +156,7 @@ private fun Modifier.onPress(block: (Offset, Float, Float) -> Unit): Modifier =
     }
 
 @Composable
-private fun CenterText(text: String, color: Color = C.Text, size: Int = 34) {
+internal fun CenterText(text: String, color: Color = C.Text, size: Int = 34) {
     if (text.isEmpty()) return
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(

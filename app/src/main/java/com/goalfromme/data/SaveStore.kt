@@ -16,10 +16,12 @@ object SaveCodec {
     fun decode(text: String): Career = json.decodeFromString(Career.serializer(), text)
 }
 
-/** Modo historia: hay una sola partida y se guarda sola. */
-class SaveStore(context: Context) {
-    private val file = File(context.filesDir, "career.json")
-    private val tmp = File(context.filesDir, "career.json.tmp")
+/** Una partida por ranura (hay dos); se guarda sola. */
+class SaveStore(context: Context, slot: Int = 1) {
+    // La ranura 1 conserva el nombre histórico del archivo para no perder partidas guardadas.
+    private val name = if (slot == 1) "career" else "career$slot"
+    private val file = File(context.filesDir, "$name.json")
+    private val tmp = File(context.filesDir, "$name.json.tmp")
 
     fun load(): Career? = runCatching {
         if (file.exists()) SaveCodec.decode(file.readText()) else null

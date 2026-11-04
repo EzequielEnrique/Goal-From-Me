@@ -54,6 +54,18 @@ enum class PlayStyle(
         else -> 0
     }
 
+    /** Apodos que "tienen sentido" para ese estilo: el público te bautiza por cómo juegas. */
+    val nicknames: List<String>
+        get() = when (this) {
+            VELOCISTA -> listOf("El Rayo", "La Flecha", "El Cohete", "El Relámpago")
+            GAMBETEADOR -> listOf("El Mago", "El Duende", "El Brujo", "El Gambeta")
+            ARMADOR -> listOf("El Cerebro", "El Maestro", "El Director", "El Profe")
+            REMATADOR -> listOf("El Killer", "El Cañón", "El Verdugo", "El Matador")
+            CORTADOR -> listOf("La Muralla", "El Candado", "El Escudo", "El Sheriff")
+            TORRE -> listOf("El Toro", "El Tanque", "El Roble", "El Gigante")
+            EQUILIBRADO -> listOf("El Pibe", "El Capi", "El Todoterreno", "El Obrero")
+        }
+
     companion object {
         fun of(p: PlayerState): PlayStyle {
             val core = listOf(Attr.PACE, Attr.SHOOTING, Attr.PASSING, Attr.DRIBBLING, Attr.DEFENDING, Attr.PHYSICAL)

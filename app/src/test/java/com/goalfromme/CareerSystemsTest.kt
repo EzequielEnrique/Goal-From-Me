@@ -198,4 +198,26 @@ class CareerSystemsTest {
         assertEquals(PlayStyle.CORTADOR, PlayStyle.of(with(Attr.DEFENDING)))
         assertEquals(PlayStyle.EQUILIBRADO, PlayStyle.of(base.copy(attrs = Attr.entries.associateWith { 40f })))
     }
+
+    @Test
+    fun relatorNameDefaultsToSurnameThenGetsNickname() {
+        val plain = career(null, null)
+        assertEquals("Ortega", plain.player.callName)
+        val custom = WorldGen.newCareer(
+            NewPlayerInput("Test", "Ortega", "Argentina", Position.DELANTERO, Foot.DERECHO, 9, Appearance(), nickname = "Tano"), 5L,
+        )
+        assertEquals("Tano", custom.player.callName)
+        // Sin apodo, a partir de la temporada 4 el público te pone uno; con apodo propio no se toca.
+        fun playTo(c0: Career, season: Int): Career {
+            var c = c0
+            var guard = 0
+            while (c.season < season && guard++ < 700) c = day(c) { CareerEngine.declineOffers(it) }
+            return c
+        }
+        val later = playTo(plain, 4)
+        assertTrue(later.player.nickname.isNotBlank() && later.player.nicknameAuto)
+        assertEquals(later.player.nickname, later.player.callName)
+        assertEquals("Tano", playTo(custom, 4).player.callName)
+        assertEquals("", playTo(plain, 3).player.nickname)
+    }
 }

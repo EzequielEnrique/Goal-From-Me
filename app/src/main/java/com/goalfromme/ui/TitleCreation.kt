@@ -75,8 +75,8 @@ import kotlin.math.sin
 
 @Composable
 fun TitleScreen(vm: GameViewModel) {
-    var confirmNew by remember { mutableStateOf(false) }
-    val career = vm.career
+    // Ranura sobre la que se pide confirmación: para borrar o para pisar con una historia nueva.
+    var confirm by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
     Box(Modifier.fillMaxSize()) {
         TitleBackdrop()
         Box(
@@ -95,38 +95,71 @@ fun TitleScreen(vm: GameViewModel) {
             Text("FROM ME", style = T.Display.copy(fontSize = 65.sp, lineHeight = 65.sp, color = C.Lime))
             Vspace(8.dp)
             Text(
-                "Una sola historia. La tuya. Del fondo del banco hasta donde te den las piernas.",
+                "Dos historias posibles. Del fondo del banco hasta donde te den las piernas.",
                 style = T.Body.copy(color = C.Text),
             )
-            Vspace(26.dp)
-            if (career != null) {
-                PrimaryButton("Continuar", onClick = vm::continueStory)
-                Vspace(8.dp)
-                Text(
-                    "${career.player.fullName} · ${career.player.age} años · media ${career.player.overall} · ${career.club.name}",
-                    style = T.Small,
-                )
-                Vspace(14.dp)
-                SecondaryButton("Empezar otra historia", Modifier.fillMaxWidth()) { confirmNew = true }
-            } else {
-                PrimaryButton("Empezar mi historia", onClick = vm::goCreate)
+            Vspace(20.dp)
+            vm.slots.forEachIndexed { i, career ->
+                SlotCard(i, career, onContinue = { vm.continueSlot(i) },
+                    onNew = { if (career == null) vm.goCreate(i) else confirm = i to false },
+                    onDelete = { confirm = i to true })
+                Vspace(10.dp)
             }
         }
     }
-    if (confirmNew) {
+    confirm?.let { (slot, delete) ->
+        val name = vm.slots.getOrNull(slot)?.player?.fullName.orEmpty()
         AlertDialog(
-            onDismissRequest = { confirmNew = false },
+            onDismissRequest = { confirm = null },
             containerColor = C.Surface,
             shape = PxShape,
-            title = { Text("¿Empezar de cero?", style = T.Headline) },
-            text = { Text("Sólo hay una historia a la vez. Si empiezas otra, se borra la carrera de ${career?.player?.fullName}.", style = T.Body) },
+            title = { Text(if (delete) "¿Borrar la partida?" else "¿Empezar de cero?", style = T.Headline) },
+            text = {
+                Text(
+                    if (delete) "Se borra la carrera de $name de la ranura ${slot + 1}. No se puede deshacer."
+                    else "La ranura ${slot + 1} ya tiene a $name. Si empiezas otra historia ahí, se borra.",
+                    style = T.Body,
+                )
+            },
             confirmButton = {
-                TextButton(onClick = { confirmNew = false; vm.goCreate() }) { Text("Sí, empezar otra", style = T.Title.copy(color = C.Red)) }
+                TextButton(onClick = { confirm = null; if (delete) vm.deleteSlot(slot) else vm.goCreate(slot) }) {
+                    Text(if (delete) "Sí, borrar" else "Sí, empezar otra", style = T.Title.copy(color = C.Red))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { confirmNew = false }) { Text("No", style = T.Title.copy(color = C.Text)) }
+                TextButton(onClick = { confirm = null }) { Text("No", style = T.Title.copy(color = C.Text)) }
             },
         )
+    }
+}
+
+@Composable
+private fun SlotCard(index: Int, career: com.goalfromme.model.Career?, onContinue: () -> Unit, onNew: () -> Unit, onDelete: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(PxShape)
+            .background(Color(0xCC0B1F16))
+            .border(2.dp, if (career != null) C.Lime else C.Line, PxShape)
+            .padding(12.dp),
+    ) {
+        SectionLabel("Partida ${index + 1}")
+        Vspace(4.dp)
+        if (career == null) {
+            Text("Vacía", style = T.Body.copy(color = C.Muted))
+            Vspace(8.dp)
+            PrimaryButton("Empezar mi historia", onClick = onNew)
+        } else {
+            Text(career.player.fullName, style = T.Title)
+            Text("${career.player.age} años · media ${career.player.overall} · ${career.club.name} · temporada ${career.season}", style = T.Small)
+            Vspace(8.dp)
+            PrimaryButton("Continuar", onClick = onContinue)
+            Vspace(6.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton("Otra historia aquí", Modifier.weight(1f), onClick = onNew)
+                SecondaryButton("Borrar", onClick = onDelete)
+            }
+        }
     }
 }
 
@@ -217,6 +250,7 @@ fun CreationScreen(vm: GameViewModel) {
     var step by remember { mutableIntStateOf(0) }
     var first by remember { mutableStateOf("") }
     var last by remember { mutableStateOf("") }
+    var nick by remember { mutableStateOf("") }
     var country by remember { mutableStateOf("Argentina") }
     var number by remember { mutableStateOf("9") }
     var position by remember { mutableStateOf(Position.DELANTERO) }
@@ -279,10 +313,22 @@ fun CreationScreen(vm: GameViewModel) {
                     Vspace(10.dp)
                     OutlinedTextField(
                         value = last, onValueChange = { last = it.take(16) },
-                        label = { Text("Apellido (el que dirá el relator)") }, singleLine = true, colors = inputColors, shape = PxShape,
+                        label = { Text("Apellido") }, singleLine = true, colors = inputColors, shape = PxShape,
                         textStyle = T.Body,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                    Vspace(10.dp)
+                    OutlinedTextField(
+                        value = nick, onValueChange = { nick = it.take(16) },
+                        label = { Text("Cómo te dice el relator (opcional)") }, singleLine = true, colors = inputColors, shape = PxShape,
+                        textStyle = T.Body,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        "Si lo dejas vacío dirá tu apellido, y con el tiempo el público te pone un apodo según cómo juegues.",
+                        style = T.Small,
                     )
                     Vspace(10.dp)
                     OutlinedTextField(
@@ -356,6 +402,7 @@ fun CreationScreen(vm: GameViewModel) {
                             (number.toIntOrNull() ?: 9).coerceIn(1, 99), look,
                             realLeague = if (realMode) leagueKey else null,
                             realClub = if (realMode) pickedClub else null,
+                            nickname = nick.trim(),
                         ),
                     )
                 }

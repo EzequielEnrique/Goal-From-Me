@@ -80,8 +80,12 @@ data class PlayerState(
     val traitPoints: Int = 0,
     val nextTraitAt: Int = 50,
     val ownedBoots: List<Int> = listOf(0),
+    /** Cómo te nombra el relator. Vacío: tu apellido (hasta que el público te ponga uno). */
+    val nickname: String = "",
+    val nicknameAuto: Boolean = false,
 ) {
     val fullName get() = "$firstName $lastName"
+    val callName get() = nickname.ifBlank { lastName }
     val age get() = ageDays / 365
     val isInjured get() = injuryDays > 0
     fun attr(a: Attr): Float = attrs[a] ?: 40f

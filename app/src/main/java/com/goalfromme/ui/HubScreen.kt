@@ -413,7 +413,7 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
             Column(Modifier.weight(1f)) {
                 Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 36.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
-                Text(p.country, style = T.Small)
+                Text(if (p.nickname.isNotBlank()) "${p.country} · \"${p.nickname}\"" else p.country, style = T.Small)
                 Vspace(6.dp)
                 Text("Media ${dec(p.overallExact, 1)}", style = T.Title.copy(color = C.Lime))
                 val next = (p.overall + 1)

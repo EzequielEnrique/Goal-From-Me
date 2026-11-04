@@ -220,6 +220,7 @@ object WorldGen {
         return PlayerState(
             firstName = input.firstName,
             lastName = input.lastName,
+            nickname = input.nickname.trim(),
             country = input.country,
             position = input.position,
             foot = input.foot,
@@ -303,4 +304,6 @@ data class NewPlayerInput(
     /** Clave de la liga real (AR, EN…) y nombre del club elegido; null para empezar de abajo con clubes ficticios. */
     val realLeague: String? = null,
     val realClub: String? = null,
+    /** Cómo lo nombra el relator; vacío = el apellido. */
+    val nickname: String = "",
 )
