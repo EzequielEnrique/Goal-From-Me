@@ -84,7 +84,7 @@ private val TUTORIAL = listOf(
     TutorialPage(
         "Dinero, contrato y tienda",
         listOf(
-            "Todo el dinero es en dólares (US$). Cobras el sueldo el primer día de cada mes, más primas por partido, gol y asistencia.",
+            "Todo el dinero es en dólares (US$). Cobras el sueldo una vez por mes (12 pagos por temporada), más primas por partido, gol y asistencia. Al firmar un contrato lo ves con una firma de verdad.",
             "Puedes leer tu contrato en la pestaña JUGADOR: duración, rol prometido y condiciones para renovar.",
             "En la TIENDA compras fama (fotos, publicidad, representante), mejoras de entrenamiento, salud y botines. Los precios suben a medida que ganas más.",
         ),
@@ -94,7 +94,7 @@ private val TUTORIAL = listOf(
         listOf(
             "Los clubes reales juegan su copa local y, si clasifican por su puesto, una copa continental con fase de grupos y llave. En la pestaña LIGA ves cómo vas.",
             "En Argentina, México y otros países hay dos torneos por temporada (Apertura y Clausura).",
-            "Cuando termina la temporada llegan ofertas, renovaciones o cesiones. Lee cada contrato antes de firmar. ¡Suerte!",
+            "Cuando termina la temporada llegan ofertas, renovaciones o cesiones. A mitad de año abre el mercado de invierno: tu club puede cederte o rescindirte, y otros clubes pueden ficharte. Lee cada contrato antes de firmar. ¡Suerte!",
         ),
     ),
 )

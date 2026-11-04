@@ -216,7 +216,7 @@ data class PendingEvent(
 @Serializable
 data class Contract(
     val clubId: Int,
-    /** Sueldo mensual (un mes = 4 semanas del calendario del juego). */
+    /** Sueldo mensual: se cobra una vez por mes, 12 pagos por temporada (una temporada del juego es un año). */
     val monthlyWage: Long,
     /** Última temporada que cubre el contrato. */
     val endSeason: Int,
@@ -286,6 +286,8 @@ data class TransferOffer(
     val loan: Boolean = false,
     /** Renovación que propone tu club actual. */
     val renewal: Boolean = false,
+    /** Propuesta del mercado de invierno (a mitad de temporada): el cambio de club es inmediato. */
+    val midSeason: Boolean = false,
 ) {
     val weeklyWage get() = contract.monthlyWage / 4
 }
@@ -306,6 +308,8 @@ data class Career(
     val loan: Loan? = null,
     val cups: List<CupRun> = emptyList(),
     val cupNote: String? = null,
+    /** Tu club rescindió el contrato: no cobras ni juegas hasta firmar con otro. */
+    val freeAgent: Boolean = false,
     /** Compras de la tienda (ids) y la última temporada en que se compró lo que se puede repetir. */
     val owned: Set<String> = emptySet(),
     val shopSeason: Map<String, Int> = emptyMap(),
@@ -340,6 +344,16 @@ data class Career(
             return if (d % 7 == 0 && d / 7 in 1..ROUNDS_PER_SEASON) d / 7 else null
         }
     val isMatchDay get() = matchRound != null
+    /** Los 12 meses del año reparten la temporada: se cobra el primer día de cada uno. */
+    val isPayday: Boolean get() = seasonDay == 0 || seasonDay * 12 / SEASON_DAYS != (seasonDay - 1) * 12 / SEASON_DAYS
+    val daysToPayday: Int
+        get() {
+            for (d in 1..SEASON_DAYS) {
+                val sd = seasonDay + d
+                if (sd >= SEASON_DAYS || sd * 12 / SEASON_DAYS != (sd - 1) * 12 / SEASON_DAYS) return d
+            }
+            return SEASON_DAYS
+        }
     /** Copa que se juega hoy (miércoles), si hay. */
     val cupToday: CupRun?
         get() = cups.firstOrNull { !it.finished && it.matchDay == seasonDay }

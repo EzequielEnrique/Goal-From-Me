@@ -123,7 +123,7 @@ fun PlayStyleCard(c: Career) {
 fun ContractPanel(c: Career) {
     val k = c.contract
     val parent = c.clubById(k.clubId)
-    val untilPay = (28 - c.seasonDay % 28).let { if (it == 0) 28 else it }
+    val untilPay = c.daysToPayday
     var open by remember { mutableStateOf(false) }
     Panel {
         Column {
@@ -136,7 +136,7 @@ fun ContractPanel(c: Career) {
                 }
             }
             Vspace(8.dp)
-            Text("${moneyText(k.monthlyWage)} por mes · próximo pago en $untilPay días", style = T.Body)
+            Text("${moneyText(k.monthlyWage)} por mes (12 pagos por temporada) · próximo pago en $untilPay días", style = T.Body)
             c.loan?.let { l ->
                 Text("Cedido a ${c.club.name} hasta la temporada ${l.untilSeason}.", style = T.Body.copy(color = C.Amber))
             }
@@ -148,7 +148,7 @@ fun ContractPanel(c: Career) {
 }
 
 @Composable
-fun ContractDialog(c: Career, k: Contract, title: String, onSign: (() -> Unit)?, actionLabel: String, isOffer: Boolean = false, onClose: () -> Unit) {
+fun ContractDialog(c: Career, k: Contract, title: String, onSign: (() -> Unit)?, actionLabel: String, isOffer: Boolean = false, midSeason: Boolean = false, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose) {
         Column(
             Modifier
@@ -161,7 +161,7 @@ fun ContractDialog(c: Career, k: Contract, title: String, onSign: (() -> Unit)?,
             Text(c.clubById(k.clubId).name, style = T.Title)
             Vspace(8.dp)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Contracts.clauses(c, k, isOffer).forEach { (h, body) ->
+                Contracts.clauses(c, k, isOffer, midSeason).forEach { (h, body) ->
                     Text(h.uppercase(), style = T.Label.copy(color = C.Amber))
                     Text(body, style = T.Body)
                     Vspace(8.dp)
@@ -186,10 +186,23 @@ fun OffersCard(vm: GameViewModel, c: Career) {
     val expiring = c.contract.endSeason <= c.season
     val hasLoan = c.pendingOffers.any { it.loan }
     var reading by remember { mutableStateOf<TransferOffer?>(null) }
+    var signing by remember { mutableStateOf<TransferOffer?>(null) }
+    val winter = c.pendingOffers.any { it.midSeason }
     Column {
-        Text(if (expiring) "TU CONTRATO VENCE" else "MERCADO DE PASES", style = T.Display.copy(fontSize = 34.sp))
         Text(
             when {
+                c.freeAgent -> "TE RESCINDIERON"
+                winter -> "MERCADO DE INVIERNO"
+                expiring -> "TU CONTRATO VENCE"
+                else -> "MERCADO DE PASES"
+            },
+            style = T.Display.copy(fontSize = 34.sp),
+        )
+        Text(
+            when {
+                c.freeAgent -> "${c.club.name} rescindió tu contrato a mitad de temporada. Tienes que elegir dónde sigues."
+                winter && hasLoan -> "${c.club.name} quiere que juegues en otro lado lo que queda de la temporada."
+                winter -> "Se abrió el mercado de invierno y hay clubes que te quieren ya."
                 expiring -> "Se termina tu contrato con ${c.club.name}. Lee las propuestas con calma antes de firmar."
                 hasLoan -> "${c.club.name} tiene algo para decirte sobre tu futuro."
                 else -> "Terminó la temporada y te llamaron. Decide con calma."
@@ -220,6 +233,21 @@ fun OffersCard(vm: GameViewModel, c: Career) {
                     }
                     Vspace(8.dp)
                     Text(o.pitch, style = T.Body)
+                    if (o.midSeason) {
+                        // Cómo está ese club hoy: tabla y copas (para no firmar a ciegas).
+                        val snap = remember(o) { com.goalfromme.engine.CareerEngine.snapshot(c, o.clubId) }
+                        if (snap.position > 0) Text("Hoy es ${snap.position}º de ${snap.clubs} en la ${snap.leagueName} (${snap.points} pts).", style = T.Small.copy(color = C.Sky))
+                        snap.cups.forEach { run ->
+                            Text(
+                                when {
+                                    run.champion -> "${run.name}: campeón"
+                                    !run.alive -> "${run.name}: ya está eliminado"
+                                    else -> "${run.name}: sigue en ${run.stageName.lowercase()}"
+                                },
+                                style = T.Small.copy(color = if (run.alive) C.Lime else C.Faint),
+                            )
+                        }
+                    }
                     if (o.loan) {
                         Text("${o.role} · sigues cobrando ${moneyText(c.contract.monthlyWage)} por mes", style = T.Small)
                     } else {
@@ -231,13 +259,14 @@ fun OffersCard(vm: GameViewModel, c: Career) {
                         SecondaryButton("Leer el contrato", Modifier.fillMaxWidth()) { reading = o }
                         Vspace(8.dp)
                     }
-                    PrimaryButton(if (o.renewal) "Renovar" else if (o.loan) "Aceptar la cesión" else "Firmar") { vm.acceptOffer(o) }
+                    PrimaryButton(if (o.renewal) "Renovar" else if (o.loan) "Aceptar la cesión" else "Firmar") { signing = o }
                 }
             }
         }
-        SecondaryButton(
+        if (!c.freeAgent) SecondaryButton(
             when {
                 hasLoan -> "Rechazo la cesión y me quedo (el club se enoja)"
+                winter -> "No me interesa, sigo en ${c.club.name}"
                 expiring -> "No firmo (me quedo un año más igual)"
                 else -> "Me quedo en ${c.club.name}"
             },
@@ -248,10 +277,18 @@ fun OffersCard(vm: GameViewModel, c: Career) {
     reading?.let { o ->
         ContractDialog(
             c, o.contract, if (o.renewal) "Renovación" else "Oferta de contrato",
-            onSign = { vm.acceptOffer(o) },
+            onSign = { signing = o },
             actionLabel = if (o.renewal) "Renovar" else "Firmar",
             isOffer = true,
+            midSeason = o.midSeason,
         ) { reading = null }
+    }
+    signing?.let { o ->
+        SigningOverlay(
+            player = c.player.fullName,
+            club = c.clubById(o.clubId),
+            kind = when { o.renewal -> "Renovación"; o.loan -> "Cesión a préstamo"; o.midSeason -> "Fichaje de invierno"; else -> "Contrato profesional" },
+        ) { vm.acceptOffer(o) }
     }
 }
 
@@ -262,7 +299,7 @@ fun ShopTab(vm: GameViewModel, c: Career) {
     val p = c.player
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("TIENDA", style = T.Display.copy(fontSize = 34.sp))
-        Text("Tienes ${moneyText(c.money)}. Cobras el sueldo el primer día de cada mes y primas por partido.", style = T.Small)
+        Text("Tienes ${moneyText(c.money)}. Cobras el sueldo una vez por mes (12 pagos por temporada) y primas por partido.", style = T.Small)
         vm.message?.takeIf { it.startsWith("Compraste") }?.let {
             Vspace(8.dp)
             Panel { Text(it, style = T.Body.copy(color = C.Lime)) }

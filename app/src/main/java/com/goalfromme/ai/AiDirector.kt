@@ -147,7 +147,8 @@ object AiDirector {
         val candidates = buildList<Pair<MatchArc, Float>> {
             add(MatchArc.ORDINARY to 22f)
             if (c.stats.apps == 0 && c.history.isEmpty()) add(MatchArc.DEBUT to 60f)
-            if (c.club.city.first() == opp.city.first() || (c.club.seed xor opp.seed) % 9L == 0L) add(MatchArc.DERBY to 24f)
+            if (opp.tier != com.goalfromme.engine.Competitions.GUEST_TIER && opp.country == c.club.country &&
+                (c.club.city.first() == opp.city.first() || (c.club.seed xor opp.seed) % 9L == 0L)) add(MatchArc.DERBY to 24f)
             add(MatchArc.SCOUT to 8f + c.reputation * .15f)
             if (note != null && note.goalsAgainst > note.goalsFor) add(MatchArc.REVENGE to 24f)
             if (round > 8 && myPos >= c.league.clubIds.size - 2 && c.realWorld == null) add(MatchArc.RELEGATION to 26f)

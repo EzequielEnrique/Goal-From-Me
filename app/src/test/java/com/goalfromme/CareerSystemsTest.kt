@@ -107,20 +107,62 @@ class CareerSystemsTest {
     }
 
     @Test
-    fun monthlyPayAndContractBonuses() {
-        var c = career("EN", "Arsenal")
-        c = c.copy(money = 0)
-        val wage = c.contract.monthlyWage
-        // Día 0 de la temporada (ya cobrado al crear): avanzamos hasta el próximo primer día de mes.
-        var paid = 0L
+    fun salaryIsPaidTwelveTimesPerSeason() {
+        val c = career("EN", "Arsenal")
+        val paydays = (0 until 140).count { c.copy(day = it).isPayday }
+        assertEquals(12, paydays)
+        assertEquals(12, c.copy(day = 0).daysToPayday)
+        // Y se cobra de verdad: tras un año de juego el dinero sube unas 11-12 veces el sueldo (más primas).
+        var d = c.copy(money = 0)
         var guard = 0
-        while (c.seasonDay != 28 && guard++ < 60) {
-            if (c.hasMatchToday) c = CareerEngine.skipMatch(c).first
-            else c = CareerEngine.doActivity(c, Activity.REST, Intensity.NORMAL).career
-            if (c.pendingEvent != null) c = CareerEngine.resolveEvent(c, true).first
+        while (d.day < 140 && guard++ < 400) d = if (d.hasMatchToday) CareerEngine.skipMatch(d).first else if (d.pendingEvent != null) CareerEngine.resolveEvent(d, true).first else CareerEngine.doActivity(d, Activity.REST, Intensity.NORMAL).career
+        assertTrue("cobró ${d.money} con sueldo ${c.contract.monthlyWage}", d.money >= c.contract.monthlyWage * 11)
+    }
+
+    @Test
+    fun midSeasonTerminationForcesYouToPickAClub() {
+        var c = career("AR", "Boca Juniors", 4L)
+        c = c.copy(day = 62, trust = 5f, stats = c.stats.copy(apps = 4, ratingSum = 20f))
+        val before = c.money
+        c = CareerEngine.doActivity(c, Activity.REST, Intensity.NORMAL).career
+        assertTrue("rescindido", c.freeAgent)
+        assertTrue(c.pendingOffers.isNotEmpty() && c.pendingOffers.all { it.midSeason })
+        assertTrue("indemnización", c.money > before)
+        val offer = c.pendingOffers.first()
+        val joined = CareerEngine.acceptOffer(c, offer)
+        assertEquals(offer.clubId, joined.clubId)
+        assertTrue(!joined.freeAgent)
+        assertEquals("se cierra la fila del club anterior", c.history.size + 1, joined.history.size)
+        assertEquals(joined.season, joined.stats.season)
+        assertEquals(joined.club.name, joined.stats.clubName)
+        assertEquals(offer.contract, joined.contract)
+        // Si el club nuevo es de la liga real, sus copas ya reflejan lo jugado hasta hoy.
+        if (joined.club.tier == 3) assertTrue(joined.cups.all { it.stage > 0 || !it.alive || it.matchDay >= joined.seasonDay })
+        val snap = CareerEngine.snapshot(c, offer.clubId)
+        assertTrue(snap.position in 1..snap.clubs)
+    }
+
+    @Test
+    fun midSeasonLoanComesBackNextSeason() {
+        var found = 0
+        for (seed in 1L..10L) {
+            var c = career("AR", "Boca Juniors", seed)
+            c = c.copy(day = 62, trust = 40f)
+            c = CareerEngine.doActivity(c, Activity.REST, Intensity.NORMAL).career
+            val loan = c.pendingOffers.firstOrNull { it.loan } ?: continue
+            found++
+            val parent = c.clubId
+            val moved = CareerEngine.acceptOffer(c, loan)
+            assertEquals(loan.clubId, moved.clubId)
+            assertEquals(moved.season, moved.loan!!.untilSeason)
+            assertEquals(parent, moved.contract.clubId)
+            var d = moved
+            var guard = 0
+            while (d.season < moved.season + 1 && guard++ < 500) d = day(d) { CareerEngine.declineOffers(it) }
+            assertNull(d.loan)
+            assertEquals(parent, d.clubId)
         }
-        paid = c.money
-        assertEquals(wage, paid)
+        assertTrue("hubo cesiones de invierno ($found de 10)", found >= 3)
     }
 
     @Test
@@ -267,5 +309,18 @@ class CareerSystemsTest {
         val amateur = career(null, null)
         assertTrue(amateur.contract.monthlyWage in 100..400)
         assertTrue(Shop.items(amateur).first { it.id == "photo" }.price <= 100)
+    }
+
+    @Test
+    fun qualityIsOneGlobalScaleAcrossLeagues() {
+        fun top(key: String) = com.goalfromme.engine.RealWorld.league(key).clubs.maxOf { it.quality }
+        // El mejor club de una liga chica es chico comparado con los de las grandes ligas.
+        assertTrue(top("CO") < top("AR") && top("AR") < top("EN") && top("PY") < top("PT"))
+        // En una copa continental el rival de otra liga entra con su nivel real, no con el de "su liga".
+        val c = career("CO", "Atlético Nacional")
+        val libert = c.cups.first { it.id == "LIBERT" }
+        val rivals = libert.group.drop(1).map { c.clubById(it) }
+        assertTrue(rivals.all { it.tier == com.goalfromme.engine.Competitions.GUEST_TIER })
+        assertTrue("el grupo mezcla niveles: ${rivals.map { it.quality }}", rivals.maxOf { it.quality } > rivals.minOf { it.quality })
     }
 }

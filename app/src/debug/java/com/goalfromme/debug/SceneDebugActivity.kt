@@ -77,6 +77,11 @@ class SceneDebugActivity : ComponentActivity() {
                 1000L + i.getIntExtra("seed", 1),
             )
             c = c.copy(day = i.getIntExtra("day", 16), money = 250_000)
+            if (i.getBooleanExtra("winter", false)) {
+                // Mercado de invierno: un jugador sin confianza al que el club le rescinde el contrato.
+                c = c.copy(day = 62, trust = 5f, stats = c.stats.copy(apps = 4, ratingSum = 20f))
+                c = com.goalfromme.engine.CareerEngine.doActivity(c, com.goalfromme.engine.Activity.REST, com.goalfromme.engine.Intensity.NORMAL).career
+            }
             vm.debugHub(c, i.getIntExtra("tab", 1))
             val intro = i.getIntExtra("intro", -1)
             if (intro >= 0) vm.debugIntro(intro)

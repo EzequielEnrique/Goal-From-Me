@@ -70,7 +70,7 @@ object Contracts {
      * Arma un contrato. `renewalOf` es el contrato anterior cuando se renueva: nunca baja el sueldo.
      * `loan` es una cesión: no hay prima y el sueldo lo sigue pagando tu club.
      */
-    fun build(c: Career, club: Club, role: String, r: Random, renewalOf: Contract? = null, loan: Boolean = false): Contract {
+    fun build(c: Career, club: Club, role: String, r: Random, renewalOf: Contract? = null, loan: Boolean = false, midSeason: Boolean = false): Contract {
         val agent = Shop.has(c, "agent")
         var wage = marketWage(club, c.player.overall, c.reputation, agent)
         val raise = 10 + r.nextInt(0, 11)
@@ -85,8 +85,8 @@ object Contracts {
         return Contract(
             clubId = club.id,
             monthlyWage = wage,
-            // Se firma en el mercado de fin de temporada: el contrato corre desde la próxima.
-            endSeason = c.season + length,
+            // Se firma en el mercado de fin de temporada: el contrato corre desde la próxima. En invierno ya cuenta la actual.
+            endSeason = c.season + length - if (midSeason) 1 else 0,
             signingBonus = if (loan) 0 else round10(wage * (if (renewalOf != null) .5 else .75)),
             perAppearance = round10(wage * .05),
             perGoal = round10(wage * .12),
@@ -113,13 +113,13 @@ object Contracts {
     }
 
     /** Lo que se lee al abrir el contrato: título y detalle de cada cláusula. */
-    fun clauses(c: Career, k: Contract, isOffer: Boolean = false): List<Pair<String, String>> {
+    fun clauses(c: Career, k: Contract, isOffer: Boolean = false, midSeason: Boolean = false): List<Pair<String, String>> {
         val club = c.clubById(k.clubId)
-        val years = k.endSeason - c.season + if (isOffer) 0 else 1
+        val years = k.endSeason - c.season + if (isOffer && !midSeason) 0 else 1
         fun m(v: Long) = Economy.fmt(v)
         return buildList {
-            add("Duración" to "Hasta el final de la temporada ${k.endSeason} (${if (years <= 1) "1 temporada" else "$years temporadas"}${if (isOffer) ", desde la próxima" else " contando la actual"}).")
-            add("Sueldo" to "${m(k.monthlyWage)} por mes, cobrados el primer día de cada mes (5 pagos por temporada).")
+            add("Duración" to "Hasta el final de la temporada ${k.endSeason} (${if (years <= 1) "1 temporada" else "$years temporadas"}${if (isOffer && !midSeason) ", desde la próxima" else " contando la actual"}).")
+            add("Sueldo" to "${m(k.monthlyWage)} por mes: 12 pagos por temporada, uno cada mes (una temporada del juego es un año). Son ${m(k.monthlyWage * 12)} por año.")
             if (k.signingBonus > 0) add("Prima por firmar" to "${m(k.signingBonus)} una sola vez, al firmar.")
             add("Primas por partido" to "${m(k.perAppearance)} por partido jugado, ${m(k.perGoal)} por gol y ${m(k.perAssist)} por asistencia.")
             add("Rol prometido" to "${k.role}. El DT decide quién juega según tu nivel: no es una garantía.")
