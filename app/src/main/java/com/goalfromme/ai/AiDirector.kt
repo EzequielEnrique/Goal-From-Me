@@ -52,6 +52,9 @@ data class MatchScript(
     val occasions: List<Int>,
     val tempo: Float,
     val fingerprint: Long,
+    /** Id de la copa si no es un partido de liga, y el rótulo a mostrar ("Copa Argentina · Cuartos de final"). */
+    val cup: String? = null,
+    val competition: String = "",
 )
 
 /** Lo que pasa en el partido cuando el director necesita armar una jugada. */
@@ -86,7 +89,13 @@ object AiDirector {
 
     fun selectionScore(c: Career): Float =
         (c.player.overall - c.club.quality) + c.trust / 12f + (c.player.form - 50f) / 25f -
-            (if (c.player.age < 18) 1f else 0f)
+            (if (c.player.age < 18) 1f else 0f) -
+            // En un gigante hay una estrella en cada puesto: el lugar cuesta más.
+            when (com.goalfromme.engine.Prestige.of(c.club)) {
+                com.goalfromme.engine.Prestige.GIGANTE -> 1.5f
+                com.goalfromme.engine.Prestige.GRANDE -> .7f
+                else -> 0f
+            }
 
     fun scriptMatch(c: Career, round: Int, fixture: Fixture): MatchScript {
         val seen = c.ledger.toSet()
@@ -402,7 +411,7 @@ object AiDirector {
             weather = ctx.script.weather,
             time = ctx.script.time,
             pitch = ctx.script.pitch,
-            tier = home.tier,
+            tier = home.tier.coerceAtMost(3),
             crowd = ctx.script.crowd,
             windX = ctx.script.windX,
             myPrimary = myKit.first,

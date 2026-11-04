@@ -69,6 +69,18 @@ class SceneDebugActivity : ComponentActivity() {
             setContent { GoalTheme { com.goalfromme.ui.MatchScreen(vm) } }
             return
         }
+        if (i.getStringExtra("mode") == "hub") {
+            val vm = androidx.lifecycle.ViewModelProvider(this)[com.goalfromme.GameViewModel::class.java]
+            var c = WorldGen.newCareer(
+                NewPlayerInput("Debug", "Ortega", "Argentina", Position.DELANTERO, Foot.DERECHO, 9, Appearance(),
+                    i.getStringExtra("league") ?: "AR", i.getStringExtra("club") ?: "Boca Juniors"),
+                1000L + i.getIntExtra("seed", 1),
+            )
+            c = c.copy(day = i.getIntExtra("day", 16), money = 250_000)
+            vm.debugHub(c, i.getIntExtra("tab", 1))
+            setContent { GoalTheme { com.goalfromme.ui.HubScreen(vm) } }
+            return
+        }
         if (i.getStringExtra("mode") == "clubs") {
             val league = i.getStringExtra("league") ?: "EN"
             setContent {

@@ -69,6 +69,7 @@ fun HubScreen(vm: GameViewModel) {
                 0 -> TodayTab(vm, c)
                 1 -> PlayerTab(vm, c)
                 2 -> LeagueTab(c)
+                3 -> ShopTab(vm, c)
                 else -> StoryTab(c)
             }
         }
@@ -107,7 +108,7 @@ private fun HubHeader(c: Career) {
 
 @Composable
 private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit) {
-    val tabs = listOf("HOY", "JUGADOR", "LIGA", "HISTORIA")
+    val tabs = listOf("HOY", "JUGADOR", "LIGA", "TIENDA", "HISTORIA")
     Row(
         Modifier
             .fillMaxWidth()
@@ -128,7 +129,7 @@ private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit)
                         t,
                         maxLines = 1,
                         style = T.Label.copy(
-                            fontSize = 10.sp,
+                            fontSize = 8.sp,
                             color = if (selected == i) C.Lime else C.Muted,
                             fontWeight = FontWeight.Bold,
                         ),
@@ -202,7 +203,7 @@ private fun TodayTab(vm: GameViewModel, c: Career) {
             c.retired -> RetiredCard(vm, c)
             c.pendingEvent != null -> EventCard(vm, c)
             c.pendingOffers.isNotEmpty() -> OffersCard(vm, c)
-            c.isMatchDay -> MatchDayCard(vm, c)
+            c.hasMatchToday -> MatchDayCard(vm, c)
             p.isInjured -> InjuryCard(vm, c)
             else -> TrainingCard(vm, c)
         }
@@ -224,8 +225,12 @@ private fun MatchDayCard(vm: GameViewModel, c: Career) {
             .border(2.dp, C.Lime, PxShape)
             .padding(18.dp),
     ) {
-        Text("DÍA DE PARTIDO", style = T.Display.copy(color = C.Lime, fontSize = 36.sp))
-        Text("Fecha ${c.matchRound} · ${if (home) "Local" else "Visitante"}", style = T.Small)
+        val cup = c.cupToday
+        Text(if (cup != null) "PARTIDO DE COPA" else "DÍA DE PARTIDO", style = T.Display.copy(color = if (cup != null) C.Amber else C.Lime, fontSize = 36.sp))
+        Text(
+            (if (cup != null) "${cup.name} · ${cup.stageName}" else "Fecha ${c.matchRound}") + " · ${if (home) "Local" else "Visitante"}",
+            style = T.Small,
+        )
         Vspace(14.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             ClubBadge(if (home) c.club else opp, 52.dp)
@@ -281,36 +286,6 @@ private fun EventCard(vm: GameViewModel, c: Career) {
 }
 
 @Composable
-private fun OffersCard(vm: GameViewModel, c: Career) {
-    Column {
-        Text("MERCADO DE PASES", style = T.Display.copy(fontSize = 34.sp))
-        Text("Terminó la temporada y te llamaron. Decide con calma.", style = T.Body.copy(color = C.Muted))
-        Vspace(12.dp)
-        c.pendingOffers.forEach { o ->
-            val club = c.clubById(o.clubId)
-            Panel(Modifier.padding(bottom = 10.dp)) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ClubBadge(club, 44.dp)
-                        Hspace(12.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(club.name, style = T.Title)
-                            Text(c.tierName(club.tier), style = T.Small)
-                        }
-                    }
-                    Vspace(8.dp)
-                    Text(o.pitch, style = T.Body)
-                    Text("${o.role} · ${money(o.weeklyWage)} por semana", style = T.Small)
-                    Vspace(10.dp)
-                    PrimaryButton("Firmar") { vm.acceptOffer(o) }
-                }
-            }
-        }
-        SecondaryButton("Me quedo en ${c.club.name}", Modifier.fillMaxWidth(), onClick = vm::declineOffers)
-    }
-}
-
-@Composable
 private fun RetiredCard(vm: GameViewModel, c: Career) {
     val all = c.history + c.stats
     Panel {
@@ -336,7 +311,12 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
             Column(Modifier.weight(1f)) {
                 SectionLabel(if (c.isOffSeason) "Pretemporada" else "Próximo partido")
                 val next = if (!c.isOffSeason) c.league.rounds[c.nextRound - 1].firstOrNull { it.home == c.clubId || it.away == c.clubId } else null
-                if (next != null) {
+                val cupNext = c.nextCup?.takeIf { it.second < c.daysToLeagueMatch }
+                if (cupNext != null) {
+                    val (run, _) = cupNext
+                    Text(c.clubById(run.opps[run.stage]).name, style = T.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${run.name} · ${run.stageName}", style = T.Small.copy(color = C.Amber), maxLines = 1)
+                } else if (next != null) {
                     val opp = c.clubById(if (next.home == c.clubId) next.away else next.home)
                     Text(opp.name, style = T.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else {
@@ -442,6 +422,14 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
             }
         }
         Vspace(16.dp)
+        SectionLabel("Estilo de juego")
+        Vspace(8.dp)
+        PlayStyleCard(c)
+        Vspace(16.dp)
+        SectionLabel("Contrato")
+        Vspace(8.dp)
+        ContractPanel(c)
+        Vspace(16.dp)
         SectionLabel("Atributos")
         Vspace(8.dp)
         val weights = OVERALL_WEIGHTS.getValue(p.position)
@@ -507,37 +495,6 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
         }
 
         Vspace(20.dp)
-        SectionLabel("Botines · tienes ${money(c.money)}")
-        Vspace(8.dp)
-        Palette.boots.forEachIndexed { i, b ->
-            val owned = i in p.ownedBoots
-            val equipped = p.look.boots == i
-            val canBuy = c.money >= b.price
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .clip(PxShape)
-                    .background(C.Surface)
-                    .clickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(38.dp).height(18.dp).clip(PxShape).background(Color(b.color)).border(1.dp, C.Line, PxShape))
-                Hspace(12.dp)
-                Text(b.name, style = T.Body, modifier = Modifier.weight(1f))
-                Text(
-                    when {
-                        equipped -> "Puestos"
-                        owned -> "Usar"
-                        else -> money(b.price)
-                    },
-                    style = T.Body.copy(color = if (equipped) C.Lime else if (owned || canBuy) C.Text else C.Faint),
-                )
-            }
-        }
-
-        Vspace(20.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel("Tu pinta", Modifier.weight(1f))
             SecondaryButton(if (editing) "Listo" else "Cambiar") { editing = !editing }
@@ -583,6 +540,8 @@ private fun sorted(rows: List<TableRow>) = rows.sortedWith(
 @Composable
 private fun LeagueTab(c: Career) {
     val lg = c.league
+    val torneos = c.realWorld in setOf("AR", "MX") && c.club.tier == 3
+    var view by remember { mutableStateOf(2) }
     Column(
         Modifier
             .fillMaxSize()
@@ -590,8 +549,24 @@ private fun LeagueTab(c: Career) {
             .padding(16.dp),
     ) {
         Text(lg.name.uppercase(), style = T.Display.copy(fontSize = 34.sp))
-        Text("Temporada ${c.season} · ascienden el primero, desciende el último", style = T.Small)
+        Text(
+            if (c.realWorld != null && c.club.tier == 3) "Temporada ${c.season} · sin descensos en este formato"
+            else "Temporada ${c.season} · ascienden el primero, desciende el último",
+            style = T.Small,
+        )
         Vspace(12.dp)
+        CupsSection(c)
+        if (torneos) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Apertura", "Clausura", "Anual").forEachIndexed { i, n -> SelectChip(n, view == i) { view = i } }
+            }
+            Vspace(10.dp)
+        }
+        val rows = when {
+            !torneos || view == 2 -> lg.table
+            view == 0 -> CareerEngine.torneoTable(lg, 1, 9)
+            else -> CareerEngine.torneoTable(lg, 10, 18)
+        }
         Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
             Text("", style = T.Label, modifier = Modifier.width(26.dp))
             Text("CLUB", style = T.Label, modifier = Modifier.weight(1f))
@@ -599,7 +574,7 @@ private fun LeagueTab(c: Career) {
             Text("DG", style = T.Label, modifier = Modifier.width(36.dp))
             Text("PTS", style = T.Label, modifier = Modifier.width(34.dp))
         }
-        sorted(lg.table).forEachIndexed { i, row ->
+        sorted(rows).forEachIndexed { i, row ->
             val mine = row.clubId == c.clubId
             val club = c.clubById(row.clubId)
             Row(
@@ -613,7 +588,7 @@ private fun LeagueTab(c: Career) {
             ) {
                 Text(
                     "${i + 1}",
-                    style = T.Body.copy(color = if (i == 0) C.Lime else if (i == lg.table.lastIndex) C.Red else C.Muted),
+                    style = T.Body.copy(color = if (i == 0) C.Lime else if (i == rows.lastIndex && c.realWorld == null) C.Red else C.Muted),
                     modifier = Modifier.width(26.dp),
                 )
                 Text(club.name, style = T.Body.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

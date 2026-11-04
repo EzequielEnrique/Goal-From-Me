@@ -141,7 +141,9 @@ object WorldGen {
     fun newCareer(input: NewPlayerInput, seed: Long): Career {
         val rng = Random(seed)
         val real = input.realLeague?.let { RealWorld.league(it) }
-        val clubs = if (real == null) generateClubs(rng) else generateRealClubs(real, rng)
+        var clubs = if (real == null) generateClubs(rng) else generateRealClubs(real, rng)
+        // Rivales de las copas continentales (clubes de otras ligas); no forman parte de ninguna liga del juego.
+        if (real != null) clubs = clubs + Competitions.guestClubs(real.key, clubs.size, rng)
         val leagues = (0..3).map { tier ->
             val name = if (real != null && tier == 3) real.name else TIER_NAMES[tier]
             makeLeague(tier, clubs.filter { it.tier == tier }.map { it.id }, rng, name)
@@ -151,7 +153,7 @@ object WorldGen {
         val picked = if (real != null) clubs.firstOrNull { it.tier == 3 && it.name == input.realClub } else null
         val startClub = picked ?: clubs.filter { it.tier == 0 }.minBy { kotlin.math.abs(it.quality - (player.overall + 2.5f)) }
         val isReal = picked != null
-        return Career(
+        val career = Career(
             seed = seed,
             player = player,
             clubs = clubs,
@@ -159,7 +161,7 @@ object WorldGen {
             clubId = startClub.id,
             stats = SeasonStats(season = 1, clubName = startClub.name, tier = startClub.tier, startOverall = player.overall),
             chapter = if (isReal) 4 else 1,
-            weeklyWage = if (isReal) 120L else 40L,
+            contract = Contracts.initial(startClub, player, isReal),
             realWorld = if (isReal) real?.key else null,
             diary = listOf(
                 DiaryEntry(
@@ -176,6 +178,8 @@ object WorldGen {
                 ),
             ),
         )
+        // Copas de la primera temporada: según el nivel del club.
+        return if (isReal) career.copy(cups = Competitions.setup(career, Competitions.rankByQuality(career), rng)) else career
     }
 
     /** Clubes de la liga real en la categoría más alta, y tres divisiones ficticias debajo. */
@@ -199,10 +203,20 @@ object WorldGen {
 
     private fun makePlayer(input: NewPlayerInput, rng: Random): PlayerState {
         val priorities = com.goalfromme.model.OVERALL_WEIGHTS.getValue(input.position)
-        val attrs = Attr.entries.associateWith { a ->
-            val w = priorities[a] ?: 0f
-            (37f + w * 34f + rng.nextFloat() * 4f - 2f)
+        // Todos arrancan bajos (28–37). Después se sortea en qué sobresale: casi siempre en una cosa,
+        // algunas veces en dos y muy rara vez en tres.
+        val attrs = Attr.entries.associateWith { a -> 28f + rng.nextFloat() * 8f + (priorities[a] ?: 0f) * 6f }.toMutableMap()
+        val weights = Attr.entries.associateWith { 1f + (priorities[it] ?: 0f) * 6f }.toMutableMap()
+        fun boost(low: Float, high: Float) {
+            val total = weights.values.sum()
+            var t = rng.nextFloat() * total
+            val pick = (weights.entries.firstOrNull { e -> t -= e.value; t <= 0f } ?: weights.entries.first()).key
+            attrs[pick] = attrs.getValue(pick) + low + rng.nextFloat() * (high - low)
+            weights.remove(pick)
         }
+        boost(14f, 24f)
+        if (rng.nextFloat() < .14f) boost(8f, 14f)
+        if (rng.nextFloat() < .02f) boost(6f, 10f)
         return PlayerState(
             firstName = input.firstName,
             lastName = input.lastName,

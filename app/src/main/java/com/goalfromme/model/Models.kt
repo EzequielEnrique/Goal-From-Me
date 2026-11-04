@@ -206,8 +206,69 @@ data class PendingEvent(
     val optionB: String,
 )
 
+/** Contrato vigente: lo que se cobra, cada cuánto, hasta cuándo y qué hay que cumplir para renovar. */
 @Serializable
-data class TransferOffer(val clubId: Int, val weeklyWage: Long, val role: String, val pitch: String)
+data class Contract(
+    val clubId: Int,
+    /** Sueldo mensual (un mes = 4 semanas del calendario del juego). */
+    val monthlyWage: Long,
+    /** Última temporada que cubre el contrato. */
+    val endSeason: Int,
+    val signingBonus: Long = 0,
+    val perAppearance: Long = 0,
+    val perGoal: Long = 0,
+    val perAssist: Long = 0,
+    /** Lo que otro club tendría que pagar para llevarte. Es informativo: se cobra cuando te vendes. */
+    val releaseClause: Long = 0,
+    val role: String = "Promesa",
+    /** Para que te ofrezcan renovar con mejora: partidos jugados y nota media en la última temporada. */
+    val renewMinApps: Int = 8,
+    val renewMinRating: Float = 6.3f,
+    /** Aumento de sueldo (%) que ofrece el club si cumples. */
+    val renewRaise: Int = 15,
+    /** Si el club puede mandarte a préstamo a otro equipo. */
+    val loanClause: Boolean = false,
+)
+
+/** Estás cedido: sigue valiendo el contrato de [parentId] y vuelves al terminar [untilSeason]. */
+@Serializable
+data class Loan(val parentId: Int, val untilSeason: Int)
+
+/** Una copa que juega tu club esta temporada: llave de 4 fases, un partido a la vez (miércoles). */
+@Serializable
+data class CupRun(
+    val id: String,
+    val name: String,
+    val continental: Boolean,
+    /** Semana (1..18) en que se juega cada fase. */
+    val weeks: List<Int>,
+    val stages: List<String>,
+    val opps: List<Int>,
+    val homes: List<Boolean>,
+    val stage: Int = 0,
+    val alive: Boolean = true,
+    val champion: Boolean = false,
+    val note: String = "",
+) {
+    val finished get() = !alive || stage >= weeks.size
+    val stageName get() = stages.getOrElse(stage) { "" }
+    /** Día de la temporada (0..139) del partido de la fase actual. */
+    val matchDay get() = (weeks[stage] - 1) * 7 + 2
+}
+
+@Serializable
+data class TransferOffer(
+    val clubId: Int,
+    val contract: Contract,
+    val role: String,
+    val pitch: String,
+    /** Cesión que propone tu club: vuelves al terminar la temporada. */
+    val loan: Boolean = false,
+    /** Renovación que propone tu club actual. */
+    val renewal: Boolean = false,
+) {
+    val weeklyWage get() = contract.monthlyWage / 4
+}
 
 @Serializable
 data class Career(
@@ -221,7 +282,13 @@ data class Career(
     val trust: Float = 6f,
     val reputation: Float = 0f,
     val money: Long = 0,
-    val weeklyWage: Long = 40,
+    val contract: Contract = Contract(clubId = 0, monthlyWage = 160, endSeason = 3),
+    val loan: Loan? = null,
+    val cups: List<CupRun> = emptyList(),
+    val cupNote: String? = null,
+    /** Compras de la tienda (ids) y la última temporada en que se compró lo que se puede repetir. */
+    val owned: Set<String> = emptySet(),
+    val shopSeason: Map<String, Int> = emptyMap(),
     val chapter: Int = 1,
     val stats: SeasonStats,
     val history: List<SeasonStats> = emptyList(),
@@ -253,10 +320,18 @@ data class Career(
             return if (d % 7 == 0 && d / 7 in 1..ROUNDS_PER_SEASON) d / 7 else null
         }
     val isMatchDay get() = matchRound != null
+    /** Copa que se juega hoy (miércoles), si hay. */
+    val cupToday: CupRun?
+        get() = cups.firstOrNull { !it.finished && it.matchDay == seasonDay }
+    val hasMatchToday get() = isMatchDay || cupToday != null
+    /** La copa que viene primero (hoy o más adelante) y en cuántos días. */
+    val nextCup: Pair<CupRun, Int>?
+        get() = cups.filter { !it.finished && it.matchDay >= seasonDay }.map { it to (it.matchDay - seasonDay) }.minByOrNull { it.second }
     val isOffSeason get() = seasonDay + 1 > ROUNDS_PER_SEASON * 7
     val nextRound: Int get() = ((seasonDay) / 7 + 1).coerceAtMost(ROUNDS_PER_SEASON)
-    val daysToMatch: Int
+    val daysToLeagueMatch: Int
         get() = if (isOffSeason) SEASON_DAYS - seasonDay + 6 else 6 - (seasonDay % 7)
+    val daysToMatch: Int get() = minOf(daysToLeagueMatch, nextCup?.second ?: Int.MAX_VALUE)
     val weekday get() = WEEKDAYS[seasonDay % 7]
     val week get() = seasonDay / 7 + 1
     fun clubById(id: Int) = clubs.first { it.id == id }

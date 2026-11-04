@@ -48,7 +48,7 @@ class RealWorldSkillsTest {
         while (c.season < 3 && guard++ < 400) {
             if (c.pendingEvent != null) c = CareerEngine.resolveEvent(c, true).first
             if (c.pendingOffers.isNotEmpty()) c = CareerEngine.declineOffers(c)
-            c = if (c.isMatchDay) CareerEngine.skipMatch(c).first else CareerEngine.doActivity(c, Activity.REST, Intensity.NORMAL).career
+            c = if (c.hasMatchToday) CareerEngine.skipMatch(c).first else CareerEngine.doActivity(c, Activity.REST, Intensity.NORMAL).career
         }
         assertEquals(3, c.season)
         assertEquals(players, c.player.fullName)

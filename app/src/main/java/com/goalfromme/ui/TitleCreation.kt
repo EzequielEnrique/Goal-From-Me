@@ -403,6 +403,8 @@ fun ClubPicker(
             }
         }
         val league = leagueKey?.let { RealWorld.league(it) } ?: return@Column
+        Vspace(8.dp)
+        Text("Copas: " + com.goalfromme.engine.Competitions.namesFor(league.key).joinToString(", ") + ".", style = T.Small)
         Vspace(14.dp)
         SectionLabel("Club (${league.clubs.size})")
         Vspace(8.dp)
@@ -426,12 +428,10 @@ fun ClubPicker(
                     Text(rc.name, style = T.Title.copy(color = if (sel) C.Lime else C.Text), maxLines = 1)
                     Text("${rc.city} · ${rc.stadium}", style = T.Small, maxLines = 1)
                 }
-                Hspace(8.dp)
-                Text("${rc.quality.toInt()}", style = T.Title.copy(color = C.Muted))
             }
         }
         Vspace(4.dp)
-        Text("El número es el nivel del club. En los de arriba vas a jugar poco al principio, pero compites con los mejores.", style = T.Small)
+        Text("Tus estadísticas iniciales se sortean: bajas, con alguna que destaca.", style = T.Small)
     }
 }
 

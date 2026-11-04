@@ -6,6 +6,10 @@ import com.goalfromme.ai.MatchScript
 import com.goalfromme.model.Attr
 import com.goalfromme.model.Career
 import com.goalfromme.model.Club
+import com.goalfromme.model.Contract
+import com.goalfromme.model.CupRun
+import com.goalfromme.model.Loan
+import com.goalfromme.model.PlayStyle
 import com.goalfromme.model.DiaryEntry
 import com.goalfromme.model.DiaryKind
 import com.goalfromme.model.Fixture
@@ -41,6 +45,10 @@ object CareerEngine {
         if (key in milestones) this else copy(milestones = milestones + key).addDiary(title, text, DiaryKind.HITO)
 
     fun todaysFixture(c: Career): Fixture? {
+        c.cupToday?.let { run ->
+            val opp = run.opps[run.stage]
+            return if (run.homes[run.stage]) Fixture(c.clubId, opp) else Fixture(opp, c.clubId)
+        }
         val round = c.matchRound ?: return null
         return c.league.rounds[round - 1].first { it.home == c.clubId || it.away == c.clubId }
     }
@@ -61,6 +69,18 @@ object CareerEngine {
 
 
     fun scriptToday(c: Career): MatchScript {
+        val cup = c.cupToday
+        if (cup != null) {
+            val base = AiDirector.scriptMatch(c, 100 + c.cups.indexOf(cup) * 10 + cup.stage, todaysFixture(c)!!)
+            return base.copy(
+                cup = cup.id,
+                competition = "${cup.name} · ${cup.stageName}",
+                arc = MatchArc.ORDINARY,
+                objectiveRating = null,
+                headline = "${cup.name}: ${cup.stageName}",
+                subtitle = if (cup.stage == cup.weeks.lastIndex) "Una final se juega una sola vez." else "Se gana o se vuelve a casa.",
+            )
+        }
         val round = c.matchRound ?: error("Hoy no hay partido")
         return AiDirector.scriptMatch(c, round, todaysFixture(c)!!)
     }
@@ -70,7 +90,7 @@ object CareerEngine {
     fun doActivity(c: Career, activity: Activity, intensity: Intensity, grade: Grade? = null): DayReport {
         val rng = dayRng(c, activity.ordinal.toLong())
         val same = c.weekFocus[activity.name] ?: 0
-        val out = Progression.train(c.player, activity, intensity, same, c.club.tier, rng, grade)
+        val out = Progression.train(c.player, activity, intensity, same, c.club.tier, rng, grade, Shop.trainMult(c))
         var next = c.copy(
             player = out.player,
             weekFocus = if (activity == Activity.REST) c.weekFocus else c.weekFocus + (activity.name to same + 1),
@@ -103,22 +123,21 @@ object CareerEngine {
         p = p.copy(
             // Una temporada equivale a un año de vida del jugador.
             ageDays = START_AGE_DAYS + ((c.day + 1) * 365L / SEASON_DAYS).toInt(),
-            energy = (p.energy + Progression.OVERNIGHT_ENERGY).coerceAtMost(100f),
-            injuryDays = (p.injuryDays - 1).coerceAtLeast(0),
+            energy = (p.energy + Progression.OVERNIGHT_ENERGY + Shop.extraEnergy(c)).coerceAtMost(100f),
+            injuryDays = (p.injuryDays - 1 - if (p.injuryDays > 0) Shop.extraHealing(c) else 0).coerceAtLeast(0),
         )
         p = Progression.grantTraitPoints(p)
         c = c.copy(player = p, day = c.day + 1)
 
-        // Lunes: cobras y empieza otra semana de entrenamiento.
-        if (c.seasonDay % 7 == 0) {
-            c = c.copy(money = c.money + c.weeklyWage, weekFocus = emptyMap())
-        }
+        // Lunes: empieza otra semana de entrenamiento. El sueldo se cobra el primer día de cada mes (cada 4 semanas).
+        if (c.seasonDay % 7 == 0) c = c.copy(weekFocus = emptyMap())
+        if (c.seasonDay % 28 == 0) c = c.copy(money = c.money + c.contract.monthlyWage)
 
         // Terminó la temporada: mercado y balance.
         if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = closeSeason(c)
         if (c.day % SEASON_DAYS == 0 && c.day > 0) c = startNewSeason(c)
 
-        if (!c.retired && c.pendingEvent == null && !c.isMatchDay && !c.player.isInjured) {
+        if (!c.retired && c.pendingEvent == null && !c.hasMatchToday && !c.player.isInjured) {
             val rng = dayRng(c, 77L)
             if (rng.nextFloat() < .07f) c = c.copy(pendingEvent = rollEvent(c, rng))
         }
@@ -205,7 +224,9 @@ object CareerEngine {
         val round = script.round
         val rng = dayRng(c, 13L)
 
-        c = recordRound(c, round, rep.myGoals, rep.oppGoals, script.meIsHome, rng)
+        val cup = script.cup?.let { id -> c.cups.firstOrNull { it.id == id && !it.finished } }
+        c = if (cup != null) resolveCup(c, cup, rep.myGoals, rep.oppGoals, rng)
+        else torneoCheck(recordRound(c, round, rep.myGoals, rep.oppGoals, script.meIsHome, rng), round)
 
         // Jugador.
         var p = c.player
@@ -236,8 +257,11 @@ object CareerEngine {
         if (played) {
             var dT = (rep.rating - 6.1f) * 3.2f * (rep.minutes / 90f).coerceAtLeast(.35f)
             if (Trait.LIDER in p.traits) dT *= 1.25f
+            // Un club grande confía más despacio; un estilo que no encaja con el club también cuesta.
+            if (dT > 0f) dT *= Prestige.of(c.club).trustMul * (1f + PlayStyle.of(p).fit(c.club.style) * .12f)
             trust += dT
-            rep2 += ((rep.rating - 6f).coerceAtLeast(0f) * .35f + rep.line.goals * .28f + rep.line.assists * .16f) * (1f + c.club.tier * .25f)
+            rep2 += ((rep.rating - 6f).coerceAtLeast(0f) * .35f + rep.line.goals * .28f + rep.line.assists * .16f) *
+                (1f + c.club.tier * .25f) * Prestige.of(c.club).fameMul * Shop.fameMul(c)
         }
         var objectiveNote: String? = null
         if (rep.objectiveMet != null) {
@@ -280,7 +304,7 @@ object CareerEngine {
             trust = trust.coerceIn(0f, 100f),
             reputation = rep2.coerceIn(0f, 100f),
             stats = stats,
-            money = c.money + if (played) matchBonus(c.club.tier, rep) else 0,
+            money = c.money + if (played) matchBonus(c.contract, rep) else 0,
             habits = c.habits.copy(
                 shotsLeft = c.habits.shotsLeft + rep.shotsLeft,
                 shotsRight = c.habits.shotsRight + rep.shotsRight,
@@ -301,7 +325,9 @@ object CareerEngine {
 
     /** Cuando no puedes jugar, el equipo juega igual y la vida sigue. */
     fun skipMatch(c0: Career): Pair<Career, String> {
-        val round = c0.matchRound ?: return c0 to ""
+        val cup = c0.cupToday
+        val round = c0.matchRound
+        if (cup == null && round == null) return c0 to ""
         val rng = dayRng(c0, 19L)
         val fx = todaysFixture(c0)!!
         val meIsHome = fx.home == c0.clubId
@@ -309,7 +335,7 @@ object CareerEngine {
         val (a, b) = simScore(if (meIsHome) c0.club else opp, if (meIsHome) opp else c0.club, rng)
         val my = if (meIsHome) a else b
         val their = if (meIsHome) b else a
-        var c = recordRound(c0, round, my, their, meIsHome, rng)
+        var c = if (cup != null) resolveCup(c0, cup, my, their, rng) else torneoCheck(recordRound(c0, round!!, my, their, meIsHome, rng), round)
         val reason = if (c0.player.isInjured) "lesionado" else "suspendido"
         c = c.copy(
             suspended = false,
@@ -320,13 +346,74 @@ object CareerEngine {
             ),
         )
         c = advanceDay(c)
-        return c to "Viste desde afuera, $reason: ${c0.club.name} $my - $their ${opp.name}."
+        val extra = if (cup != null) " ${c.cupNote.orEmpty()}" else ""
+        return c to "Viste desde afuera, $reason: ${c0.club.name} $my - $their ${opp.name}.$extra"
     }
 
-    private fun matchBonus(tier: Int, r: MatchReport): Long {
-        val base = when (tier) { 0 -> 10L; 1 -> 40L; 2 -> 200L; else -> 1200L }
-        return base + base * r.line.goals * 2 + base * r.line.assists + if (r.myGoals > r.oppGoals) base else 0L
+    // ------------------------------------------------------------ copas
+
+    /** Cierra una fase de copa: pasa de ronda, queda eliminado (empate = penales) o sale campeón. */
+    private fun resolveCup(c0: Career, run: CupRun, my: Int, their: Int, rng: Random): Career {
+        var c = c0
+        val opp = c.clubById(run.opps[run.stage])
+        val note: String
+        val win: Boolean
+        if (my == their) {
+            val p = (.5f + (c.club.quality - opp.quality) * .008f + (c.player.attr(Attr.COMPOSURE) - 50f) * .001f).coerceIn(.3f, .7f)
+            win = rng.nextFloat() < p
+            note = "Empate $my-$their: ${if (win) "ganas" else "pierdes"} por penales."
+        } else {
+            win = my > their
+            note = if (win) "Pasas de ronda." else "Quedas eliminado."
+        }
+        val last = run.stage == run.weeks.lastIndex
+        val updated = when {
+            win && last -> run.copy(stage = run.stage + 1, champion = true, note = "Campeón")
+            win -> run.copy(stage = run.stage + 1, note = "Pasó ${run.stageName.lowercase()}")
+            else -> run.copy(alive = false, note = "Eliminado en ${run.stageName.lowercase()}")
+        }
+        c = c.copy(cups = c.cups.map { if (it.id == run.id) updated else it }, cupNote = "${run.name}: $note")
+        c = when {
+            win && last -> {
+                val boost = if (run.continental) 10f else 6f
+                c.copy(reputation = (c.reputation + boost).coerceAtMost(100f), money = c.money + c.contract.monthlyWage)
+                    .addDiary("¡Campeón de ${run.name}!", "${c.club.name} gana la ${run.name} ante ${opp.name}. Una noche para guardar toda la vida.", DiaryKind.HITO)
+            }
+            win -> c.addDiary("${run.name}: ${run.stageName}", "${c.club.name} deja atrás a ${opp.name} ($my-$their). $note", DiaryKind.PARTIDO)
+            else -> c.addDiary("Eliminados de ${run.name}", "${opp.name} te saca en ${run.stageName.lowercase()} ($my-$their). $note", DiaryKind.PARTIDO)
+        }
+        return c
     }
+
+    private val TORNEO_LEAGUES = setOf("AR", "MX")
+
+    /** Tabla de un torneo corto (Apertura o Clausura) a partir de las fechas jugadas en ese tramo. */
+    fun torneoTable(lg: League, firstRound: Int, lastRound: Int): List<TableRow> {
+        var rows = lg.clubIds.map { TableRow(it) }
+        for (r in firstRound..lastRound) rows = updateTable(rows, lg.rounds[r - 1])
+        return rows
+    }
+
+    /** En Argentina y México la temporada tiene dos torneos: Apertura (fechas 1–9) y Clausura (10–18). */
+    private fun torneoCheck(c: Career, round: Int): Career {
+        if (c.realWorld !in TORNEO_LEAGUES || c.club.tier != 3) return c
+        val (from, name) = when (round) { 9 -> 1 to "Apertura"; 18 -> 10 to "Clausura"; else -> return c }
+        val pos = sortedRows(torneoTable(c.league, from, round)).indexOfFirst { it.clubId == c.clubId } + 1
+        return if (pos == 1) {
+            c.copy(reputation = (c.reputation + 4f).coerceAtMost(100f))
+                .addDiary("¡Campeón del $name!", "${c.club.name} gana el torneo $name de la ${c.league.name}.", DiaryKind.HITO)
+        } else {
+            c.addDiary("Torneo $name", "${c.club.name} termina ${pos}º en el $name.", DiaryKind.PARTIDO)
+        }
+    }
+
+    private fun sortedRows(rows: List<TableRow>) = rows.sortedWith(
+        compareByDescending<TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf },
+    )
+
+    /** Las primas del contrato: por partido jugado, por gol y por asistencia. */
+    private fun matchBonus(k: Contract, r: MatchReport): Long =
+        k.perAppearance + k.perGoal * r.line.goals + k.perAssist * r.line.assists
 
     private fun recordRound(c0: Career, round: Int, myGoals: Int, oppGoals: Int, meIsHome: Boolean, rng: Random): Career {
         val clubs = c0.clubs.associateBy { it.id }
@@ -435,7 +522,7 @@ object CareerEngine {
         if (c.player.age >= RETIREMENT_AGE) {
             return c.copy(retired = true).addDiary("Fin", "A los ${c.player.age} años, ${c.player.fullName} colgó los botines.", DiaryKind.HITO)
         }
-        return c.copy(pendingOffers = generateOffers(c, rng))
+        return c.copy(pendingOffers = generateOffers(c, rng, c.contract.endSeason <= c.season))
     }
 
     fun wageFor(tier: Int, ovr: Int): Long = when (tier) {
@@ -445,38 +532,102 @@ object CareerEngine {
         else -> 4500L + (ovr - 65).coerceAtLeast(0) * 600L
     }
 
-    private fun generateOffers(c: Career, r: Random): List<TransferOffer> {
+    private fun generateOffers(c: Career, r: Random, expiring: Boolean): List<TransferOffer> {
+        val out = mutableListOf<TransferOffer>()
         val ovr = c.player.overall
         val pull = ovr + c.reputation / 12f
         val avg = c.stats.avgRating
-        if (c.stats.apps < 5 || avg < 6.2f) return emptyList()
+        val agent = Shop.has(c, "agent")
+
+        // 1. Tu club te propone renovar cuando vence el contrato.
+        if (expiring && c.loan == null) {
+            val met = Contracts.metRenewal(c)
+            val role = when {
+                !met -> "Empiezas de suplente"
+                AiDirector.selectionScore(c) >= 1.5f -> "Titular"
+                else -> "Pelearás el puesto"
+            }
+            var k = Contracts.build(c, c.club, role, r, renewalOf = c.contract)
+            if (!met) k = k.copy(monthlyWage = c.contract.monthlyWage, endSeason = c.season + 1, signingBonus = 0)
+            out += TransferOffer(
+                c.club.id, k, role,
+                if (met) "Cumpliste lo pactado: ${c.club.name} quiere que sigas." else "No llegaste a lo pactado: solo te ofrecen una prórroga corta, sin aumento.",
+                renewal = true,
+            )
+        }
+
+        // 2. Tu club te quiere ceder si es demasiado grande para ti y no juegas.
+        val gapToClub = c.club.quality - ovr
+        if (!expiring && c.loan == null && c.contract.loanClause && c.contract.endSeason > c.season + 1 &&
+            gapToClub >= 10f && c.stats.minutes < 600 && r.nextFloat() < .85f
+        ) {
+            val pool = c.clubs.filter { it.id != c.clubId && it.tier in 0..3 && it.quality < c.club.quality - 6f }
+            val fitting = pool.filter { it.quality <= ovr + 9f }.sortedByDescending { it.quality }.take(4)
+            val chosen = (fitting.ifEmpty { pool.sortedBy { it.quality }.take(2) }).shuffled(r).take(2)
+            for (club in chosen) {
+                out += TransferOffer(
+                    club.id, c.contract, "Titular a prueba",
+                    "${c.club.name} no tiene lugar para ti y te cede un año a ${club.name} (${c.tierName(club.tier)}). Sigues cobrando tu sueldo y vuelves después.",
+                    loan = true,
+                )
+            }
+        }
+
+        // 3. Otros clubes. Con la temporada floja no llama nadie.
+        if (c.stats.apps < 5 || avg < 6.2f || c.loan != null) return out
         val candidates = c.clubs
-            .filter { it.id != c.clubId && it.quality > c.club.quality + .5f && it.quality <= pull + 4f && it.tier <= c.club.tier + 2 }
+            .filter { it.id != c.clubId && it.tier in 0..3 && it.quality > c.club.quality + .5f && it.quality <= pull + 4f && it.tier <= c.club.tier + 2 }
             // Con una liga real elegida, las ofertas llegan de clubes reales de esa liga.
             .filter { c.realWorld == null || it.country.isNotEmpty() }
             .sortedByDescending { it.quality }
             .take(6)
             .shuffled(r)
-            .take(if (avg >= 7f) 3 else 2)
-        return candidates.map { club ->
+            .take((if (avg >= 7f) 3 else 2) + if (agent) 1 else 0)
+        for (club in candidates) {
             val gap = pull - club.quality
             val role = when {
                 gap > 4f -> "Titular desde el arranque"
                 gap > 0f -> "Pelearás el puesto"
                 else -> "Empiezas de suplente"
             }
-            val wage = wageFor(club.tier, ovr)
+            var k = Contracts.build(c, club, role, r)
+            // Si tu contrato venció eres agente libre: el club ahorra el traspaso y paga más por firmar.
+            if (expiring) k = k.copy(signingBonus = k.signingBonus * 2)
             val line = if (club.tier > c.club.tier) "Te quieren en ${c.tierName(club.tier)}." else "Un club más grande en tu misma liga."
-            TransferOffer(club.id, wage, role, line)
+            out += TransferOffer(club.id, k, role, line)
         }
+        return out
     }
 
     fun acceptOffer(c: Career, offer: TransferOffer): Career {
         val club = c.clubById(offer.clubId)
+        if (offer.renewal) {
+            return c.copy(
+                contract = offer.contract,
+                money = c.money + offer.contract.signingBonus,
+                trust = (c.trust + 4f).coerceAtMost(100f),
+                pendingOffers = emptyList(),
+            ).addDiary("Renovaste", "Firmas con ${club.name} hasta la temporada ${offer.contract.endSeason}.", DiaryKind.MERCADO)
+        }
+        if (offer.loan) {
+            return c.copy(
+                clubId = club.id,
+                loan = Loan(parentId = c.contract.clubId, untilSeason = c.season + 1),
+                trust = 45f,
+                pendingOffers = emptyList(),
+                recentRatings = emptyList(),
+            ).addDiary(
+                "Cedido a préstamo",
+                "${c.clubById(c.contract.clubId).name} te cede por una temporada a ${club.name}. Allá vas a jugar; después, se verá.",
+                DiaryKind.MERCADO,
+            )
+        }
         val raisedTier = club.tier > c.club.tier
         var next = c.copy(
             clubId = club.id,
-            weeklyWage = offer.weeklyWage,
+            contract = offer.contract,
+            money = c.money + offer.contract.signingBonus,
+            loan = null,
             // En un club nuevo se empieza de cero con el DT.
             trust = (c.trust * .35f).coerceAtMost(25f),
             pendingOffers = emptyList(),
@@ -499,12 +650,22 @@ object CareerEngine {
     }
 
     fun declineOffers(c: Career): Career {
-        val note = if (c.pendingOffers.isNotEmpty()) c.addDiary("Te quedas", "Rechazaste las ofertas: te quedas en ${c.club.name}.", DiaryKind.MERCADO) else c
-        return note.copy(
-            pendingOffers = emptyList(),
-            trust = (c.trust + 3f).coerceAtMost(100f),
-            weeklyWage = maxOf(c.weeklyWage, wageFor(c.club.tier, c.player.overall)),
-        )
+        var next = c
+        val loanOffer = c.pendingOffers.firstOrNull { it.loan }
+        if (loanOffer != null) {
+            next = next.copy(
+                trust = (c.trust - 10f).coerceAtLeast(0f),
+                player = c.player.copy(morale = (c.player.morale - 6f).coerceAtLeast(0f)),
+            ).addDiary("Rechazaste la cesión", "${c.club.name} no estaba contento: querían que jugaras en otro lado.", DiaryKind.MERCADO)
+        } else if (c.pendingOffers.isNotEmpty()) {
+            next = next.addDiary("Te quedas", "Rechazaste las ofertas: te quedas en ${c.club.name}.", DiaryKind.MERCADO)
+        }
+        // Venció el contrato y no firmaste nada: queda una prórroga de una temporada con el mismo sueldo.
+        if (c.contract.endSeason <= c.season) {
+            next = next.copy(contract = c.contract.copy(endSeason = c.season + 1, signingBonus = 0, role = "Prórroga"))
+                .addDiary("Prórroga", "Sigues un año más en ${c.club.name} con el mismo sueldo.", DiaryKind.MERCADO)
+        }
+        return next.copy(pendingOffers = emptyList(), trust = (next.trust + if (loanOffer == null) 3f else 0f).coerceAtMost(100f))
     }
 
     private fun startNewSeason(c0: Career): Career {
@@ -540,12 +701,22 @@ object CareerEngine {
         val leagues = (0..3).map { tier ->
             WorldGen.makeLeague(tier, drifted.filter { it.tier == tier }.map { it.id }, rng, c0.leagues[tier].name)
         }
+        // Termina la cesión: vuelves a tu club con la confianza a medias.
+        val back = c.loan?.takeIf { c0.season >= it.untilSeason }
+        if (back != null) {
+            c = c.copy(clubId = back.parentId, loan = null, trust = 30f)
+                .addDiary("Vuelves de la cesión", "Terminó el préstamo: regresas a ${drifted.first { it.id == back.parentId }.name}.", DiaryKind.MERCADO)
+        }
         val club = drifted.first { it.id == c.clubId }
+        // Si el contrato venció sin firmar nada, queda una prórroga de un año.
+        val contract = if (c.contract.endSeason < c.season + 1) {
+            c.contract.copy(endSeason = c.season + 1, signingBonus = 0, role = "Prórroga")
+        } else c.contract
         var next = c.copy(
             clubs = drifted,
             leagues = leagues,
             season = c.season + 1,
-            weeklyWage = maxOf(c.weeklyWage, wageFor(club.tier, c.player.overall)),
+            contract = contract,
             history = c.history + c.stats,
             stats = SeasonStats(season = c.season + 1, clubName = club.name, tier = club.tier, startOverall = c.player.overall),
             player = c.player.copy(energy = 100f, form = 45f),
@@ -562,7 +733,12 @@ object CareerEngine {
                 DiaryKind.HITO,
             )
         }
-        return next
+        // Copas de la temporada: las continentales según cómo terminó tu club la liga pasada.
+        val rank = if (club.tier == 3 && next.realWorld != null) {
+            val oldTable = sortedTable(c0.leagues[3]).indexOfFirst { it.clubId == club.id }
+            if (oldTable >= 0) oldTable + 1 else Competitions.rankByQuality(next)
+        } else 99
+        return next.copy(cups = Competitions.setup(next, rank, rng), cupNote = null)
     }
 
     private val CHAPTER_LINES = listOf(

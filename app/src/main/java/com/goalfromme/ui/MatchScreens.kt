@@ -71,7 +71,7 @@ fun PreMatchScreen(vm: GameViewModel) {
             .safeDrawingPadding()
             .padding(20.dp),
     ) {
-        SectionLabel("Fecha ${s.round} · ${e.home.stadium}")
+        SectionLabel("${s.competition.ifEmpty { "Fecha ${s.round}" }} · ${e.home.stadium}")
         Vspace(4.dp)
         Text(s.headline.uppercase(), style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp, color = C.Lime))
         Vspace(6.dp)
@@ -428,6 +428,10 @@ fun PostMatchScreen(vm: GameViewModel) {
         if (r.injuryDays > 0) {
             Vspace(10.dp)
             Text("Te lesionaste: ${r.injuryDays} días afuera.", style = T.Body.copy(color = C.Red))
+        }
+        if (r.script.cup != null && c.cupNote != null) {
+            Vspace(10.dp)
+            Panel { Text(c.cupNote.orEmpty(), style = T.Title.copy(color = C.Amber)) }
         }
         Vspace(10.dp)
         Text("Media actual: ${c.player.overall}", style = T.Small)

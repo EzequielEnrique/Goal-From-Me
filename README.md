@@ -203,3 +203,14 @@ Los archivos generados (`build/`, `.gradle/`, `local.properties`) no se suben.
 ## Licencias
 
 Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL OFL (`FONT_LICENSE_OFL.txt`). Clubes, jugadores y ciudades son ficticios.
+
+## Carrera, contratos y copas
+
+- **Tamaño del club**: Chico / Mediano / Grande / Gigante (según el nivel). Cuanto más grande, más cuesta ganarse el puesto y ganar confianza del DT, pero da más fama y paga más. Es interno: el juego no lo muestra, se nota al jugar.
+- **Estilo de juego**: sale solo de tus estadísticas (Velocista, Gambeteador, Armador, Rematador, Cortador, Torre o Equilibrado) y se muestra en un hexágono en la pestaña Jugador. Si encaja con el estilo del club, la confianza del DT sube más rápido; si choca, más lento.
+- **Estadísticas iniciales**: bajas (28–37) y una que sobresale; con poca probabilidad, dos o tres.
+- **Contratos**: sueldo mensual (5 pagos por temporada), duración, prima por firmar, primas por partido/gol/asistencia, rol prometido, condiciones de renovación (partidos y nota mínima), cláusula de rescisión y cláusula de cesión. Se pueden leer antes de firmar. Al vencer, el club ofrece renovar (con aumento si cumpliste) o una prórroga corta; si no firmas nada queda una prórroga de un año.
+- **Préstamos**: un club grande con cláusula de cesión puede mandarte a préstamo si no juegas. Aceptar: un año en otro club y vuelves. Rechazar: pierdes confianza.
+- **Tienda**: fama (sesión de fotos, campaña, community manager, representante, documental), entrenamiento (entrenadores personales, chalecos GPS, clínicas por atributo), salud (nutricionista, fisioterapeuta) y botines. Lo caro depende de la categoría en que juegas.
+- **Copas** (solo con club real, formato simplificado: llave de 4 fases, un partido por fase, miércoles, penales si hay empate): copa local de cada país y copa continental según la posición de liga (Libertadores/Sudamericana, Champions/Europa League, Concacaf, AFC). Argentina y México tienen Apertura y Clausura (fechas 1–9 y 10–18) además de la tabla anual.
+- Código: `engine/Contracts.kt`, `engine/Shop.kt`, `engine/Competitions.kt`, `model/PlayStyle.kt`, `ui/CareerScreens.kt`. Depuración: `--es mode hub --ei tab 1`.

@@ -303,4 +303,35 @@ Al-Taawoun|TAA|Buraidah|Estadio Rey Abdullah (Buraidah)|FFD100|E4002B|56
 Damac|DAM|Khamis Mushait|Estadio Príncipe Sultan bin Abdulaziz|E4002B|FFFFFF|50
 Neom|NEO|Tabuk|Estadio Príncipe Sultan bin Abdulaziz|0A3D91|FFFFFF|46
 """
+    // ---- clubes "invitados": solo aparecen como rivales de copas continentales, no se pueden elegir.
+
+    val GUEST_POOLS: Map<String, RealLeague> by lazy {
+        mapOf(
+            "MLS" to parse("MLS", "Norteamérica", "Estados Unidos", "MLS", MLS_POOL),
+            "AFC" to parse("AFC", "Asia", "Japón", "AFC", AFC_POOL),
+        )
+    }
+
+    private const val MLS_POOL = """
+Inter Miami|MIA|Fort Lauderdale|Chase Stadium|F7B5CD|000000|68
+Los Angeles FC|LAF|Los Ángeles|BMO Stadium|000000|C39E6D|66
+LA Galaxy|LAG|Carson|Dignity Health Sports Park|FFFFFF|00245D|62
+Seattle Sounders|SEA|Seattle|Lumen Field|5D9741|005695|64
+Columbus Crew|CLB|Columbus|Lower.com Field|FFF200|000000|62
+Philadelphia Union|PHI|Chester|Subaru Park|071B2C|B19B69|58
+Atlanta United|ATL|Atlanta|Mercedes-Benz Stadium|80000A|000000|60
+FC Cincinnati|CIN|Cincinnati|TQL Stadium|F05323|003087|62
+"""
+
+    private const val AFC_POOL = """
+Al Sadd|SAD|Doha|Estadio Jassim bin Hamad|8A1538|FFFFFF|60
+Urawa Red Diamonds|URA|Saitama|Saitama Stadium 2002|E4002B|000000|62
+Yokohama F. Marinos|YFM|Yokohama|Nissan Stadium|0A3D91|FFFFFF|62
+Vissel Kobe|KOB|Kobe|Noevir Stadium|8A1538|000000|60
+Ulsan HD|ULS|Ulsan|Munsu Football Stadium|0057B8|FFD100|60
+Pohang Steelers|POH|Pohang|Steel Yard|E4002B|000000|56
+Persepolis|PER|Teherán|Estadio Azadi|E4002B|FFFFFF|56
+Buriram United|BUR|Buriram|Chang Arena|0A3D91|E4002B|52
+"""
+
 }

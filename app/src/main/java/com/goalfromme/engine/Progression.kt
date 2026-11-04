@@ -117,6 +117,7 @@ object Progression {
         tier: Int,
         rng: Random,
         grade: Grade? = null,
+        boost: Map<Attr, Float> = emptyMap(),
     ): TrainingOutcome {
         if (activity == Activity.REST) {
             val rested = p.copy(
@@ -129,8 +130,8 @@ object Progression {
         val main = activity.main!!
         val second = activity.secondary!!
         val gm = grade?.mult ?: 1f
-        val mainGain = gainFor(p, main, 1f, intensity, sameThisWeek, tier) * gm
-        val secondGain = gainFor(p, second, SECONDARY_SHARE, intensity, sameThisWeek, tier) * gm
+        val mainGain = gainFor(p, main, 1f, intensity, sameThisWeek, tier) * gm * (boost[main] ?: 1f)
+        val secondGain = gainFor(p, second, SECONDARY_SHARE, intensity, sameThisWeek, tier) * gm * (boost[second] ?: 1f)
 
         val attrs = p.attrs.toMutableMap()
         attrs[main] = (p.attr(main) + mainGain).coerceAtMost(99f)

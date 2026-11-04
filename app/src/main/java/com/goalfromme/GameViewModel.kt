@@ -219,6 +219,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Match
     }
 
+    /** Solo para la pantalla de depuración: abre el menú principal en una pestaña. */
+    fun debugHub(c: Career, tab: Int) {
+        career = c
+        hubTab = tab
+        screen = Screen.Hub
+    }
+
     fun goToMatch() {
         val c = career ?: return
         if (!CareerEngine.canPlayToday(c)) {
@@ -290,6 +297,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 ),
             )
         }
+    }
+
+    fun buyItem(id: String) {
+        val c = career ?: return
+        val (next, text) = com.goalfromme.engine.Shop.buy(c, id) ?: return
+        update(next)
+        message = text
     }
 
     fun pickTrait(t: Trait) {
