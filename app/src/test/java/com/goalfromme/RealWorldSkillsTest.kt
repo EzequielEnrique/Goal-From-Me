@@ -61,7 +61,8 @@ class RealWorldSkillsTest {
     @Test
     fun skillsUnlockWithStats() {
         val c = real("EN", "Arsenal")
-        val p = c.player
+        // Los atributos iniciales se sortean (alguno puede destacar): para el caso base los dejamos todos bajos.
+        val p = c.player.copy(attrs = Attr.entries.associateWith { 30f })
         assertTrue(Skills.unlocked(p).isEmpty())
         val strong = p.copy(attrs = Attr.entries.associateWith { 71f })
         assertEquals(Skill.entries.size, Skills.unlocked(strong).size)

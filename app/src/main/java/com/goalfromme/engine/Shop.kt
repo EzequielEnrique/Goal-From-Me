@@ -2,8 +2,6 @@ package com.goalfromme.engine
 
 import com.goalfromme.model.Attr
 import com.goalfromme.model.Career
-import com.goalfromme.model.Contract
-import com.goalfromme.model.Club
 import kotlin.math.min
 
 enum class ShopCat(val label: String) { FAMA("Fama"), ENTRENAMIENTO("Entrenamiento"), SALUD("Salud y descanso") }
@@ -19,41 +17,35 @@ data class ShopItem(
 )
 
 object Shop {
-    /** Los precios siguen al sueldo: lo que es caro en la liga amateur es barato en primera. */
-    private val TIER_MULT = longArrayOf(1, 3, 10, 40)
-
     fun has(c: Career, id: String) = id in c.owned
 
-    private fun mult(c: Career): Long {
-        val club: Club = c.clubs.firstOrNull { it.id == c.contract.clubId } ?: c.club
-        return TIER_MULT[club.tier.coerceIn(0, 3)]
-    }
+    /** Precio = base en dólares × escala según lo que cobras (ver [Economy.priceScale]). */
+    private fun price(c: Career, base: Double): Long = Economy.round10(base * Economy.priceScale(c.contract.monthlyWage)).coerceAtLeast(10L)
 
     fun items(c: Career): List<ShopItem> {
-        val m = mult(c)
         val out = mutableListOf<ShopItem>()
-        out += ShopItem("photo", ShopCat.FAMA, "Sesión de fotos para una revista", "Sales en portada. +2,5 de fama.", 150 * m, true)
-        out += ShopItem("campaign", ShopCat.FAMA, "Campaña publicitaria", "Tu cara en carteles de la ciudad. +7 de fama.", 800 * m, true)
-        out += ShopItem("social", ShopCat.FAMA, "Community manager", "Para siempre: ganas un 30% más de fama con tus partidos.", 400 * m, false)
-        out += ShopItem("agent", ShopCat.FAMA, "Representante profesional", "Para siempre: te llegan más ofertas y firmas contratos un 10% mejores.", 1500 * m, false)
-        out += ShopItem("doc", ShopCat.FAMA, "Documental sobre tu carrera", "Una plataforma cuenta tu historia. +15 de fama, una sola vez.", 6000 * m, false)
+        out += ShopItem("photo", ShopCat.FAMA, "Sesión de fotos para una revista", "Sales en portada. +2,5 de fama.", price(c, 60.0), true)
+        out += ShopItem("campaign", ShopCat.FAMA, "Campaña publicitaria", "Tu cara en carteles de la ciudad. +7 de fama.", price(c, 350.0), true)
+        out += ShopItem("social", ShopCat.FAMA, "Community manager", "Para siempre: ganas un 30% más de fama con tus partidos.", price(c, 250.0), false)
+        out += ShopItem("agent", ShopCat.FAMA, "Representante profesional", "Para siempre: te llegan más ofertas y firmas contratos un 10% mejores.", price(c, 900.0), false)
+        out += ShopItem("doc", ShopCat.FAMA, "Documental sobre tu carrera", "Una plataforma cuenta tu historia. +15 de fama, una sola vez.", price(c, 3500.0), false)
 
         Attr.entries.forEach { a ->
             out += ShopItem(
                 "coach_${a.name}", ShopCat.ENTRENAMIENTO, "Entrenador personal de ${a.label.lowercase()}",
-                "Para siempre: tus entrenamientos de ${a.label.lowercase()} rinden un 20% más.", 700 * m, false,
+                "Para siempre: tus entrenamientos de ${a.label.lowercase()} rinden un 20% más.", price(c, 300.0), false,
             )
         }
-        out += ShopItem("gps", ShopCat.ENTRENAMIENTO, "Chalecos GPS y análisis", "Para siempre: todo entrenamiento rinde un 8% más.", 1500 * m, false)
+        out += ShopItem("gps", ShopCat.ENTRENAMIENTO, "Chalecos GPS y análisis", "Para siempre: todo entrenamiento rinde un 8% más.", price(c, 600.0), false)
         Attr.entries.forEach { a ->
             out += ShopItem(
                 "clinic_${a.name}", ShopCat.ENTRENAMIENTO, "Clínica intensiva de ${a.label.lowercase()}",
-                "Un curso de una semana: +0,6 de ${a.label.lowercase()}. Una vez por temporada.", (120 + 6 * 1L * c.player.attr(a).toLong()) * m, true,
+                "Un curso de una semana: +0,6 de ${a.label.lowercase()}. Una vez por temporada.", price(c, 40.0 + 2.0 * c.player.attr(a)), true,
             )
         }
 
-        out += ShopItem("nutri", ShopCat.SALUD, "Nutricionista", "Para siempre: duermes mejor y recuperas 2 de energía extra por noche.", 500 * m, false)
-        out += ShopItem("physio", ShopCat.SALUD, "Fisioterapeuta personal", "Para siempre: las lesiones se curan un día más rápido por día.", 900 * m, false)
+        out += ShopItem("nutri", ShopCat.SALUD, "Nutricionista", "Para siempre: duermes mejor y recuperas 2 de energía extra por noche.", price(c, 250.0), false)
+        out += ShopItem("physio", ShopCat.SALUD, "Fisioterapeuta personal", "Para siempre: las lesiones se curan un día más rápido por día.", price(c, 450.0), false)
         return out
     }
 

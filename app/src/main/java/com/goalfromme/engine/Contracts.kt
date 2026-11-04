@@ -22,17 +22,42 @@ enum class Prestige(val label: String, val trustMul: Float, val fameMul: Float, 
             else -> CHICO
         }
 
-        fun of(c: Club): Prestige = if (c.tier < 3) CHICO else ofQuality(c.quality)
+        fun of(c: Club): Prestige = when {
+            c.tier < 3 -> CHICO
+            c.prestige in 0..3 -> entries[c.prestige]
+            else -> ofQuality(c.quality)
+        }
+
+        /** Marca el prestigio de cada club según su puesto de calidad dentro de su liga (arriba, los gigantes). */
+        fun assign(clubs: List<Club>): List<Club> {
+            val out = clubs.toMutableList()
+            val groups = clubs.indices.groupBy { i ->
+                val c = clubs[i]
+                when { c.tier == 3 -> "liga"; c.tier == Competitions.GUEST_TIER -> "invitados-" + c.country; else -> "bajas-${c.tier}" }
+            }
+            for ((key, idx) in groups) {
+                if (key.startsWith("bajas")) { idx.forEach { out[it] = clubs[it].copy(prestige = 0) }; continue }
+                val ranked = idx.sortedByDescending { clubs[it].quality }
+                val n = ranked.size
+                ranked.forEachIndexed { r, i ->
+                    val p = when {
+                        r < maxOf(1, Math.round(n * .1f)) -> 3
+                        r < Math.round(n * .3f) -> 2
+                        r < Math.round(n * .65f) -> 1
+                        else -> 0
+                    }
+                    out[i] = clubs[i].copy(prestige = p)
+                }
+            }
+            return out
+        }
     }
 }
 
 object Contracts {
-    private fun round10(v: Double): Long = (Math.round(v / 10.0) * 10L)
+    private fun round10(v: Double): Long = Economy.round10(v)
 
-    fun marketWage(club: Club, ovr: Int, reputation: Float, agent: Boolean): Long {
-        val base = CareerEngine.wageFor(club.tier, ovr) * 4.0
-        return round10(base * Prestige.of(club).wageMul * (1.0 + reputation / 200.0) * (if (agent) 1.1 else 1.0))
-    }
+    fun marketWage(club: Club, ovr: Int, reputation: Float, agent: Boolean): Long = Economy.marketWage(club, ovr, reputation, agent)
 
     private fun years(p: PlayerState, r: Random): Int = when {
         p.age <= 19 -> r.nextInt(3, 6)
@@ -77,7 +102,8 @@ object Contracts {
 
     /** Primer contrato de la carrera. */
     fun initial(club: Club, p: PlayerState, real: Boolean): Contract {
-        val wage = if (real) 480L else 160L
+        // Primer contrato: un poco menos que el mercado (todavía nadie te conoce).
+        val wage = round10(marketWage(club, p.overall, 0f, false) * .85)
         return Contract(
             clubId = club.id, monthlyWage = wage, endSeason = 3,
             signingBonus = 0, perAppearance = wage / 20, perGoal = wage / 8, perAssist = wage / 16,
@@ -90,7 +116,7 @@ object Contracts {
     fun clauses(c: Career, k: Contract, isOffer: Boolean = false): List<Pair<String, String>> {
         val club = c.clubById(k.clubId)
         val years = k.endSeason - c.season + if (isOffer) 0 else 1
-        fun m(v: Long) = "$" + java.text.NumberFormat.getIntegerInstance(java.util.Locale("es")).format(v)
+        fun m(v: Long) = Economy.fmt(v)
         return buildList {
             add("Duración" to "Hasta el final de la temporada ${k.endSeason} (${if (years <= 1) "1 temporada" else "$years temporadas"}${if (isOffer) ", desde la próxima" else " contando la actual"}).")
             add("Sueldo" to "${m(k.monthlyWage)} por mes, cobrados el primer día de cada mes (5 pagos por temporada).")

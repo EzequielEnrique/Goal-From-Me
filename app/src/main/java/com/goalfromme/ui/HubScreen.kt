@@ -56,7 +56,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private val es = Locale("es")
-private fun money(v: Long) = "$" + NumberFormat.getIntegerInstance(es).format(v)
+private fun money(v: Long) = com.goalfromme.engine.Economy.fmt(v)
 private fun dec(v: Float, d: Int = 2) = String.format(es, "%.${d}f", v)
 
 @Composable
@@ -512,12 +512,14 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
             }
         }
         Vspace(20.dp)
+        SecondaryButton("Ver el tutorial", Modifier.fillMaxWidth(), onClick = vm::openTutorial)
+        Vspace(8.dp)
         SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
     }
 }
 
 @Composable
-private fun AttrRow(a: Attr, value: Float, key: Boolean) {
+internal fun AttrRow(a: Attr, value: Float, key: Boolean) {
     val whole = value.toInt()
     val frac = value - whole
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -540,7 +542,7 @@ private fun sorted(rows: List<TableRow>) = rows.sortedWith(
 @Composable
 private fun LeagueTab(c: Career) {
     val lg = c.league
-    val torneos = c.realWorld in setOf("AR", "MX") && c.club.tier == 3
+    val torneos = c.realWorld in CareerEngine.TORNEO_LEAGUES && c.club.tier == 3
     var view by remember { mutableStateOf(2) }
     Column(
         Modifier

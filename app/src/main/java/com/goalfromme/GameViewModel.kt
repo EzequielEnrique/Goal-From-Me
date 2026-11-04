@@ -29,6 +29,7 @@ import kotlin.random.Random
 sealed interface Screen {
     data object Title : Screen
     data object Creation : Screen
+    data object Intro : Screen
     data object Hub : Screen
     data object PreMatch : Screen
     data object Match : Screen
@@ -86,6 +87,23 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
 
+    /** Paso de la introducción: 0 ficha del jugador, 1 pregunta del tutorial, 2.. páginas del tutorial. */
+    var introStep by mutableStateOf(0)
+    var introFromHub by mutableStateOf(false)
+
+    fun finishIntro() {
+        introFromHub = false
+        hubTab = 0
+        screen = Screen.Hub
+    }
+
+    /** Volver a ver el tutorial desde el menú. */
+    fun openTutorial() {
+        introFromHub = true
+        introStep = 2
+        screen = Screen.Intro
+    }
+
     /** Habilidades recién desbloqueadas, pendientes de mostrar. */
     var newSkills by mutableStateOf<List<com.goalfromme.model.Skill>>(emptyList())
         private set
@@ -135,7 +153,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         message = null
         hubTab = 0
         update(WorldGen.newCareer(input, System.nanoTime()))
-        screen = Screen.Hub
+        introStep = 0
+        introFromHub = false
+        screen = Screen.Intro
     }
 
     fun doActivity(activity: Activity, intensity: Intensity) {
@@ -244,6 +264,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         career = c
         hubTab = tab
         screen = Screen.Hub
+    }
+
+    fun debugIntro(step: Int) {
+        introStep = step
+        screen = Screen.Intro
     }
 
     fun goToMatch() {

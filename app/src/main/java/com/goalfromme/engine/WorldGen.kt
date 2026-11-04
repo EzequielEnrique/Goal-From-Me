@@ -90,6 +90,30 @@ object Names {
             listOf("Santiago", "Diego", "Emiliano", "Jesús", "Luis", "Carlos", "Miguel", "Raúl", "Hirving", "Edson", "Orbelín", "Uriel"),
             listOf("Hernández", "García", "Martínez", "López", "González", "Rodríguez", "Pérez", "Sánchez", "Ramírez", "Flores", "Gómez", "Díaz", "Reyes", "Morales", "Cruz", "Ortiz", "Gutiérrez", "Chávez", "Ramos", "Ruiz", "Mendoza", "Aguilar", "Castillo", "Vargas", "Herrera"),
         ),
+        "Países Bajos" to Pool(
+            listOf("Daan", "Sem", "Luuk", "Jesse", "Thijs", "Bram", "Finn", "Ruben", "Joost", "Mees", "Stijn", "Tim"),
+            listOf("de Jong", "Janssen", "de Vries", "van den Berg", "Bakker", "Visser", "Smit", "Meijer", "de Boer", "Mulder", "de Groot", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Wit", "Dijkstra", "Kuipers", "Verhoeven"),
+        ),
+        "Turquía" to Pool(
+            listOf("Mehmet", "Emre", "Burak", "Kerem", "Arda", "Yusuf", "Cem", "Okan", "Barış", "Hakan", "Serkan", "Efe"),
+            listOf("Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Yıldız", "Öztürk", "Aydın", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Erdoğan", "Güneş"),
+        ),
+        "Bélgica" to Pool(
+            listOf("Lars", "Thibaut", "Arne", "Yannick", "Maxime", "Sander", "Jens", "Kevin", "Brent", "Simon", "Ruben", "Nicolas"),
+            listOf("Peeters", "Janssens", "Maes", "Jacobs", "Mertens", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Dubois", "Lambert", "Dupont", "Martens", "Vermeulen", "Hermans", "Aerts", "Smets", "Segers", "Van Damme", "Leclercq", "Declercq"),
+        ),
+        "Escocia" to Pool(
+            listOf("Callum", "Lewis", "Ross", "Craig", "Euan", "Fraser", "Gregor", "Scott", "Ewan", "Angus", "Duncan", "Cameron"),
+            listOf("MacDonald", "Campbell", "Stewart", "Robertson", "Reid", "Murray", "Ross", "Hamilton", "Graham", "Kerr", "Anderson", "Fraser", "Gordon", "Bell", "Boyd", "Cameron", "Henderson", "Wallace", "Munro", "Sinclair", "Gibson", "Duncan"),
+        ),
+        "Japón" to Pool(
+            listOf("Haruto", "Ren", "Sota", "Yuto", "Kaito", "Daiki", "Takumi", "Ryota", "Shun", "Kenta", "Hiroki", "Naoki"),
+            listOf("Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Saito", "Mori", "Ikeda", "Hashimoto"),
+        ),
+        "Estados Unidos" to Pool(
+            listOf("Tyler", "Jordan", "Brandon", "Cole", "Ethan", "Jake", "Logan", "Mason", "Nick", "Connor", "Zach", "Dylan"),
+            listOf("Johnson", "Williams", "Brown", "Davis", "Miller", "Wilson", "Moore", "Anderson", "Thomas", "Jackson", "Martin", "Thompson", "White", "Harris", "Clark", "Lewis", "Robinson", "Walker", "Young", "Allen", "King", "Wright"),
+        ),
         "Arabia Saudita" to Pool(
             listOf("Salem", "Mohammed", "Abdullah", "Saud", "Fahad", "Khalid", "Nasser", "Faisal", "Turki", "Yasser", "Ali", "Hassan"),
             listOf("Al-Dawsari", "Al-Shehri", "Al-Faraj", "Al-Owais", "Al-Abed", "Al-Bulayhi", "Al-Ghannam", "Al-Harbi", "Al-Najei", "Al-Malki", "Al-Qahtani", "Al-Zahrani", "Al-Mutairi", "Al-Otaibi", "Al-Amri", "Al-Habsi", "Al-Sulaiti", "Al-Bishi", "Al-Jassim", "Al-Rashid", "Al-Subaie", "Al-Yami", "Al-Shamrani", "Al-Mansour", "Al-Saad"),
@@ -144,6 +168,7 @@ object WorldGen {
         var clubs = if (real == null) generateClubs(rng) else generateRealClubs(real, rng)
         // Rivales de las copas continentales (clubes de otras ligas); no forman parte de ninguna liga del juego.
         if (real != null) clubs = clubs + Competitions.guestClubs(real.key, clubs.size, rng)
+        clubs = Prestige.assign(clubs)
         val leagues = (0..3).map { tier ->
             val name = if (real != null && tier == 3) real.name else TIER_NAMES[tier]
             makeLeague(tier, clubs.filter { it.tier == tier }.map { it.id }, rng, name)

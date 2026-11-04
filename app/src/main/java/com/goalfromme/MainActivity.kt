@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
                         when (screen) {
                             Screen.Title -> TitleScreen(vm)
                             Screen.Creation -> CreationScreen(vm)
+                            Screen.Intro -> com.goalfromme.ui.IntroScreen(vm)
                             Screen.Hub -> HubScreen(vm)
                             Screen.PreMatch -> PreMatchScreen(vm)
                             Screen.Match -> MatchScreen(vm)

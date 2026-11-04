@@ -78,7 +78,9 @@ class SceneDebugActivity : ComponentActivity() {
             )
             c = c.copy(day = i.getIntExtra("day", 16), money = 250_000)
             vm.debugHub(c, i.getIntExtra("tab", 1))
-            setContent { GoalTheme { com.goalfromme.ui.HubScreen(vm) } }
+            val intro = i.getIntExtra("intro", -1)
+            if (intro >= 0) vm.debugIntro(intro)
+            setContent { GoalTheme { if (intro >= 0) com.goalfromme.ui.IntroScreen(vm) else com.goalfromme.ui.HubScreen(vm) } }
             return
         }
         if (i.getStringExtra("mode") == "clubs") {

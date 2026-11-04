@@ -155,7 +155,7 @@ object CareerEngine {
             PendingEvent("press", "Una radio local", "Una radio de ${c.club.city} quiere hablar contigo.", "Doy la nota", "Sin declaraciones"),
             PendingEvent("kids", "Los chicos del barrio", "Un grupo de chicos te pide que vayas a jugar con ellos el sábado.", "Voy encantado", "No me da el tiempo"),
             PendingEvent("video", "Videos del rival", "El ayudante del DT te deja un pendrive con jugadas del próximo rival.", "Los miro esta noche", "Los dejo para después"),
-            PendingEvent("sponsor", "Una marca del barrio", "Una zapatería de ${c.club.city} te ofrece unos pesos por una foto.", "Saco la foto", "No me interesa"),
+            PendingEvent("sponsor", "Una marca del barrio", "Una zapatería de ${c.club.city} te ofrece unos dólares por una foto.", "Saco la foto", "No me interesa"),
             PendingEvent("homesick", "Llamada de casa", "Tu familia te llama. Hace semanas que no los ves.", "Viajo a verlos", "Les digo que pronto"),
         )
         return pool[r.nextInt(pool.size)]
@@ -201,7 +201,7 @@ object CareerEngine {
                 msg = "Vas a saber algo que el resto no."
             } else msg = "El pendrive se queda en la mochila."
             "sponsor" -> if (optionA) {
-                next = next.copy(money = next.money + 30 + 40L * c.club.tier * c.club.tier * 8)
+                next = next.copy(money = next.money + (c.contract.monthlyWage * .2).toLong().coerceAtLeast(30L))
                 msg = "Un poco de plata de más nunca viene mal."
             } else msg = "Te quedas con la tuya."
             "homesick" -> if (optionA) {
@@ -356,6 +356,7 @@ object CareerEngine {
     private fun resolveCup(c0: Career, run: CupRun, my: Int, their: Int, rng: Random): Career {
         var c = c0
         val opp = c.clubById(run.opps[run.stage])
+        if (run.inGroup) return resolveGroup(c, run, opp, my, their, rng)
         val note: String
         val win: Boolean
         if (my == their) {
@@ -385,7 +386,36 @@ object CareerEngine {
         return c
     }
 
-    private val TORNEO_LEAGUES = setOf("AR", "MX")
+    /** Ligas con dos torneos cortos por temporada (Apertura y Clausura). */
+    val TORNEO_LEAGUES = setOf("AR", "MX", "CO", "PY", "PE")
+
+    /** Un partido de fase de grupos: se actualiza la tabla del grupo (con el otro partido simulado) y se ve si clasificas. */
+    private fun resolveGroup(c: Career, run: CupRun, opp: Club, my: Int, their: Int, rng: Random): Career {
+        val md = run.stage
+        val meHome = run.homes[md]
+        val mine = if (meHome) Fixture(c.clubId, opp.id, my, their) else Fixture(opp.id, c.clubId, their, my)
+        val others = run.group.filter { it != c.clubId && it != opp.id }
+        val (h, a) = if (md % 2 == 0) others[0] to others[1] else others[1] to others[0]
+        val (hg, ag) = simScore(c.clubById(h), c.clubById(a), rng)
+        val rows = updateTable(run.table, listOf(mine, Fixture(h, a, hg, ag)))
+        val last = md == run.groupMatches - 1
+        val result = when { my > their -> "Ganaste"; my < their -> "Perdiste"; else -> "Empataste" }
+        if (!last) {
+            val next = run.copy(table = rows, stage = md + 1, note = "Fecha ${md + 1}: $result $my-$their")
+            return c.copy(cups = c.cups.map { if (it.id == run.id) next else it }, cupNote = "${run.name}: $result $my-$their (${md + 1}/${run.groupMatches}).")
+        }
+        val pos = sortedRows(rows).indexOfFirst { it.clubId == c.clubId } + 1
+        return if (pos <= 2) {
+            val ko = Competitions.drawKnockout(c, run.copy(table = rows), rng)
+            val next = run.copy(table = rows, stage = md + 1, opps = run.opps.take(run.groupMatches) + ko, note = "Clasificado ${pos}º del grupo")
+            c.copy(cups = c.cups.map { if (it.id == run.id) next else it }, cupNote = "${run.name}: ¡terminas ${pos}º y pasas a octavos!")
+                .addDiary("${run.name}: pasas de grupo", "${c.club.name} termina ${pos}º en su grupo y avanza a octavos de final.", DiaryKind.PARTIDO)
+        } else {
+            val next = run.copy(table = rows, alive = false, note = "Eliminado en la fase de grupos (${pos}º)")
+            c.copy(cups = c.cups.map { if (it.id == run.id) next else it }, cupNote = "${run.name}: terminas ${pos}º y quedas afuera.")
+                .addDiary("${run.name}: eliminados", "${c.club.name} termina ${pos}º en el grupo y no pasa de fase.", DiaryKind.PARTIDO)
+        }
+    }
 
     /** Tabla de un torneo corto (Apertura o Clausura) a partir de las fechas jugadas en ese tramo. */
     fun torneoTable(lg: League, firstRound: Int, lastRound: Int): List<TableRow> {
@@ -523,13 +553,6 @@ object CareerEngine {
             return c.copy(retired = true).addDiary("Fin", "A los ${c.player.age} años, ${c.player.fullName} colgó los botines.", DiaryKind.HITO)
         }
         return c.copy(pendingOffers = generateOffers(c, rng, c.contract.endSeason <= c.season))
-    }
-
-    fun wageFor(tier: Int, ovr: Int): Long = when (tier) {
-        0 -> 30L + (ovr - 40).coerceAtLeast(0) * 3L
-        1 -> 120L + (ovr - 45).coerceAtLeast(0) * 12L
-        2 -> 700L + (ovr - 55).coerceAtLeast(0) * 70L
-        else -> 4500L + (ovr - 65).coerceAtLeast(0) * 600L
     }
 
     private fun generateOffers(c: Career, r: Random, expiring: Boolean): List<TransferOffer> {

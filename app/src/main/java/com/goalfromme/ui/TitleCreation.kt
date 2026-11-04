@@ -455,7 +455,7 @@ fun ClubPicker(
         Vspace(14.dp)
         SectionLabel("Club (${league.clubs.size})")
         Vspace(8.dp)
-        league.clubs.sortedByDescending { it.quality }.forEach { rc ->
+        league.clubs.sortedBy { it.name }.forEach { rc ->
             val sel = rc.name == pickedClub
             val badge = Club(0, rc.name, rc.short, rc.city, rc.stadium, 3, 0f, 0f, ClubStyle.POSESION, rc.primary, rc.secondary, 0L)
             Row(

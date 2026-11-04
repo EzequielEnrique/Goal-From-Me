@@ -53,7 +53,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 private val esLoc = Locale("es")
-internal fun moneyText(v: Long) = "$" + NumberFormat.getIntegerInstance(esLoc).format(v)
+internal fun moneyText(v: Long) = com.goalfromme.engine.Economy.fmt(v)
 
 // ------------------------------------------------------------------ hexágono de estadísticas
 
@@ -346,14 +346,16 @@ fun CupsSection(c: Career) {
     Vspace(8.dp)
 }
 
+private val DAY_NAMES = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
 @Composable
 private fun CupCard(c: Career, run: CupRun) {
     Panel(padding = 12.dp) {
         Column {
             Text(run.name, style = T.Title.copy(color = if (run.continental) C.Sky else C.Lime))
             Vspace(6.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                run.stages.forEachIndexed { i, st ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                run.stages.forEachIndexed { i, _ ->
                     val done = i < run.stage
                     val now = i == run.stage && run.alive
                     Box(
@@ -374,13 +376,29 @@ private fun CupCard(c: Career, run: CupRun) {
             Vspace(6.dp)
             val text = when {
                 run.champion -> "¡Campeón!"
-                !run.alive -> "Eliminado en ${run.stageName.lowercase()}."
+                !run.alive -> run.note.ifBlank { "Eliminado." }
                 else -> {
                     val opp = c.clubById(run.opps[run.stage])
-                    "${run.stageName}: semana ${run.weeks[run.stage]} (miércoles) ante ${opp.name} · ${if (run.homes[run.stage]) "local" else "visitante"}"
+                    "${run.stageName}: semana ${run.weeks[run.stage]} (${DAY_NAMES[run.dow]}) ante ${opp.name} · ${if (run.homes[run.stage]) "local" else "visitante"}"
                 }
             }
             Text(text, style = T.Body.copy(color = if (run.champion) C.Amber else C.Text))
+            if (run.groupMatches > 0 && run.table.isNotEmpty() && (run.inGroup || run.stage > 0)) {
+                Vspace(8.dp)
+                Row(Modifier.fillMaxWidth()) {
+                    Text("GRUPO", style = T.Label, modifier = Modifier.weight(1f))
+                    Text("PJ", style = T.Label, modifier = Modifier.width(30.dp))
+                    Text("PTS", style = T.Label, modifier = Modifier.width(36.dp))
+                }
+                run.table.sortedWith(compareByDescending<com.goalfromme.model.TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf }).forEach { r ->
+                    val mine = r.clubId == c.clubId
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(c.clubById(r.clubId).name, style = T.Small.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, modifier = Modifier.weight(1f))
+                        Text("${r.played}", style = T.Small, modifier = Modifier.width(30.dp))
+                        Text("${r.points}", style = T.Body, modifier = Modifier.width(36.dp))
+                    }
+                }
+            }
         }
     }
 }

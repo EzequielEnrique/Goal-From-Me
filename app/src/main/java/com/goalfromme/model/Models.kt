@@ -117,6 +117,8 @@ data class Club(
     val seed: Long,
     /** País del club cuando es real (vacío en los ficticios): decide los nombres del plantel. */
     val country: String = "",
+    /** 0 chico, 1 mediano, 2 grande, 3 gigante dentro de su liga; -1 si no se calculó. Es interno: el jugador no lo ve. */
+    val prestige: Int = -1,
 ) {
     val quality get() = (attack + defense) / 2f
 }
@@ -238,26 +240,40 @@ data class Contract(
 @Serializable
 data class Loan(val parentId: Int, val untilSeason: Int)
 
-/** Una copa que juega tu club esta temporada: llave de 4 fases, un partido a la vez (miércoles). */
+/**
+ * Una copa que juega tu club esta temporada. Puede tener fase de grupos (cuatro clubes, seis fechas) y después una llave
+ * de eliminación directa a un partido. Cada partido cae en un día fijo de la semana (martes, miércoles o jueves).
+ */
 @Serializable
 data class CupRun(
     val id: String,
     val name: String,
     val continental: Boolean,
-    /** Semana (1..18) en que se juega cada fase. */
+    /** Día de la semana del partido: 0 lunes … 6 domingo. */
+    val dow: Int = 2,
+    /** Semana (1..18) en que se juega cada fase (primero las fechas de grupo, si hay). */
     val weeks: List<Int>,
     val stages: List<String>,
+    /** Rival de cada fase; -1 hasta que se sortea (la llave después de un grupo). */
     val opps: List<Int>,
     val homes: List<Boolean>,
     val stage: Int = 0,
     val alive: Boolean = true,
     val champion: Boolean = false,
     val note: String = "",
+    /** Fechas de fase de grupos (0 si es llave directa). */
+    val groupMatches: Int = 0,
+    /** Los cuatro clubes del grupo, tu club primero. */
+    val group: List<Int> = emptyList(),
+    val table: List<TableRow> = emptyList(),
+    /** Clubes de donde se sortea la llave después del grupo. */
+    val pool: List<Int> = emptyList(),
 ) {
     val finished get() = !alive || stage >= weeks.size
     val stageName get() = stages.getOrElse(stage) { "" }
+    val inGroup get() = alive && stage < groupMatches
     /** Día de la temporada (0..139) del partido de la fase actual. */
-    val matchDay get() = (weeks[stage] - 1) * 7 + 2
+    val matchDay get() = (weeks[stage] - 1) * 7 + dow
 }
 
 @Serializable
@@ -376,13 +392,13 @@ object Palette {
     val hairStyles = listOf("Rapado", "Corto", "Rulos", "Cresta", "Melena", "Peinado al costado")
     val boots = listOf(
         BootItem("Clásicos negros", 0xFF15171A, 0),
-        BootItem("Blancos gastados", 0xFFE8E8E2, 120),
-        BootItem("Rojo potrero", 0xFFD62B2B, 450),
-        BootItem("Azul eléctrico", 0xFF2469FF, 900),
-        BootItem("Lima neón", 0xFFC6FF3D, 1800),
-        BootItem("Naranja fuego", 0xFFFF6A13, 3500),
-        BootItem("Rosa imposible", 0xFFFF3D9A, 7000),
-        BootItem("Dorados de crack", 0xFFE9B949, 40000),
+        BootItem("Blancos gastados", 0xFFE8E8E2, 40),
+        BootItem("Rojo potrero", 0xFFD62B2B, 120),
+        BootItem("Azul eléctrico", 0xFF2469FF, 250),
+        BootItem("Lima neón", 0xFFC6FF3D, 500),
+        BootItem("Naranja fuego", 0xFFFF6A13, 1000),
+        BootItem("Rosa imposible", 0xFFFF3D9A, 2000),
+        BootItem("Dorados de crack", 0xFFE9B949, 12000),
     )
 }
 

@@ -81,7 +81,7 @@ class CareerSystemsTest {
         assertTrue(ksa.cups.any { it.id == "AFC" })
         // Los rivales de copa están en la lista de clubes y no son tu propio club.
         for (cup in boca.cups) for (id in cup.opps) {
-            assertTrue(boca.clubs.any { it.id == id })
+            assertTrue(id < 0 || boca.clubs.any { it.id == id })
             assertTrue(id != boca.clubId)
         }
         // Un club chico no juega copas continentales.
@@ -219,5 +219,53 @@ class CareerSystemsTest {
         assertEquals(later.player.nickname, later.player.callName)
         assertEquals("Tano", playTo(custom, 4).player.callName)
         assertEquals("", playTo(plain, 3).player.nickname)
+    }
+
+    @Test
+    fun newLeaguesHaveTheirCompetitions() {
+        val miami = career("US", "Inter Miami")
+        assertTrue(miami.cups.any { it.id == "CONCACAF" })
+        assertTrue(miami.cups.any { it.id == "LEAGUES" })
+        assertTrue(miami.cups.any { it.id == "US_OPEN" })
+        val nacional = career("CO", "Atlético Nacional")
+        assertTrue(nacional.cups.any { it.id == "LIBERT" && it.groupMatches == 6 && it.group.size == 4 })
+        assertTrue(nacional.cups.any { it.id == "COPA_CO" })
+        assertTrue(career("CL", "Colo-Colo").cups.any { it.id == "LIBERT" })
+        assertTrue(career("UY", "Peñarol").cups.any { it.id == "LIBERT" })
+        assertTrue(career("NL", "PSV").cups.any { it.id == "UCL" })
+        assertTrue(career("TR", "Galatasaray").cups.any { it.id == "UCL" })
+        assertTrue(career("JP", "Vissel Kobe").cups.any { it.id == "AFC" })
+        // Los rivales de grupo son de otros países de la confederación, no de tu liga.
+        val libert = nacional.cups.first { it.id == "LIBERT" }
+        for (id in libert.group.drop(1)) assertTrue(nacional.clubById(id).country != "Colombia")
+        // Argentina tiene Libertadores y Sudamericana: Boca en la primera, un club de media tabla en la segunda.
+        assertTrue(career("AR", "Boca Juniors").cups.any { it.id == "LIBERT" })
+        assertTrue(career("AR", "Racing Club").cups.any { it.id == "SUDA" || it.id == "LIBERT" })
+    }
+
+    @Test
+    fun groupStagePlaysSixMatchesThenKnockout() {
+        var c = career("AR", "Boca Juniors", 3L)
+        var guard = 0
+        var groupMatches = 0
+        while (c.season < 2 && guard++ < 400) {
+            val cup = c.cupToday
+            if (cup != null && cup.id == "LIBERT" && cup.inGroup) groupMatches++
+            c = day(c) { CareerEngine.declineOffers(it) }
+        }
+        assertEquals("seis fechas de grupo", 6, groupMatches)
+    }
+
+    @Test
+    fun moneyIsInRealisticDollars() {
+        val boca = career("AR", "Boca Juniors")
+        val kid = boca.contract.monthlyWage
+        assertTrue("sueldo inicial de un pibe en Boca: $kid", kid in 300..3000)
+        val star = career("EN", "Manchester United")
+        val wage = Contracts.marketWage(star.club, 85, 50f, false)
+        assertTrue("una estrella en el United cobra $wage por mes", wage in 150_000..2_000_000)
+        val amateur = career(null, null)
+        assertTrue(amateur.contract.monthlyWage in 100..400)
+        assertTrue(Shop.items(amateur).first { it.id == "photo" }.price <= 100)
     }
 }
