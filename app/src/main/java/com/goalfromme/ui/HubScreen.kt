@@ -120,7 +120,7 @@ private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit)
                 Modifier
                     .weight(1f)
                     .height(56.dp)
-                    .clickable { onPick(i) },
+                    .tapClickable { onPick(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -339,7 +339,7 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
             .fillMaxWidth()
             .clip(PxShape)
             .background(if (p.energy < 35f) C.Lime else C.Surface2)
-            .clickable { vm.doActivity(Activity.REST, Intensity.NORMAL) }
+            .tapClickable { vm.doActivity(Activity.REST, Intensity.NORMAL) }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -371,7 +371,7 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
                 .clip(PxShape)
                 .background(C.Surface)
                 .border(1.dp, C.Line, PxShape)
-                .clickable { vm.startTraining(a, intensity) }
+                .tapClickable { vm.startTraining(a, intensity) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -482,7 +482,7 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
                         .clip(PxShape)
                         .background(C.Surface)
                         .border(1.dp, C.Amber, PxShape)
-                        .clickable { vm.pickTrait(t) }
+                        .tapClickable { vm.pickTrait(t) }
                         .padding(12.dp),
                 ) {
                     Text(t.label, style = T.Title)
@@ -515,7 +515,7 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
         Vspace(8.dp)
         var langOpen by remember { mutableStateOf(false) }
         SecondaryButton("Idioma", Modifier.fillMaxWidth()) { langOpen = true }
-        if (langOpen) LanguageDialog(vm) { langOpen = false }
+        if (langOpen) SettingsDialog(vm) { langOpen = false }
         Vspace(8.dp)
         SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
     }

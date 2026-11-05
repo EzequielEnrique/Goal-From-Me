@@ -19,6 +19,9 @@ enum class SceneType(val label: String, val defensive: Boolean = false) {
     AERIAL_DEFENSE("Córner en contra", true),
 }
 
+/** Sonidos que la cinemática pide a la pantalla: un golpe suave (pase, centro) o un remate. */
+enum class SceneSound { PASS, SHOT }
+
 enum class SceneOutcome(val headline: String, val good: Boolean) {
     GOAL("¡GOOOOOL!", true),
     ASSIST("¡ASISTENCIA!", true),

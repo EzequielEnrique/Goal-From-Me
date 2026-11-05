@@ -34,9 +34,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Relator
+import com.goalfromme.audio.Sfx
 import com.goalfromme.scene.SceneOutcome
 import com.goalfromme.scene.SceneResult
 import com.goalfromme.scene.SceneSim
+import com.goalfromme.scene.SceneSound
 import com.goalfromme.scene.SceneSpec
 import com.goalfromme.ui.pixel.PixelCanvas
 import com.goalfromme.ui.pixel.PixelScene
@@ -69,6 +73,7 @@ fun SceneScreen(
     var caption by remember { mutableStateOf("") }
     var showResult by remember { mutableStateOf(false) }
     var goalHit by remember { mutableStateOf(false) }
+    var outcomeHeard by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(sim) {
@@ -93,13 +98,29 @@ fun SceneScreen(
                 rig.update(sim, dt)
                 frame++
                 if (sim.phase != phase) phase = sim.phase
-                if (sim.caption != caption) caption = sim.caption
+                // Sonido de cada golpe a la pelota.
+                while (sim.sounds.isNotEmpty()) {
+                    GameAudio.play(if (sim.sounds.removeFirst() == SceneSound.SHOT) Sfx.SHOT else Sfx.PASS)
+                }
                 val o = sim.result?.outcome
                 if (!goalHit && (o == SceneOutcome.GOAL || o == SceneOutcome.ASSIST)) {
                     goalHit = true
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
+                // Cómo termina la jugada: hinchada, palo, atajada... y el grito del relator.
+                if (!outcomeHeard && o != null) {
+                    outcomeHeard = true
+                    playOutcome(o)
+                }
+                if (sim.caption != caption) {
+                    caption = sim.caption
+                    if (sim.phase == SceneSim.Phase.PLAY || sim.phase == SceneSim.Phase.OUTCOME) Relator.say(caption, excited = sim.phase == SceneSim.Phase.PLAY && sim.crowdExcite > .5f)
+                }
             }
+        }
+        if (!outcomeHeard) {
+            outcomeHeard = true
+            sim.result?.outcome?.let { playOutcome(it) }
         }
         showResult = true
     }
@@ -142,12 +163,13 @@ fun SceneScreen(
                             .clip(PxShape)
                             .background(Color(0xCC05100E))
                             .border(2.dp, C.Line, PxShape)
-                            .clickable {
+                            .tapClickable {
                                 when (sim.phase) {
                                     SceneSim.Phase.OUTCOME, SceneSim.Phase.REPLAY -> sim.skipCinematicEnding()
                                     else -> {
+                                        Relator.stop()
                                         sim.runToEnd()
-                                        caption = sim.caption
+                                        sim.sounds.clear()
                                     }
                                 }
                             }
@@ -230,6 +252,25 @@ fun SceneScreen(
     }
 }
 
+/** El sonido con que termina una jugada (y el grito del relator si fue gol). */
+private fun playOutcome(o: SceneOutcome) {
+    when (o) {
+        SceneOutcome.GOAL, SceneOutcome.ASSIST -> {
+            GameAudio.play(Sfx.GOAL)
+            Relator.goal(mine = true)
+        }
+        SceneOutcome.CONCEDED -> {
+            GameAudio.play(Sfx.GROAN)
+            Relator.goal(mine = false)
+        }
+        SceneOutcome.POST -> GameAudio.play(Sfx.POST)
+        SceneOutcome.SAVED, SceneOutcome.BLOCKED, SceneOutcome.KEEPER_RESCUE -> GameAudio.play(Sfx.SAVE)
+        SceneOutcome.MISSED, SceneOutcome.RIVAL_MISSED -> GameAudio.play(Sfx.GROAN, .6f)
+        SceneOutcome.FOUL_WON, SceneOutcome.FOUL_COMMITTED -> GameAudio.play(Sfx.WHISTLE_SHORT)
+        else -> Unit
+    }
+}
+
 @Composable
 private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) {
     // Sigue solo a los pocos segundos: el partido no se detiene por mucho rato.
@@ -246,7 +287,7 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
         Modifier
             .fillMaxSize()
             .background(Color(0xA6000000))
-            .clickable(onClick = onContinue)
+            .tapClickable(onClick = onContinue)
             .safeDrawingPadding()
             .padding(16.dp),
         contentAlignment = Alignment.BottomCenter,

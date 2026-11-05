@@ -72,7 +72,7 @@ fun PressScreen(vm: GameViewModel) {
                             .clip(PxShape)
                             .background(C.Surface)
                             .border(1.dp, C.Line, PxShape)
-                            .clickable { vm.answerPress(o) }
+                            .tapClickable { vm.answerPress(o) }
                             .padding(14.dp),
                     ) {
                         Text(up(o.tone.label), style = T.Label.copy(color = toneColor(o.tone)))

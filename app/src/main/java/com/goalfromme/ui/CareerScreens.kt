@@ -318,7 +318,7 @@ fun ShopTab(vm: GameViewModel, c: Career) {
                         .clip(PxShape)
                         .background(C.Surface)
                         .border(1.dp, if (can) C.Line else C.Surface2, PxShape)
-                        .clickable(enabled = can) { vm.buyItem(item.id) }
+                        .tapClickable(enabled = can) { vm.buyItem(item.id) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -351,7 +351,7 @@ fun ShopTab(vm: GameViewModel, c: Career) {
                     .padding(bottom = 6.dp)
                     .clip(PxShape)
                     .background(C.Surface)
-                    .clickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
+                    .tapClickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

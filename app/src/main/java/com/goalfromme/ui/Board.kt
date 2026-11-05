@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.goalfromme.audio.Sfx
 import com.goalfromme.engine.MatchEngine
 import com.goalfromme.model.Palette
 import com.goalfromme.model.Position
@@ -62,6 +63,22 @@ class BPlayer(val team: Int, val slot: Int, val baseU: Float, val baseV: Float, 
     val line get() = when { gk -> 0; baseU < .3f -> 1; baseU < .5f -> 2; else -> 3 }
 }
 
+/** El árbitro: se mueve cerca de la jugada y, al final, corre al lugar y pita con el brazo en alto. */
+class BRef {
+    var x = 52f
+    var y = 30f
+    var vx = 0f
+    var vy = 0f
+    var tx = 52f
+    var ty = 30f
+    var heading = 0f
+    var stride = 0f
+    /** 0 brazo abajo, 1 brazo en alto (pitando). */
+    var arm = 0f
+    /** Segundos desde que empezó a pitar (negativo: todavía no pitó). */
+    var whistling = -1f
+}
+
 /**
  * El tablero del partido: 22 jugadores que se mueven como en un partido (líneas que suben y bajan, quien tiene
  * la pelota la conduce, pasa o remata; el resto presiona, apoya o se ofrece) y una pelota que viaja de verdad.
@@ -80,7 +97,7 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
         )
     }
 
-    private enum class Mode { PLAY, PASS, SHOT, LOOSE, GOAL_RUN, CELEBRATE, KICKOFF, HOLD, STAGING, STAGED }
+    private enum class Mode { PLAY, PASS, SHOT, LOOSE, GOAL_RUN, CELEBRATE, KICKOFF, HOLD, STAGING, STAGED, FULLTIME }
 
     private val rnd = Random(seed)
     val players: List<BPlayer> = (0..1).flatMap { team ->
@@ -88,6 +105,19 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
             BPlayer(team, i, u, if (team == 0) v else 1f - v, (team * 11 + i) * 7 + 3)
         }
     }
+
+    val ref = BRef()
+
+    /** true cuando terminó el partido y el árbitro ya pitó: el tablero queda quieto y deja de simularse. */
+    var frozen = false
+        private set
+    private var endPending = false
+    private var endWait = 0f
+
+    /** Sonidos del tablero (pase, remate, atajada, gol). La pantalla decide cuáles suenan. */
+    var onSound: (Sfx) -> Unit = {}
+    /** Cuando empieza el festejo de un gol del tablero (0 = el mío). */
+    var onGoalCelebration: (team: Int) -> Unit = {}
 
     var bx = L / 2f
         private set
@@ -201,7 +231,7 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
 
     /** Los goles que el motor ya contó (los de la cinemática ya se vieron). */
     private fun syncScore() {
-        if (mode == Mode.STAGING || mode == Mode.STAGED) return
+        if (mode == Mode.STAGING || mode == Mode.STAGED || mode == Mode.FULLTIME || endPending) return
         if (e.myGoals > seenMy) { seenMy = e.myGoals; startGoal(0) }
         else if (e.oppGoals > seenOpp) { seenOpp = e.oppGoals; startGoal(1) }
     }
@@ -242,6 +272,7 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
         passDur = max(.3f, d / spd)
         passFree = free
         holder = null
+        onSound(Sfx.PASS)
         mode = Mode.PASS
         modeT = 0f
         to.tx = tx; to.ty = ty
@@ -256,6 +287,7 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
         passTX = gx + dir(from.team) * (if (scripted) 1.2f else 0f); passTY = ty
         val d = hypot(passTX - bx, passTY - by)
         passDur = max(.25f, d / (21f + rnd.nextFloat() * 5f))
+        onSound(Sfx.SHOT)
         shotOutcome = if (scripted) 3 else when (rnd.nextFloat()) { in 0f..0.5f -> 0; in 0.5f..0.85f -> 1; else -> 2 }
         holder = null
         passFrom = from
@@ -351,12 +383,86 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
         }
     }
 
+    // ------------------------------------------------------------ final del partido
+
+    /**
+     * Terminó el partido: se deja terminar la jugada que esté en curso (un gol, un pase) y después todos frenan,
+     * el árbitro corre hasta la pelota y pita con el brazo en alto. Ahí el tablero queda quieto ([frozen]).
+     */
+    fun fullTime() {
+        if (endPending || mode == Mode.FULLTIME) return
+        endPending = true
+        endWait = 0f
+    }
+
+    private fun beginFullTime() {
+        endPending = false
+        goalScript = false
+        mode = Mode.FULLTIME
+        modeT = 0f
+        holder = null
+        bvx = 0f; bvy = 0f; bz = 0f
+        for (p in players) { p.tx = p.x; p.ty = p.y; p.maxSpeed = 3f }
+        ref.whistling = -1f
+    }
+
+    private fun fullTimeStep(dt: Float) {
+        val r = ref
+        // El árbitro se para cerca de la pelota, del lado del centro de la cancha.
+        val spotX = (bx - 3.5f).coerceIn(4f, L - 4f)
+        val spotY = (by + if (by < W / 2f) 4f else -4f).coerceIn(4f, W - 4f)
+        r.tx = spotX; r.ty = spotY
+        if (r.whistling < 0f) {
+            if (hypot(r.x - spotX, r.y - spotY) < .9f || modeT > 4f) {
+                r.whistling = 0f
+                banner = "¡Final del partido!"
+                onSound(Sfx.WHISTLE_END)
+            }
+        } else {
+            r.whistling += dt
+            r.arm = min(1f, r.arm + dt * 6f)
+            if (r.whistling > 4.2f) frozen = true
+        }
+    }
+
+    private fun moveRef(dt: Float) {
+        val r = ref
+        if (mode != Mode.FULLTIME) {
+            r.tx = (bx * .8f + L / 2f * .2f - 5f).coerceIn(3f, L - 3f)
+            r.ty = (if (by < W / 2f) by + 9f else by - 9f).coerceIn(3f, W - 3f)
+        }
+        val dx = r.tx - r.x
+        val dy = r.ty - r.y
+        val d = hypot(dx, dy)
+        val sp = min(if (mode == Mode.FULLTIME) 5.6f else 5.2f, d * 1.6f)
+        val a = min(1f, 4.5f * dt)
+        r.vx += ((if (d > .05f) dx / d * sp else 0f) - r.vx) * a
+        r.vy += ((if (d > .05f) dy / d * sp else 0f) - r.vy) * a
+        r.x += r.vx * dt
+        r.y += r.vy * dt
+        val s = hypot(r.vx, r.vy)
+        val want = if (s > .6f) atan2(r.vy, r.vx) else atan2(by - r.y, bx - r.x)
+        var diff = want - r.heading
+        while (diff > PI) diff -= 2f * PI.toFloat()
+        while (diff < -PI) diff += 2f * PI.toFloat()
+        r.heading += diff * min(1f, dt * 7f)
+        if (s > .6f) r.stride += s * dt / (1.1f + .36f * s)
+        if (mode != Mode.FULLTIME) r.arm = 0f
+    }
+
     // ------------------------------------------------------------ paso de simulación
 
     fun update(dt0: Float) {
+        if (frozen) return
         val dt = dt0.coerceAtMost(.08f)
         clock += dt
         modeT += dt
+        if (endPending) {
+            endWait += dt
+            // Se espera a que termine el gol o el pase que está en el aire (como mucho unos segundos).
+            val busy = goalScript || mode == Mode.GOAL_RUN || mode == Mode.SHOT || mode == Mode.CELEBRATE || mode == Mode.PASS
+            if (!busy || endWait > 6f) beginFullTime()
+        }
         syncScore()
         for (p in players) p.cooldown = max(0f, p.cooldown - dt)
         when (mode) {
@@ -411,6 +517,8 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
                         3 -> {
                             // Gol: la pelota se queda en la red y todos lo festejan.
                             bvx = 0f; bvy = 0f; mode = Mode.CELEBRATE; modeT = 0f
+                            onSound(Sfx.GOAL)
+                            onGoalCelebration(shotTeam)
                             val s = scorer ?: passFrom
                             val mates = teamPlayers(shotTeam).filter { !it.gk && it !== s }.sortedBy { dist(it, s?.x ?: bx, s?.y ?: by) }
                             for ((i, m) in mates.take(4).withIndex()) {
@@ -418,7 +526,7 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
                                 m.tx = (s?.x ?: bx) + cos(ang) * 2.2f; m.ty = (s?.y ?: by) + sin(ang) * 2.2f; m.maxSpeed = 8.4f
                             }
                         }
-                        0 -> { bvx = 0f; bvy = 0f; gk.x = bx; gk.y = by; giveBall(gk) }
+                        0 -> { onSound(Sfx.SAVE); bvx = 0f; bvy = 0f; gk.x = bx; gk.y = by; giveBall(gk) }
                         1 -> { // Se va afuera: saque del arquero.
                             bvx = 0f; bvy = 0f
                             gk.x = goalX(shotTeam) - dir(shotTeam) * 5f; gk.y = W / 2f
@@ -456,9 +564,10 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
                 if (modeT > 3.2f) resetFormation(1 - shotTeam, snap = false)
             }
             Mode.STAGING -> stagingStep(dt)
+            Mode.FULLTIME -> fullTimeStep(dt)
             Mode.STAGED, Mode.HOLD -> Unit
         }
-        if (mode != Mode.STAGED) movePlayers(dt)
+        if (mode != Mode.STAGED) { movePlayers(dt); moveRef(dt) }
         // La pelota acompaña a quien la conduce.
         val h = holder
         if (h != null && (mode == Mode.PLAY || mode == Mode.STAGING || mode == Mode.GOAL_RUN)) {
@@ -678,9 +787,40 @@ private fun DrawScope.drawBoard(b: BoardSim, mineColor: Color, theirColor: Color
     drawCircle(line, 9.15f * ps, Offset(px(ox + BoardSim.L / 2f * ps), px(oy + BoardSim.W / 2f * ps)), style = Stroke(1f))
 
     // Sombras, jugadores y pelota, de arriba hacia abajo.
-    val sorted = b.players.sortedBy { it.y }
     val meP = b.me
+    // El árbitro se dibuja entre los jugadores según su altura, como uno más.
+    val refDrawn = booleanArrayOf(false)
+    fun drawRef() {
+        val rf = b.ref
+        val x = ox + rf.x * ps
+        val y = oy + rf.y * ps
+        val step = if (hypot(rf.vx, rf.vy) > .8f) (if ((rf.stride * 2f).toInt() % 2 == 0) 1f else 0f) else 0f
+        val black = Color(0xFF15171A)
+        val yellow = Color(0xFFF2D03B)
+        r(x - 2f, y + 1.5f, 4f, 1f, Color(0x55000000))
+        r(x - 1.5f, y + .5f, 1f, 2f + step, black)
+        r(x + .5f, y + .5f, 1f, 2f + (1f - step), black)
+        r(x - 1.5f, y - 2f, 3f, 2.5f, black)
+        r(x - 1.5f, y - 1f, 3f, 1f, yellow)
+        r(x - 1f, y - 3.5f, 2f, 1.5f, Color(0xFFE7B58F))
+        if (rf.arm > 0f) {
+            // Brazo en alto con el silbato, y las rayitas del pitazo.
+            r(x + 1.5f, y - 2f - 3f * rf.arm, 1f, 3f * rf.arm + 1f, Color(0xFFE7B58F))
+            if (rf.arm >= 1f) {
+                r(x + 1f, y - 6f, 1f, 1f, Color.White)
+                if (rf.whistling in 0f..3.4f && ((rf.whistling * 6f).toInt() % 2 == 0)) {
+                    val burst = yellow
+                    r(x + 3.5f, y - 7f, 1f, 1f, burst)
+                    r(x + 4.5f, y - 5.5f, 1f, 1f, burst)
+                    r(x - 3.5f, y - 7f, 1f, 1f, burst)
+                    r(x - 4.5f, y - 5.5f, 1f, 1f, burst)
+                }
+            }
+        }
+    }
+    val sorted = b.players.sortedBy { it.y }
     for (p in sorted) {
+        if (!refDrawn[0] && b.ref.y <= p.y) { drawRef(); refDrawn[0] = true }
         val x = ox + p.x * ps
         val y = oy + p.y * ps
         val body = if (p.team == 0) mineColor else theirColor
@@ -701,6 +841,7 @@ private fun DrawScope.drawBoard(b: BoardSim, mineColor: Color, theirColor: Color
             r(x, y - 7f + (if ((b.clock * 4f).toInt() % 2 == 0) 0f else 1f), 1f, 1f, Color(0xFFFFD23F))
         }
     }
+    if (!refDrawn[0]) drawRef()
     val bxp = ox + b.bx * ps
     val byp = oy + b.by * ps - b.bz * ps * .5f
     r(bxp - 1f, oy + b.by * ps + .5f, 2f, 1f, Color(0x66000000))
@@ -714,7 +855,8 @@ fun LiveBoard(board: BoardSim, speed: Int, modifier: Modifier = Modifier) {
     val frame = remember { mutableIntStateOf(0) }
     LaunchedEffect(board) {
         var last = withFrameNanos { it }
-        while (true) {
+        // Cuando el árbitro pita el final, el tablero queda quieto: no hace falta seguir dibujando.
+        while (!board.frozen) {
             withFrameNanos { now ->
                 val dt = ((now - last) / 1_000_000_000f).coerceAtMost(.05f)
                 last = now

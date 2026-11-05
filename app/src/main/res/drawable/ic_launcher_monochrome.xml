@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por tools/make_icon.py: no editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="36" android:viewportHeight="36">
+    <path android:fillColor="#FF000000" android:pathData="M10,7h16v1h-16z M9,8h18v1h-18z M9,9h18v1h-18z M9,10h3v1h-3z M24,10h3v1h-3z M9,11h3v1h-3z M24,11h3v1h-3z M9,12h3v1h-3z M15,12h2v1h-2z M24,12h3v1h-3z M9,13h3v1h-3z M14,13h3v1h-3z M24,13h3v1h-3z M9,14h3v1h-3z M15,14h2v1h-2z M24,14h3v1h-3z M9,15h3v1h-3z M13,15h5v1h-5z M21,15h2v1h-2z M24,15h3v1h-3z M9,16h3v1h-3z M14,16h3v1h-3z M19,16h4v1h-4z M24,16h3v1h-3z M9,17h3v1h-3z M14,17h3v1h-3z M18,17h1v1h-1z M24,17h3v1h-3z M9,18h3v1h-3z M14,18h4v1h-4z M24,18h3v1h-3z M9,19h3v1h-3z M15,19h1v1h-1z M24,19h3v1h-3z M9,20h3v1h-3z M14,20h2v1h-2z M24,20h3v1h-3z M9,21h3v1h-3z M24,21h3v1h-3z M9,22h3v1h-3z M24,22h3v1h-3z M9,23h18v1h-18z M9,24h18v1h-18z M9,25h18v1h-18z M9,26h18v1h-18z M9,27h18v1h-18z M10,28h16v1h-16z" />
+</vector>

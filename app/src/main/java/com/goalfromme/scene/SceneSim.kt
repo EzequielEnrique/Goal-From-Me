@@ -223,6 +223,8 @@ class SceneSim(val spec: SceneSpec) {
         private set
     var caption = ""
         private set
+    /** Golpes a la pelota que todavía no sonaron (la pantalla los va vaciando): sirve para poner el sonido del pase o del remate. */
+    val sounds = ArrayDeque<SceneSound>()
     var captionAge = 0f
         private set
     var result: SceneResult? = null
@@ -546,8 +548,9 @@ class SceneSim(val spec: SceneSpec) {
     }
 
     /** Arma la patada y, en el contacto, suelta la pelota en vuelo desde donde esté en ese instante. */
-    private fun release(from: Actor, f: Flight, contact: Float, aimX: Float, aimY: Float, power: Float, pose: Pose = Pose.KICK, then: () -> Unit = {}) {
+    private fun release(from: Actor, f: Flight, contact: Float, aimX: Float, aimY: Float, power: Float, pose: Pose = Pose.KICK, shot: Boolean = false, then: () -> Unit = {}) {
         kick(from, aimX, aimY, contact, power, pose) {
+            if (sounds.size < 16) sounds.addLast(if (shot) SceneSound.SHOT else SceneSound.PASS)
             f.fx = ball.x
             f.fy = ball.y
             f.fz = ball.z
@@ -1807,7 +1810,7 @@ class SceneSim(val spec: SceneSpec) {
             holder = null
             beginShot(f, shooter, isMe, aimSide)
         } else {
-            release(shooter, f, .25f, tx, 0f, (speed - 16f) / 14f) { beginShot(f, shooter, isMe, aimSide) }
+            release(shooter, f, .25f, tx, 0f, (speed - 16f) / 14f, shot = true) { beginShot(f, shooter, isMe, aimSide) }
         }
     }
 
@@ -1867,7 +1870,7 @@ class SceneSim(val spec: SceneSpec) {
             keeperTargetX = guess * 2.7f
             keeperReact = .02f
         }
-        release(me, f, .28f, tx, 0f, (speed - 18f) / 12f) { beginShot(f, me, true, aimSide) }
+        release(me, f, .28f, tx, 0f, (speed - 18f) / 12f, shot = true) { beginShot(f, me, true, aimSide) }
     }
 
     private fun beginShot(f: Flight, shooter: Actor, isMe: Boolean, aimSide: Float) {

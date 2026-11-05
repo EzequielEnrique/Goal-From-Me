@@ -31,6 +31,19 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 - **Pases claros**: un pase mío solo cuenta como bueno si llega a un compañero; si lo corta un rival o se va largo, cuenta
   como malo. En la cinemática un cartelito marca al receptor, al que corta y al goleador.
 
+### Sonido y relator
+
+- **Música** del menú en todas las pantallas, **ambiente de estadio** durante el partido, y efectos: clic en cada botón,
+  pase, remate, palo, atajada, hinchada de gol, suspiro, silbatos de inicio, entretiempo y final.
+- **Relator**: lee el relato y la cinemática en voz alta con la voz del sistema (Android TextToSpeech) y grita los goles.
+  Habla en el idioma del juego (español rioplatense si el teléfono tiene esa voz, o inglés). Es una voz de síntesis, no
+  una grabación: cuánto se parece a un relator depende de las voces instaladas en el teléfono.
+- **Ajustes** (la tuerca del título y del menú): volumen de música y de efectos, relator activado/apagado y su volumen.
+  En el partido, el botón **VOZ** lo enciende y apaga al instante.
+- Al terminar el partido el árbitro corre a la pelota, pita con el brazo en alto y el tablero queda quieto.
+- Los sonidos y la música son propios y se generan con `python3 tools/make_sounds.py` (necesita numpy); escribe los
+  WAV en `app/src/main/res/raw/`. Las notas, el tempo y cada efecto se editan en ese script.
+
 ### Minijuegos de entrenamiento
 
 | Entrenamiento | Minijuego | Qué se vuelve más difícil |

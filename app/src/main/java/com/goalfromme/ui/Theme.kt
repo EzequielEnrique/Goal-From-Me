@@ -114,6 +114,13 @@ fun GoalTheme(content: @Composable () -> Unit) {
     )
 }
 
+/** Como `clickable`, pero además hace el "clic" del juego. */
+fun Modifier.tapClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier =
+    clickable(enabled = enabled) {
+        com.goalfromme.audio.GameAudio.click()
+        onClick()
+    }
+
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val fill = if (enabled) C.Lime else C.Surface2
@@ -127,7 +134,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean 
             .background(fill)
             .drawBehind { drawRect(edge, Offset(0f, size.height - 6.dp.toPx()), Size(size.width, 6.dp.toPx())) }
             .border(3.dp, C.Ink, PxShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .tapClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(up(text), style = T.Display.copy(fontSize = 30.sp, lineHeight = 30.sp, color = if (enabled) C.Ink else C.Faint), modifier = Modifier.padding(bottom = 4.dp))
@@ -143,7 +150,7 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolea
             .clip(PxShape)
             .background(C.Surface)
             .border(3.dp, if (enabled) C.Line else C.Surface2, PxShape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .tapClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -176,7 +183,7 @@ fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, e
             .clip(PxShape)
             .background(if (selected) C.Lime else C.Surface2)
             .border(2.dp, if (selected) C.Ink else C.Line, PxShape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .tapClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -308,7 +315,7 @@ fun SkillUnlockCard(skills: List<com.goalfromme.model.Skill>, onDismiss: () -> U
             .clip(PxShape)
             .background(C.Lime)
             .border(3.dp, C.Ink, PxShape)
-            .clickable(onClick = onDismiss)
+            .tapClickable(onClick = onDismiss)
             .padding(14.dp),
     ) {
         Text("¡HABILIDAD DESBLOQUEADA!", style = T.Label.copy(color = C.Ink))

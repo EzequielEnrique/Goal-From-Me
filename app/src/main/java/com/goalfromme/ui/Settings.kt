@@ -4,11 +4,17 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,7 +22,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.goalfromme.GameViewModel
+import com.goalfromme.audio.GameAudio
 import com.goalfromme.i18n.I18n
 import com.goalfromme.i18n.Lang
 
@@ -43,7 +51,7 @@ fun GearButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
             .clip(PxShape)
             .background(androidx.compose.ui.graphics.Color(0xCC0B1F16))
             .border(2.dp, C.Lime, PxShape)
-            .clickable(onClick = onClick),
+            .tapClickable(onClick = onClick),
     ) {
         Canvas(Modifier.padding(11.dp).size(26.dp)) {
             val u = size.width / GEAR.size
@@ -56,26 +64,64 @@ fun GearButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Elegir el idioma del juego. Cambiarlo traduce todos los textos (con una barra de carga). */
+/** Ajustes: idioma (cambiarlo traduce todos los textos, con una barra de carga) y sonido (música, efectos y relator). */
 @Composable
-fun LanguageDialog(vm: GameViewModel, onClose: () -> Unit) {
+fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = C.Surface,
         shape = PxShape,
-        title = { Text("Idioma", style = T.Headline) },
+        title = { Text("Ajustes", style = T.Headline) },
         text = {
-            Column {
-                Text("Elige el idioma de todo el juego.", style = T.Small)
-                Vspace(10.dp)
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                SectionLabel("Idioma")
+                Vspace(4.dp)
+                Text("Elige el idioma de todo el juego. También cambia el idioma del relator.", style = T.Small)
+                Vspace(8.dp)
                 Lang.entries.forEach { l ->
                     SelectChip(l.label, I18n.lang == l, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                         onClose()
                         vm.changeLanguage(l)
                     }
                 }
+                Vspace(10.dp)
+                SectionLabel("Sonido")
+                Vspace(4.dp)
+                VolumeRow("Música", GameAudio.musicVol, GameAudio::changeMusic)
+                VolumeRow("Efectos", GameAudio.sfxVol) {
+                    GameAudio.changeSfx(it)
+                }
+                Vspace(6.dp)
+                SelectChip(
+                    if (GameAudio.narratorOn) "Relator: activado" else "Relator: apagado",
+                    GameAudio.narratorOn,
+                    Modifier.fillMaxWidth(),
+                ) { GameAudio.changeNarrator(!GameAudio.narratorOn) }
+                if (GameAudio.narratorOn) {
+                    VolumeRow("Voz del relator", GameAudio.narratorVol, GameAudio::changeNarratorVol)
+                }
+                Text("La voz es la del sistema de tu teléfono; el relator cuenta las jugadas y grita los goles.", style = T.Small)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Cerrar", style = T.Title.copy(color = C.Text)) } },
     )
+}
+
+@Composable
+private fun VolumeRow(label: String, value: Float, onChange: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = T.Body)
+            Text("${(value * 100).roundToInt()}%", style = T.Body.copy(color = C.Muted))
+        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            colors = SliderDefaults.colors(
+                thumbColor = C.Lime,
+                activeTrackColor = C.Lime,
+                inactiveTrackColor = C.Surface2,
+            ),
+        )
+    }
 }

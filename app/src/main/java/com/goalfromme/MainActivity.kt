@@ -12,8 +12,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.goalfromme.audio.Bed
+import com.goalfromme.audio.GameAudio
 import com.goalfromme.ui.C
 import com.goalfromme.ui.CreationScreen
 import com.goalfromme.ui.GoalTheme
@@ -31,9 +34,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Idioma guardado (si no es español, se leen sus textos antes de dibujar la primera pantalla).
         com.goalfromme.i18n.I18n.init(applicationContext)
+        GameAudio.init(applicationContext)
         setContent {
             GoalTheme {
                 val vm: GameViewModel = viewModel()
+                // Música del menú en todas las pantallas menos el partido, donde suena la hinchada.
+                LaunchedEffect(vm.screen) {
+                    GameAudio.setBed(if (vm.screen == Screen.Match) Bed.STADIUM else Bed.MENU)
+                    if (vm.screen != Screen.Match) com.goalfromme.audio.Relator.stop()
+                }
                 Box(Modifier.fillMaxSize().background(C.Bg)) {
                     AnimatedContent(
                         targetState = vm.screen,
@@ -56,5 +65,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        GameAudio.setForeground(true)
+    }
+
+    override fun onStop() {
+        GameAudio.setForeground(false)
+        super.onStop()
     }
 }

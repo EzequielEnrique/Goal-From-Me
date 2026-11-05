@@ -108,7 +108,7 @@ fun TitleScreen(vm: GameViewModel) {
         }
         GearButton(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(16.dp)) { langOpen = true }
     }
-    if (langOpen) LanguageDialog(vm) { langOpen = false }
+    if (langOpen) SettingsDialog(vm) { langOpen = false }
     confirm?.let { (slot, delete) ->
         val name = vm.slots.getOrNull(slot)?.player?.fullName.orEmpty()
         AlertDialog(
@@ -361,7 +361,7 @@ fun CreationScreen(vm: GameViewModel) {
                                 .clip(PxShape)
                                 .background(if (sel) C.Surface2 else C.Surface)
                                 .border(1.5.dp, if (sel) C.Lime else C.Line, PxShape)
-                                .clickable { position = p }
+                                .tapClickable { position = p }
                                 .padding(14.dp),
                         ) {
                             Text(p.label, style = T.Title.copy(color = if (sel) C.Lime else C.Text))
@@ -467,7 +467,7 @@ fun ClubPicker(
                     .clip(PxShape)
                     .background(if (sel) C.Surface2 else C.Surface)
                     .border(2.dp, if (sel) C.Lime else C.Line, PxShape)
-                    .clickable { onClub(rc.name) }
+                    .tapClickable { onClub(rc.name) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -492,7 +492,7 @@ private fun ModeCard(title: String, blurb: String, selected: Boolean, onClick: (
             .clip(PxShape)
             .background(if (selected) C.Surface2 else C.Surface)
             .border(2.dp, if (selected) C.Lime else C.Line, PxShape)
-            .clickable(onClick = onClick)
+            .tapClickable(onClick = onClick)
             .padding(14.dp),
     ) {
         Text(title, style = T.Title.copy(color = if (selected) C.Lime else C.Text))
@@ -561,7 +561,7 @@ private fun SwatchRow(colors: List<Long>, selected: Int, onPick: (Int) -> Unit) 
                     .clip(PxShape)
                     .background(Color(c))
                     .border(if (i == selected) 3.dp else 1.dp, if (i == selected) C.Lime else C.Line, PxShape)
-                    .clickable { onPick(i) },
+                    .tapClickable { onPick(i) },
             )
         }
     }
