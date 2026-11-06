@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Dibuja el icono de Goal From Me en pixel art, estilo arcade de los 80: una pelota gigante que sale disparada
+Dibuja el icono de Goal From Me en pixel art, estilo arcade de los 80: una pelota de cuero a la antigua (marca NASSAU) que sale disparada
 sobre un atardecer retro en franjas, con estelas de velocidad y su sombra sobre el pasto.
 Genera vectores de Android (cada pixel es un rectángulo), sin imágenes.
 
@@ -21,7 +21,10 @@ SKY = ["#FF140B33", "#FF1D0F46", "#FF2A1158", "#FF3E1368", "#FF5A1473", "#FF7C1A
 SUN = ["#FFFFD35A", "#FFFFB547"]            # el sol: dos tonos
 GRASS_A, GRASS_B = "#FF1E7A3A", "#FF176330"  # pasto a franjas
 INK = "#FF0B0618"
-WHITE, SHADE, PATCH = "#FFFFFFFF", "#FFC9C6E0", "#FF2A1458"
+# La pelota: cuero marrón de las de antes, costuras oscuras y la marca estampada en crema.
+LEATHER, LEATHER_LIGHT, LEATHER_SHADE = "#FFB5652A", "#FFD08A45", "#FF8A4A1C"
+SEAM, PRINT = "#FF4E2209", "#FFFFF1B8"
+WHITE = "#FFFFFFFF"
 LIME = "#FFD9F24A"
 STAR = "#FFFFF1B8"
 
@@ -29,36 +32,66 @@ CX, CY, R = 18.0, 16.0, 9.6  # la pelota
 GROUND = 28                    # fila donde empieza el pasto
 
 
+# Letras de 3x5 (la N lleva 4 de ancho para que se lea): la marca va en dos renglones, NAS / SAU.
+FONT = {
+    "N": ["X..X", "XX.X", "X.XX", "X..X", "X..X"],
+    "A": [".X.", "X.X", "XXX", "X.X", "X.X"],
+    "S": ["XXX", "X..", "XXX", "..X", "XXX"],
+    "U": ["X.X", "X.X", "X.X", "X.X", "XXX"],
+}
+BRAND = ["NAS", "SAU"]
+
+
+def brand_pixels():
+    """Pixeles (x, y) de la marca, centrada en la pelota."""
+    lines = []
+    for word in BRAND:
+        cols = [FONT[ch] for ch in word]
+        w = sum(len(g[0]) for g in cols) + (len(cols) - 1)
+        lines.append((cols, w))
+    total_h = 5 * len(lines) + (len(lines) - 1)
+    y0 = int(round(CY - total_h / 2.0))
+    out = set()
+    for li, (cols, w) in enumerate(lines):
+        x = int(round(CX - w / 2.0))
+        y = y0 + li * 6
+        for g in cols:
+            for r, row in enumerate(g):
+                for c, ch in enumerate(row):
+                    if ch == "X":
+                        out.add((x + c, y + r))
+            x += len(g[0]) + 1
+    return out
+
+
 def ball():
-    """Devuelve {(x, y): color} de la pelota: contorno de tinta, blanco con sombra abajo a la derecha y parches."""
+    """Devuelve {(x, y): color} de la pelota: contorno de tinta, cuero con luz arriba a la izquierda, costuras y marca."""
     px = {}
-    pent = (CX - 1.0, CY - 1.0)  # el pentágono del medio, un poco hacia la luz
-    edges = [(pent[0] + 7.9 * math.cos(math.radians(a)), pent[1] + 7.9 * math.sin(math.radians(a))) for a in (-90, -18, 54, 126, 198)]
+    brand = brand_pixels()
+    bx = [x for x, _ in brand]
+    by = [y for _, y in brand]
     for y in range(N):
         for x in range(N):
             dx, dy = x + .5 - CX, y + .5 - CY
             d = math.hypot(dx, dy)
             if d > R:
                 continue
-            col = WHITE
-            if dx + dy > 6.0 and d > R - 3.2:
-                col = SHADE
-            # parches
-            if math.hypot(x + .5 - pent[0], y + .5 - pent[1]) < 2.05:
-                col = PATCH
-            for ex, ey in edges:
-                if math.hypot(x + .5 - ex, y + .5 - ey) < 1.9:
-                    col = PATCH
-            # costuras: de cada parche del borde al del centro
-            for ex, ey in edges:
-                for i in range(1, 12):
-                    tx = pent[0] + (ex - pent[0]) * (.30 + .46 * i / 12)
-                    ty = pent[1] + (ey - pent[1]) * (.30 + .46 * i / 12)
-                    if abs(x + .5 - tx) < .5 and abs(y + .5 - ty) < .5:
-                        col = INK
+            col = LEATHER
+            if dx + dy > 5.0 and d > R - 3.6:
+                col = LEATHER_SHADE
+            elif dx + dy < -6.0 and d > R - 4.2:
+                col = LEATHER_LIGHT
+            # costuras: dos meridianos con puntadas (un pixel sí, uno no), lejos de la marca
+            span = math.sqrt(max(0.0, 1 - (dy / R) ** 2))
+            for sgn in (-1, 1):
+                if abs(dx - sgn * .80 * R * span) < .55 and (x + y) % 2 == 0:
+                    col = SEAM
             if d > R - 1.15:
                 col = INK
             px[(x, y)] = col
+    for xy in brand:
+        if xy in px and px[xy] != INK:
+            px[xy] = PRINT
     return px
 
 
@@ -159,7 +192,7 @@ def monochrome():
     m = [[None] * N for _ in range(N)]
     b = ball()
     for (x, y), c in b.items():
-        if c in (INK, PATCH):
+        if c in (INK, SEAM, PRINT):
             m[y][x] = "#FF000000"
     # Las estelas y la sombra del piso hacen de base.
     for (y, x0, x1) in [(13, 3, 7), (16, 1, 7), (19, 4, 8), (22, 8, 10)]:

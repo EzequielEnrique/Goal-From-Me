@@ -21,12 +21,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.GameViewModel
+import kotlinx.coroutines.delay
 import com.goalfromme.ai.AiDirector
 import com.goalfromme.engine.Activity
 import com.goalfromme.engine.Captaincy
@@ -62,18 +65,39 @@ private fun dec(v: Float, d: Int = 2) = String.format(es, "%.${d}f", v)
 @Composable
 fun HubScreen(vm: GameViewModel) {
     val c = vm.career ?: return
+    // La primera vez que se abre cada pestaña Compose tiene que cargar clases, fuentes y armar todo desde cero, y eso
+    // congelaba el juego unos segundos al tocarla. Se evita "calentándolas" una por una, invisibles, apenas aparece el menú.
+    var warm by remember { mutableStateOf(-1) }
+    LaunchedEffect(Unit) {
+        delay(700)
+        for (t in 0..4) {
+            if (t == vm.hubTab) continue
+            warm = t
+            delay(450)
+        }
+        warm = -1
+    }
     Column(Modifier.fillMaxSize()) {
         HubHeader(c)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (vm.hubTab) {
-                0 -> TodayTab(vm, c)
-                1 -> PlayerTab(vm, c)
-                2 -> LeagueTab(c)
-                3 -> ShopTab(vm, c)
-                else -> StoryTab(c)
+            // Abajo de todo y casi transparente (alpha 0 no llegaría a dibujarse): se arma, se mide y se dibuja sin que se note ni reciba toques.
+            if (warm >= 0 && warm != vm.hubTab) {
+                Box(Modifier.fillMaxSize().alpha(0.004f)) { HubTab(warm, vm, c) }
             }
+            HubTab(vm.hubTab, vm, c)
         }
         BottomTabs(vm.hubTab, c.player.traitPoints > 0) { vm.hubTab = it }
+    }
+}
+
+@Composable
+private fun HubTab(tab: Int, vm: GameViewModel, c: Career) {
+    when (tab) {
+        0 -> TodayTab(vm, c)
+        1 -> PlayerTab(vm, c)
+        2 -> LeagueTab(c)
+        3 -> ShopTab(vm, c)
+        else -> StoryTab(c)
     }
 }
 
