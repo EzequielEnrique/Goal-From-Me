@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(vm.screen) {
                     GameAudio.setBed(if (vm.screen == Screen.Match) Bed.STADIUM else Bed.MENU)
                     if (vm.screen != Screen.Match) com.goalfromme.audio.Relator.stop()
+                    // Los gritos de gol se bajan de antemano (voz neuronal) para que suenen al instante.
+                    if (vm.screen == Screen.PreMatch) com.goalfromme.audio.Relator.prefetch()
                 }
                 Box(Modifier.fillMaxSize().background(C.Bg)) {
                     AnimatedContent(

@@ -174,6 +174,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val c = if (fresh.isEmpty()) c0 else CareerEngine.registerSkills(c0)
         if (fresh.isNotEmpty()) newSkills = newSkills + fresh
         career = c
+        com.goalfromme.audio.Relator.setLeague(c.realWorld)
         store.save(c)
         slots = slots.toMutableList().also { it[activeSlot] = c }
     }
@@ -194,6 +195,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { c }) { loaded ->
             activeSlot = slot
             career = loaded
+            com.goalfromme.audio.Relator.setLeague(loaded.realWorld)
             lastDay = null
             message = null
             hubTab = 0

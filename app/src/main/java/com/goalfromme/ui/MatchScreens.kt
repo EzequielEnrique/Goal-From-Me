@@ -390,25 +390,26 @@ private fun RatingStrip(name: String, live: LiveState, speed: Int, onSpeed: (Int
     }
 }
 
+/** El relato va todo en el mismo color: sólo lo que hace tu personaje se resalta (fondo y barra lateral). */
 @Composable
 private fun FeedRow(item: FeedItem) {
-    val color = when (item.kind) {
-        FeedKind.GOAL_MINE -> C.Lime
-        FeedKind.GOAL_OPP -> C.Red
-        FeedKind.MY_GOOD -> C.Text
-        FeedKind.MY_BAD -> C.Amber
-        FeedKind.MY_BIG -> C.Sky
-        FeedKind.CARD -> C.Amber
-        FeedKind.SUB -> C.Sky
-        FeedKind.WHISTLE -> C.Text
-        FeedKind.INFO -> C.Muted
-    }
-    val isGoal = item.kind == FeedKind.GOAL_MINE || item.kind == FeedKind.GOAL_OPP
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+    val hi = item.highlight
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .then(if (hi) Modifier.clip(PxShape).background(C.Surface2) else Modifier)
+            .padding(horizontal = if (hi) 8.dp else 0.dp, vertical = if (hi) 6.dp else 3.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (hi) {
+            Box(Modifier.width(4.dp).height(24.dp).background(C.Lime))
+            Hspace(8.dp)
+        }
         Text(item.label, style = T.Body.copy(color = C.Faint), modifier = Modifier.width(52.dp))
         Text(
             item.text,
-            style = (if (isGoal) T.Title else T.Body).copy(color = color),
+            style = (if (hi) T.Title else T.Body).copy(color = C.Text),
             modifier = Modifier.weight(1f),
         )
         item.delta?.let {

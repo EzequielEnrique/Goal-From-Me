@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Mood
 import com.goalfromme.audio.Relator
 import com.goalfromme.audio.Sfx
 import com.goalfromme.scene.SceneOutcome
@@ -114,7 +115,15 @@ fun SceneScreen(
                 }
                 if (sim.caption != caption) {
                     caption = sim.caption
-                    if (sim.phase == SceneSim.Phase.PLAY || sim.phase == SceneSim.Phase.OUTCOME) Relator.say(caption, excited = sim.phase == SceneSim.Phase.PLAY && sim.crowdExcite > .5f)
+                    if (sim.phase == SceneSim.Phase.PLAY || sim.phase == SceneSim.Phase.OUTCOME) {
+                        // Mientras se juega, más emoción cuanto más peligro; al terminar, vibra si salió bien y se lamenta si no.
+                        val mood = when {
+                            sim.phase == SceneSim.Phase.PLAY -> if (sim.crowdExcite > .5f) Mood.EXCITED else Mood.NORMAL
+                            o?.good == true -> Mood.EXCITED
+                            else -> Mood.GROAN
+                        }
+                        Relator.say(caption, mood = mood)
+                    }
                 }
             }
         }

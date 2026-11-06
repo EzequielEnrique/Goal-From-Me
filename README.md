@@ -36,10 +36,20 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 
 - **Música** del menú en todas las pantallas, **ambiente de estadio** durante el partido, y efectos: clic en cada botón,
   pase, remate, palo, atajada, hinchada de gol, suspiro, silbatos de inicio, entretiempo y final.
-- **Relator**: lee el relato y la cinemática en voz alta con la voz del sistema (Android TextToSpeech) y grita los goles.
-  Habla en el idioma del juego (español rioplatense si el teléfono tiene esa voz, o inglés). Es una voz de síntesis, no
-  una grabación: cuánto se parece a un relator depende de las voces instaladas en el teléfono.
-- **Ajustes** (la tuerca del título y del menú): volumen de música y de efectos, relator activado/apagado y su volumen.
+- **Relator** (`audio/Relator.kt`, `audio/NarratorProfiles.kt`): lee el relato y la cinemática en voz alta y grita los goles,
+  en el idioma del juego. **Cada liga tiene su relator** (el Tano en Argentina, el Charrúa en Uruguay y Paraguay, el Paisa
+  en Colombia, el Chilango en México, el Madrileño en España…) con su voz, su tono grave, su ritmo y sus muletillas
+  («¡Qué barbaridad!», «¡Madre mía!», «¡Ay, hermano!»). Cada frase se parte y se dice con cadencia: pausas, subida en las
+  exclamaciones, cierre grave, el «gooool» estirado y más fuerte; un gol se grita, una ocasión perdida se lamenta.
+- **Voz**: por defecto, la del sistema (Android TextToSpeech). Android no dice cuáles voces son de hombre, así que en Ajustes se
+  elige la voz de una lista y se prueba al tocarla; la automática prefiere la de mejor calidad del país de la liga. Opcional:
+  **voz neuronal de Google Cloud** (`audio/CloudVoice.kt`), mucho más natural y con una voz de hombre distinta por liga;
+  hace falta la clave propia de Google Cloud Text-to-Speech (se pega en Ajustes y queda solo en el teléfono). Cada frase que
+  baja se guarda en caché (máx. 40 MB), los gritos de gol se bajan antes del partido y, si falla (sin Internet o sin cuota), vuelve a
+  la voz del teléfono. La voz neuronal no se pudo probar con una clave real en el desarrollo.
+- **Relato en pantalla**: todo en el mismo color; sólo se resalta (fondo y barra lateral) lo que hace tu personaje: tu gol, tu
+  asistencia, tus jugadas, tu cambio, tus tarjetas.
+- **Ajustes** (la tuerca del título y del menú): volumen de música y de efectos, relator activado/apagado, su volumen, su voz y la voz neuronal opcional.
   En el partido, el botón **VOZ** lo enciende y apaga al instante.
 - Al terminar el partido el árbitro corre a la pelota, pita con el brazo en alto y el tablero queda quieto.
 - Los sonidos y la música son propios y se generan con `python3 tools/make_sounds.py` (necesita numpy); escribe los

@@ -17,7 +17,10 @@ import kotlin.random.Random
 
 enum class FeedKind { INFO, WHISTLE, GOAL_MINE, GOAL_OPP, MY_GOOD, MY_BAD, MY_BIG, CARD, SUB }
 
-data class FeedItem(val label: String, val text: String, val kind: FeedKind, val delta: Float? = null)
+/** [mine]: lo hizo tu personaje (tu gol, tu asistencia, tu cambio, tu tarjeta). Es lo único que se resalta en el relato. */
+data class FeedItem(val label: String, val text: String, val kind: FeedKind, val delta: Float? = null, val mine: Boolean = false) {
+    val highlight get() = mine || kind == FeedKind.MY_GOOD || kind == FeedKind.MY_BAD || kind == FeedKind.MY_BIG
+}
 
 /** Cada cosa que hizo tu jugador en el partido: lo que se revisa al final. */
 data class MyPlay(
@@ -242,13 +245,13 @@ class MatchEngine(val career: Career, val script: MatchScript) {
             onPitch = true
             everPlayed = true
             val out = myRoster.filter { it.line != 0 }.random(rng).short
-            push(FeedItem(label, Narrator.subIn(rng, player.callName, out), FeedKind.SUB))
+            push(FeedItem(label, Narrator.subIn(rng, player.callName, out), FeedKind.SUB, mine = true))
         }
         val exit = script.exitMinute
         if (onPitch && exit != null && minute >= exit && !(extra > 0)) {
             onPitch = false
             val inName = myRoster.drop(11).random(rng).short
-            push(FeedItem(label, Narrator.subOut(rng, player.callName, inName), FeedKind.SUB))
+            push(FeedItem(label, Narrator.subOut(rng, player.callName, inName), FeedKind.SUB, mine = true))
         }
     }
 
@@ -343,12 +346,12 @@ class MatchEngine(val career: Career, val script: MatchScript) {
             red = true
             onPitch = false
             rating -= .9f
-            push(FeedItem(label, "¡Segunda amarilla! Te vas a las duchas.", FeedKind.CARD))
+            push(FeedItem(label, "¡Segunda amarilla! Te vas a las duchas.", FeedKind.CARD, mine = true))
             plays += MyPlay(label, "Te expulsan por doble amarilla", -.9f, Attr.COMPOSURE, true, "Temple ${player.attr(Attr.COMPOSURE).toInt()}")
         } else {
             yellow = true
             rating -= .15f
-            push(FeedItem(label, "Amarilla para ti. ${script.referee} te tiene en la mira.", FeedKind.CARD))
+            push(FeedItem(label, "Amarilla para ti. ${script.referee} te tiene en la mira.", FeedKind.CARD, mine = true))
             plays += MyPlay(label, "Te muestran amarilla", -.15f, Attr.COMPOSURE, false, "Temple ${player.attr(Attr.COMPOSURE).toInt()}")
         }
     }
@@ -388,14 +391,14 @@ class MatchEngine(val career: Career, val script: MatchScript) {
             SceneOutcome.GOAL -> {
                 myGoals++
                 line.goals++
-                push(FeedItem(label, result.line, FeedKind.GOAL_MINE, result.ratingDelta))
+                push(FeedItem(label, result.line, FeedKind.GOAL_MINE, result.ratingDelta, mine = true))
                 ballY = .02f
                 ballX = .5f
             }
             SceneOutcome.ASSIST -> {
                 myGoals++
                 line.assists++
-                push(FeedItem(label, result.line, FeedKind.GOAL_MINE, result.ratingDelta))
+                push(FeedItem(label, result.line, FeedKind.GOAL_MINE, result.ratingDelta, mine = true))
                 ballY = .02f
                 ballX = .5f
             }
