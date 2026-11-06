@@ -8,6 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import com.goalfromme.data.NetPrefs
+import com.goalfromme.data.PromiedosFeed
+import com.goalfromme.data.SquadCatalog
+import com.goalfromme.data.SquadSync
+import com.goalfromme.engine.RealSquads
+import com.goalfromme.model.DiaryEntry
+import com.goalfromme.model.DiaryKind
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.goalfromme.data.SaveStore
@@ -200,12 +208,31 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startCareer(input: NewPlayerInput) {
-        withLoading(
-            "Creando tu mundo",
-            listOf("Armando las ligas…", "Generando los clubes y los planteles…", "Sorteando tus estadísticas…", "Preparando el calendario y las copas…"),
-            2400,
-            { WorldGen.newCareer(input, System.nanoTime()) },
-        ) { c ->
+        val app = getApplication<Application>()
+        val title = "Creando tu mundo"
+        val steps = listOf("Armando las ligas…", "Generando los clubes y los planteles…", "Sorteando tus estadísticas…", "Preparando el calendario y las copas…")
+        loading = LoadingState(title, 0f, steps.first())
+        viewModelScope.launch {
+            val t0 = System.currentTimeMillis()
+            // 1) El mundo (rápido). La barra va hasta el 35%.
+            val world = async(Dispatchers.Default) { WorldGen.newCareer(input, System.nanoTime()) }
+            while (!world.isCompleted) {
+                val p = ((System.currentTimeMillis() - t0) / 2400f).coerceIn(0f, .35f)
+                loading = LoadingState(title, p, steps[(p / .35f * steps.size).toInt().coerceIn(0, steps.lastIndex)])
+                delay(40)
+            }
+            var c = world.await()
+            // 2) Los planteles reales: la foto que trae el juego, y lo último de Internet si hay conexión. Del 35% al 95%.
+            if (c.clubs.any { it.country.isNotEmpty() }) {
+                loading = LoadingState(title, .36f, "Buscando los planteles reales…")
+                c = withContext(Dispatchers.IO) { realSquads(app, c) { done, total ->
+                    val p = .36f + .59f * (if (total == 0) 1f else done.toFloat() / total)
+                    loading = LoadingState(title, p, if (total == 0) "Cargando los planteles guardados…" else "Bajando planteles actuales… ($done de $total clubes)")
+                } }
+            }
+            loading = LoadingState(title, 1f, steps.last())
+            delay(160)
+            loading = null
             lastDay = null
             message = null
             hubTab = 0
@@ -214,6 +241,37 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             introFromHub = false
             screen = Screen.Intro
         }
+    }
+
+    /**
+     * Pone los planteles reales a los clubes de la carrera: primero lo que ya hay (foto de la app y caché) y, si el jugador lo
+     * permite y hay conexión, se actualiza desde Internet empezando por su club y su liga. Lo que no se logra bajar queda con
+     * la foto; lo que no tiene datos, con planteles inventados como siempre.
+     */
+    private suspend fun realSquads(app: Application, career: Career, onProgress: (Int, Int) -> Unit): Career {
+        val catalog = SquadCatalog(app)
+        var known = catalog.merged()
+        val clubs = career.clubs.filter { it.country.isNotEmpty() }
+        val mine = career.club
+        val order = clubs.sortedWith(compareBy({ it.id != mine.id }, { it.tier != mine.tier }, { -it.tier }))
+        val wanted = order.map { RealSquads.clubKey(it.country, it.name) }
+        var updated = 0
+        if (NetPrefs.squadsOnline) {
+            val r = SquadSync.refresh(known, wanted, { path -> PromiedosFeed.download(path) }, onProgress = onProgress)
+            catalog.saveCache(r.squads.values.filter { it.atMillis > System.currentTimeMillis() - 24L * 3600_000 })
+            known = r.squads
+            updated = r.updated
+        }
+        val today = java.time.LocalDate.now()
+        val withSquads = career.copy(clubs = RealSquads.assign(career.clubs, known, today))
+        val n = withSquads.clubs.count { it.squad.isNotEmpty() }
+        if (n == 0) return withSquads
+        val text = if (updated > 0) {
+            "Los planteles de $n clubes son de verdad (nombres y posiciones de ${today.year}): $updated clubes se bajaron de Internet hoy y el resto de la foto que trae el juego. De acá en más cambian solos: pases, cesiones y retiros."
+        } else {
+            "Los planteles de $n clubes son de verdad (nombres y posiciones de ${today.year}), de la foto que trae el juego. De acá en más cambian solos: pases, cesiones y retiros."
+        }
+        return withSquads.copy(diary = withSquads.diary + DiaryEntry(withSquads.day, "Planteles reales", text, DiaryKind.HITO))
     }
 
     fun doActivity(activity: Activity, intensity: Intensity) {

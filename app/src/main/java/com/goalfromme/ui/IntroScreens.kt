@@ -62,6 +62,7 @@ private val TUTORIAL = listOf(
             "Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y se simula con tus estadísticas, tus habilidades y la suerte.",
             "No hay dos partidos iguales: el clima, el rival, el marcador y tu situación cambian lo que te toca vivir.",
             "Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional).",
+            "Hay música, efectos y un relator con voz que cuenta las jugadas y grita los goles (en el idioma del juego). Desde el engranaje del menú o la barra del partido puedes bajar el volumen o apagar el relator sin perder la música.",
         ),
     ),
     TutorialPage(
@@ -86,6 +87,22 @@ private val TUTORIAL = listOf(
             "Todo el dinero es en dólares (US$). Cobras el sueldo una vez por mes (12 pagos por temporada), más primas por partido, gol y asistencia. Al firmar un contrato lo ves con una firma de verdad.",
             "Puedes leer tu contrato en la pestaña JUGADOR: duración, rol prometido y condiciones para renovar.",
             "En la TIENDA compras fama (fotos, publicidad, representante), mejoras de entrenamiento, salud y botines. Los precios suben a medida que ganas más.",
+        ),
+    ),
+    TutorialPage(
+        "Festejos y cinta de capitán",
+        listOf(
+            "En JUGADOR > Tu pinta eliges tu festejo entre 13 (baile, voltereta, deslizarte de rodillas, besar el escudo…) y lo pruebas en vivo. Lo ves en la jugada cada vez que metes un gol.",
+            "La cinta de capitán no se elige: te la da el club cuando te ganas el vestuario. Piden partidos en el club, confianza del DT, edad, una media a la altura del plantel y buena nota reciente. En JUGADOR ves qué te falta.",
+            "La cinta es del club que te la dio: si te vas o te prestan, se queda. Y si el DT deja de confiar en ti, te la saca.",
+        ),
+    ),
+    TutorialPage(
+        "Clubes y jugadores reales",
+        listOf(
+            "Al fichar por un club real, los planteles son de verdad: nombres y posiciones actuales en 14 ligas. Lo que se estima es el nivel de cada jugador. En las demás ligas los jugadores son inventados.",
+            "En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.",
+            "Cada vez que empiezas una carrera nueva se bajan los planteles actuales por Internet (puedes apagarlo en Ajustes; sin conexión se usan los que trae el juego). Después cambian solos: cada temporada hay pases, cesiones y retiros, y el diario cuenta lo más llamativo.",
         ),
     ),
     TutorialPage(

@@ -20,7 +20,7 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
   primera división: eliges continente, liga y club, con su camiseta, ciudad y estadio. Hay 10 ligas: Liga Profesional
   (Argentina), Brasileirão, Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Primeira Liga, Liga MX y Saudi Pro
   League. Los datos están en `engine/RealWorld.kt` (plantillas 2025/26; los niveles son aproximados y se editan ahí).
-  Los jugadores de los planteles son inventados. En una liga real nadie sube ni baja; las ofertas llegan de clubes
+  Los planteles son reales (ver «Planteles reales»), salvo en 8 ligas donde no hay fuente gratuita. En una liga real nadie sube ni baja de la primera; las ofertas llegan de clubes
   de esa liga.
 - **Tablero**: durante el partido ves a los 22 jugadores moverse (líneas que suben y bajan, pases, presión, remates).
   Cuando llega una ocasión, todos corren a donde esa jugada empieza y recién ahí se corta a la cinemática, que arranca
@@ -133,6 +133,31 @@ El instalable queda en `app/build/outputs/apk/debug/app-debug.apk`. En un celula
 
 Se puede editar el código con Visual Studio Code, pero para compilar usa `./gradlew` o Android Studio.
 
+### Argentina completa y planteles reales
+
+- **Pirámide argentina**: con Argentina, además de la Liga Profesional (30 clubes) hay tres divisiones de abajo con clubes
+  reales: **Primera Nacional** (36), **Primera B Metropolitana** (22) y **Federal A** (36). Se puede empezar en cualquiera
+  (en la creación aparece el selector «División»). Abajo se asciende el primero y desciende el último, y desde la Primera
+  Nacional a la Liga Profesional se llega por pase, como en las otras ligas reales. «Primera B» y «Primera B Metro» son la misma
+  división. Un par de clubes de Federal A quedaron afuera para que el calendario sea de cantidad par.
+- **Planteles reales** (`engine/RealSquads.kt`): los nombres y las posiciones de los jugadores de 14 ligas (Argentina y sus tres
+  divisiones, Brasil, Inglaterra, España, Alemania, Italia, Francia, Portugal, México, Colombia, Chile, Uruguay, Paraguay y EE. UU.)
+  vienen de Promiedos. Ecuador, Perú, Países Bajos, Turquía, Bélgica, Escocia, Japón y Arabia Saudita siguen con jugadores
+  inventados: no hay fuente gratuita con planteles completos. El **nivel** de cada jugador se estima a partir de la fuerza de su club,
+  su edad y su posición (ninguna fuente gratuita publica valoraciones), así que los nombres son reales y los números no.
+- **Al empezar una carrera nueva** (`GameViewModel.startCareer`) se bajan los planteles actuales de los clubes del mundo, con la
+  barra de carga («Bajando planteles actuales… 12 de 40 clubes»): se pide primero tu club y tu liga, de a 6 páginas por vez,
+  con un tope de 25 segundos. Lo que no llega queda con la foto que trae la app (`assets/squads/*.json`) y, si tampoco hay, con
+  jugadores inventados. Cada club se vuelve a bajar como máximo una vez cada 6 horas. Se puede apagar en Ajustes
+  («Actualizar por Internet»). Las carreras que ya existían no se tocan.
+- **El mercado de los demás** (`engine/SquadMarket.kt`): cada temporada nueva los jugadores envejecen y suben o bajan de nivel,
+  los veteranos se retiran, hay pases entre clubes, algunos jóvenes salen cedidos un año y vuelven, y las canteras suben pibes
+  nuevos. En el diario queda «Mercado de pases» con lo más llamativo de tu club y de tu liga.
+- **Actualizar la foto de la app**: `python3 tools/fetch_promiedos.py` baja de Promiedos los planteles (`assets/squads`) y los clubes
+  de las divisiones de abajo (`RealWorldArLower.kt`); con `--update-lists` también cambia en nuestras listas a los clubes que
+  descendieron por los que ascendieron. Pide de a una página, con pausa. Promiedos no tiene API pública: el juego lee los datos que
+  trae el HTML de cada club (`__NEXT_DATA__`), así que si el sitio cambia, el juego sigue con la foto guardada.
+
 ## Estructura
 
 ```
@@ -148,7 +173,7 @@ app/src/main/java/com/goalfromme/
   ui/pixel/    Render pixel-art cenital: PixelStage (cancha, arcos, tribunas, clima y hora), PixelSprites (jugadores
                y pelota hechos de rectángulos), PixelScene (cámara y orquestación), PixelCanvas/PixelDraw (lienzo
                de baja resolución que se agranda sin suavizar)
-  data/        Guardado automático
+  data/        Guardado automático; SquadFeed (planteles desde Promiedos) y SquadCatalog (foto de la app + caché)
 app/src/debug/ Herramientas de revisión visual (solo en builds debug)
 app/src/test/  Pruebas unitarias
 ```
@@ -216,7 +241,7 @@ Los archivos generados (`build/`, `.gradle/`, `local.properties`) no se suben.
 
 ## Licencias
 
-Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL OFL (`FONT_LICENSE_OFL.txt`). Clubes, jugadores y ciudades son ficticios.
+Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL OFL (`FONT_LICENSE_OFL.txt`). Los clubes y jugadores reales que aparecen (nombres, posiciones y edades tomados de Promiedos) se usan solo como datos informativos: el juego no tiene relación con ellos ni usa sus escudos ni imágenes; en las ligas sin fuente y en las divisiones inventadas son ficticios.
 
 ## Carrera, contratos y copas
 
@@ -231,7 +256,7 @@ Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL O
 - **Dos partidas**: la pantalla de inicio tiene dos ranuras independientes (cada una con su jugador); se puede continuar, empezar otra historia encima o borrar. La ranura 1 usa el archivo de siempre.
 - **Apodo del relator**: al crear el jugador hay un campo opcional; vacío, el relator dice el apellido. Si sigue vacío, a partir de la temporada 4 el público te pone un apodo según tu estilo de juego (`PlayStyle.nicknames`).
 - **Minijuegos**: cada entrenamiento tiene 3 ejercicios y el de cada día se sortea (`TrainingVariants`). Los nuevos están en `ui/TrainingMini*.kt` (base `Mini`, coordenadas normalizadas, dificultad `d`); `MiniGamesTest` los juega "a ciegas" para comprobar que terminan con puntaje válido. Probar uno: `--es mode train --es act PASSING --ei variant 1 --ei level 70`.
-- **Ligas** (22): Argentina, Brasil, Colombia, Chile, Uruguay, Ecuador, Paraguay, Perú (Sudamérica); Inglaterra, España, Alemania, Italia, Francia, Portugal, Países Bajos, Turquía, Bélgica, Escocia (Europa); México y MLS (Norteamérica); Arabia Saudita y Japón (Asia). Datos en `engine/RealWorld.kt` y `engine/RealWorldMore.kt` (de memoria, niveles aproximados). La lista de clubes al crear el jugador va en orden alfabético.
+- **Ligas** (22): Argentina, Brasil, Colombia, Chile, Uruguay, Ecuador, Paraguay, Perú (Sudamérica); Inglaterra, España, Alemania, Italia, Francia, Portugal, Países Bajos, Turquía, Bélgica, Escocia (Europa); México y MLS (Norteamérica); Arabia Saudita y Japón (Asia). Datos en `engine/RealWorld.kt`, `engine/RealWorldMore.kt` y `engine/RealWorldArLower.kt` (niveles aproximados; los clubes de las ligas que cubre Promiedos están al día con la temporada actual). La lista de clubes al crear el jugador va en orden alfabético.
 - **Copas** (`engine/Competitions.kt`): copa local de cada país (5 fases, martes); continentales con fase de grupos de 6 fechas y llave (Libertadores, Sudamericana, Champions, Europa League, Conference League, AFC Champions League Elite; miércoles o jueves); Concacaf Champions Cup y Leagues Cup para México y MLS. Clasificas por tu puesto de la temporada anterior, y el campeón de la copa local entra a otra continental si no jugaba una. Apertura/Clausura en Argentina, México, Colombia, Paraguay y Perú.
 - **Dinero en dólares** (`engine/Economy.kt`): el sueldo sale de tu media, la liga (Inglaterra y Arabia pagan más que Paraguay) y el tamaño interno del club; los precios de la tienda crecen con la raíz de lo que cobras.
 - **Inicio**: al crear un jugador se ve primero una ficha con sus estadísticas, luego se pregunta si se quiere el tutorial (`ui/IntroScreens.kt`); se puede volver a abrir desde la pestaña Jugador.

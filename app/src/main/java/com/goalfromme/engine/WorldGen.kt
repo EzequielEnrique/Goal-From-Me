@@ -16,6 +16,7 @@ import com.goalfromme.model.SeasonStats
 import com.goalfromme.model.TIER_NAMES
 import com.goalfromme.model.TableRow
 import com.goalfromme.model.overall
+import kotlin.math.abs
 import kotlin.random.Random
 
 /** Todo el mundo es ficticio: clubes, ciudades y jugadores se generan para cada carrera. */
@@ -141,6 +142,7 @@ object Roster {
     private val LINES = listOf(0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0, 1, 2, 2, 3, 3)
 
     fun of(club: Club): List<NpcPlayer> {
+        if (club.squad.size >= 14) return fromSquad(club)
         val rng = Random(club.seed)
         val used = mutableSetOf<String>()
         val firsts = Names.firstFor(club.country)
@@ -152,6 +154,18 @@ object Roster {
             val base = if (line >= 3) club.attack else if (line == 2) club.quality else club.defense
             val spread = if (i >= 11) rng.nextInt(-8, 1) else rng.nextInt(-5, 6)
             NpcPlayer("$first $last", last, if (i == 0) 1 else i + 1, (base + spread).coerceIn(25f, 94f), line)
+        }
+    }
+
+    /** Once titulares y seis suplentes sacados del plantel real: los mejores de cada línea, con la misma forma de siempre. */
+    private fun fromSquad(club: Club): List<NpcPlayer> {
+        val pool = club.squad.groupBy { it.line }.mapValues { (_, l) -> l.sortedByDescending { it.skill }.toMutableList() }
+        val taken = HashSet<String>()
+        return LINES.mapIndexed { i, line ->
+            val pick = pool[line]?.firstOrNull { taken.add(it.name) }
+                ?: club.squad.filter { it.name !in taken }.minByOrNull { abs(it.line - line) * 100 - it.skill }?.also { taken.add(it.name) }
+                ?: club.squad.first()
+            NpcPlayer(pick.name, pick.short, i + 1, pick.skill, line)
         }
     }
 
@@ -170,12 +184,12 @@ object WorldGen {
         if (real != null) clubs = clubs + Competitions.guestClubs(real.key, clubs.size, rng)
         clubs = Prestige.assign(clubs)
         val leagues = (0..3).map { tier ->
-            val name = if (real != null && tier == 3) real.name else TIER_NAMES[tier]
+            val name = real?.division(tier)?.name ?: TIER_NAMES[tier]
             makeLeague(tier, clubs.filter { it.tier == tier }.map { it.id }, rng, name)
         }
         val player = makePlayer(input, rng)
         // Arrancas en un club un poco mejor que tú: hay que ganarse el lugar. Con un club real, en el que elegiste.
-        val picked = if (real != null) clubs.firstOrNull { it.tier == 3 && it.name == input.realClub } else null
+        val picked = if (real != null) clubs.firstOrNull { it.tier == input.realTier && it.tier <= 3 && it.name == input.realClub && it.country.isNotEmpty() } else null
         val startClub = picked ?: clubs.filter { it.tier == 0 }.minBy { kotlin.math.abs(it.quality - (player.overall + 2.5f)) }
         val isReal = picked != null
         val career = Career(
@@ -185,7 +199,7 @@ object WorldGen {
             leagues = leagues,
             clubId = startClub.id,
             stats = SeasonStats(season = 1, clubName = startClub.name, tier = startClub.tier, startOverall = player.overall),
-            chapter = if (isReal) 4 else 1,
+            chapter = if (picked != null) picked.tier + 1 else 1,
             contract = Contracts.initial(startClub, player, isReal),
             realWorld = if (isReal) real?.key else null,
             diary = listOf(
@@ -194,7 +208,7 @@ object WorldGen {
                     if (isReal) "Capítulo 1: La camiseta de ${startClub.name}" else "Capítulo 1: El pibe nuevo",
                     if (isReal) {
                         "${player.fullName}, ${player.age} años, firma su primer contrato con ${startClub.name} (${startClub.city}). " +
-                            "Le dan el ${player.number} y un lugar entre los suplentes de la ${real?.name}. Todo está por ganarse."
+                            "Le dan el ${player.number} y un lugar entre los suplentes de la ${real?.division(startClub.tier)?.name ?: real?.name}. Todo está por ganarse."
                     } else {
                         "${player.fullName}, ${player.age} años, llega a ${startClub.name}. Le dan una camiseta " +
                             "con el ${player.number} y un lugar en el fondo del banco. Nadie lo conoce todavía."
@@ -223,7 +237,21 @@ object WorldGen {
                 primary = rc.primary, secondary = rc.secondary, seed = rng.nextLong(), country = real.country,
             )
         }
-        return out + generateClubs(rng, 0..2, startId = out.size)
+        // Abajo: la pirámide real si la hay (Argentina), si no, tres divisiones inventadas.
+        if (real.lower.isEmpty()) return out + generateClubs(rng, 0..2, startId = out.size)
+        real.lower.forEachIndexed { i, div ->
+            val tier = 2 - i
+            div.clubs.forEach { rc ->
+                val style = rc.style ?: Names.STYLES[((rc.name.hashCode() % 5) + 5) % 5]
+                val tilt = rng.nextFloat() * 3f - 1.5f
+                out += Club(
+                    id = out.size, name = rc.name, short = rc.short, city = rc.city, stadium = rc.stadium, tier = tier,
+                    attack = rc.quality + tilt, defense = rc.quality - tilt, style = style,
+                    primary = rc.primary, secondary = rc.secondary, seed = rng.nextLong(), country = real.country,
+                )
+            }
+        }
+        return out
     }
 
     private fun makePlayer(input: NewPlayerInput, rng: Random): PlayerState {
@@ -332,6 +360,8 @@ data class NewPlayerInput(
     /** Clave de la liga real (AR, EN…) y nombre del club elegido; null para empezar de abajo con clubes ficticios. */
     val realLeague: String? = null,
     val realClub: String? = null,
+    /** División del club elegido: 3 la primera; en Argentina también 2 (Primera Nacional), 1 (Primera B Metropolitana) y 0 (Federal A). */
+    val realTier: Int = 3,
     /** Cómo lo nombra el relator; vacío = el apellido. */
     val nickname: String = "",
 )

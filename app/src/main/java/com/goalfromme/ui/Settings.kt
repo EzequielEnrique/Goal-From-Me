@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.goalfromme.GameViewModel
 import com.goalfromme.audio.GameAudio
+import com.goalfromme.data.NetPrefs
 import com.goalfromme.i18n.I18n
 import com.goalfromme.i18n.Lang
 
@@ -101,6 +102,16 @@ fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
                     VolumeRow("Voz del relator", GameAudio.narratorVol, GameAudio::changeNarratorVol)
                 }
                 Text("La voz es la del sistema de tu teléfono; el relator cuenta las jugadas y grita los goles.", style = T.Small)
+                Vspace(10.dp)
+                SectionLabel("Planteles reales")
+                Vspace(4.dp)
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                SelectChip(
+                    if (NetPrefs.squadsOnline) "Actualizar por Internet: sí" else "Actualizar por Internet: no",
+                    NetPrefs.squadsOnline,
+                    Modifier.fillMaxWidth(),
+                ) { NetPrefs.changeSquadsOnline(ctx, !NetPrefs.squadsOnline) }
+                Text("Al empezar una carrera nueva se bajan los planteles actuales de los clubes. Sin Internet (o con esto en no) se usan los que trae el juego.", style = T.Small)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Cerrar", style = T.Title.copy(color = C.Text)) } },

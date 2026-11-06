@@ -102,7 +102,7 @@ class SceneDebugActivity : ComponentActivity() {
                             .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
                     ) {
                         val l = com.goalfromme.engine.RealWorld.league(league)
-                        com.goalfromme.ui.ClubPicker(true, l.continent, l.key, l.clubs.first().name, {}, {}, {}, {})
+                        com.goalfromme.ui.ClubPicker(true, l.continent, l.key, l.clubs.first().name, 3, {}, {}, {}, {}, {})
                     }
                 }
             }

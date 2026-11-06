@@ -37,6 +37,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -79,10 +80,16 @@ fun TitleScreen(vm: GameViewModel) {
     var langOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         TitleBackdrop()
+        // Un resplandor lima arriba y un velo más suave abajo: la cancha se ve, pero los textos siguen leyéndose.
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0x33000000), Color(0x00000000), Color(0xE607130E), C.Bg))),
+                .background(Brush.radialGradient(listOf(Color(0x40D9F24A), Color(0x00D9F24A)), center = Offset(540f, 380f), radius = 900f)),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0x00000000), Color(0x9907130E), Color(0xE607130E)))),
         )
         Column(
             Modifier
@@ -170,7 +177,7 @@ private fun TitleBackdrop() {
     val env = remember {
         SceneEnv(
             weather = Weather.SOL,
-            time = TimeOfDay.NOCHE,
+            time = TimeOfDay.TARDE,
             pitch = PitchState.IMPECABLE,
             tier = 3,
             crowd = 1f,
@@ -263,7 +270,9 @@ fun CreationScreen(vm: GameViewModel) {
     var continent by remember { mutableStateOf(RealWorld.CONTINENTS.first()) }
     var leagueKey by remember { mutableStateOf<String?>(null) }
     var pickedClub by remember { mutableStateOf<String?>(null) }
-    val pickedReal = leagueKey?.let { k -> RealWorld.league(k).clubs.firstOrNull { it.name == pickedClub } }
+    // División del club: 3 es la primera; Argentina también deja elegir las de abajo.
+    var division by remember { mutableStateOf(3) }
+    val pickedReal = leagueKey?.let { k -> RealWorld.league(k).division(division)?.clubs?.firstOrNull { it.name == pickedClub } }
 
     val kitA = pickedReal?.let { Color(it.primary) } ?: C.Lime
     val kitB = pickedReal?.let { Color(it.secondary) } ?: C.Bg
@@ -379,10 +388,11 @@ fun CreationScreen(vm: GameViewModel) {
                     LookEditor(look) { look = it }
                 }
                 else -> ClubPicker(
-                    realMode, continent, leagueKey, pickedClub,
-                    onMode = { realMode = it; if (!it) { leagueKey = null; pickedClub = null } },
-                    onContinent = { continent = it; leagueKey = null; pickedClub = null },
-                    onLeague = { leagueKey = it; pickedClub = null },
+                    realMode, continent, leagueKey, pickedClub, division,
+                    onMode = { realMode = it; if (!it) { leagueKey = null; pickedClub = null; division = 3 } },
+                    onContinent = { continent = it; leagueKey = null; pickedClub = null; division = 3 },
+                    onLeague = { leagueKey = it; pickedClub = null; division = 3 },
+                    onDivision = { division = it; pickedClub = null },
                     onClub = { pickedClub = it },
                 )
             }
@@ -404,6 +414,7 @@ fun CreationScreen(vm: GameViewModel) {
                             (number.toIntOrNull() ?: 9).coerceIn(1, 99), look,
                             realLeague = if (realMode) leagueKey else null,
                             realClub = if (realMode) pickedClub else null,
+                            realTier = division,
                             nickname = nick.trim(),
                         ),
                     )
@@ -421,9 +432,11 @@ fun ClubPicker(
     continent: String,
     leagueKey: String?,
     pickedClub: String?,
+    division: Int,
     onMode: (Boolean) -> Unit,
     onContinent: (String) -> Unit,
     onLeague: (String) -> Unit,
+    onDivision: (Int) -> Unit,
     onClub: (String) -> Unit,
 ) {
     Column {
@@ -433,7 +446,7 @@ fun ClubPicker(
         ) { onMode(false) }
         Vspace(8.dp)
         ModeCard(
-            "Fichar por un club real", "Elige un continente, una liga y el club de primera división con su camiseta. Empiezas entre los suplentes.",
+            "Fichar por un club real", "Elige un continente, una liga y un club real con su camiseta (en Argentina, también de las divisiones de abajo). Empiezas entre los suplentes.",
             realMode,
         ) { onMode(true) }
         if (!realMode) return@Column
@@ -452,14 +465,27 @@ fun ClubPicker(
             }
         }
         val league = leagueKey?.let { RealWorld.league(it) } ?: return@Column
+        if (league.lower.isNotEmpty()) {
+            Vspace(14.dp)
+            SectionLabel("División")
+            Vspace(8.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                league.divisions.forEachIndexed { i, d -> SelectChip(d.name, division == 3 - i) { onDivision(3 - i) } }
+            }
+        }
+        val shown = league.division(division) ?: league
         Vspace(8.dp)
-        Text("Copas: " + com.goalfromme.engine.Competitions.namesFor(league.key).joinToString(", ") + ".", style = T.Small)
+        if (division == 3) {
+            Text("Copas: " + com.goalfromme.engine.Competitions.namesFor(league.key).joinToString(", ") + ".", style = T.Small)
+        } else {
+            Text("Jugando abajo no hay copas, pero se sube y se baja: la pirámide es real.", style = T.Small)
+        }
         Vspace(14.dp)
-        SectionLabel("Club (${league.clubs.size})")
+        SectionLabel("Club (${shown.clubs.size})")
         Vspace(8.dp)
-        league.clubs.sortedBy { it.name }.forEach { rc ->
+        shown.clubs.sortedBy { it.name }.forEach { rc ->
             val sel = rc.name == pickedClub
-            val badge = Club(0, rc.name, rc.short, rc.city, rc.stadium, 3, 0f, 0f, ClubStyle.POSESION, rc.primary, rc.secondary, 0L)
+            val badge = Club(0, rc.name, rc.short, rc.city, rc.stadium, division, 0f, 0f, ClubStyle.POSESION, rc.primary, rc.secondary, 0L)
             Row(
                 Modifier
                     .fillMaxWidth()

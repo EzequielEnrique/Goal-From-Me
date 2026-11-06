@@ -1587,3 +1587,34 @@ Sin la cinta	Armband gone
 El DT ya no confía en ti: {0} le dio la cinta a otro.	The coach no longer trusts you: {0} gave the armband to someone else.
 ¡{0} te dio la cinta de capitán!	{0} gave you the captain's armband!
 El DT te sacó la cinta de capitán.	The coach took your captain's armband away.
+Elige un continente, una liga y un club real con su camiseta (en Argentina, también de las divisiones de abajo). Empiezas entre los suplentes.	Pick a continent, a league and a real club with its shirt (in Argentina, also from the lower divisions). You start among the substitutes.
+División	Division
+Jugando abajo no hay copas, pero se sube y se baja: la pirámide es real.	There are no cups down here, but you go up and down: the pyramid is real.
+Temporada {0} · desciende el último; a la primera se llega por pase	Season {0} · the last one is relegated; you reach the top flight by transfer
+Planteles reales	Real squads
+Actualizar por Internet: sí	Update over the Internet: yes
+Actualizar por Internet: no	Update over the Internet: no
+Al empezar una carrera nueva se bajan los planteles actuales de los clubes. Sin Internet (o con esto en no) se usan los que trae el juego.	When you start a new career, the clubs' current squads are downloaded. Without Internet (or with this set to no) the ones that come with the game are used.
+Buscando los planteles reales…	Looking up the real squads…
+Cargando los planteles guardados…	Loading the saved squads…
+Bajando planteles actuales… ({0} de {1} clubes)	Downloading current squads… ({0} of {1} clubs)
+Los planteles de {0} clubes son de verdad (nombres y posiciones de {1}): {2} clubes se bajaron de Internet hoy y el resto de la foto que trae el juego. De acá en más cambian solos: pases, cesiones y retiros.	The squads of {0} clubs are the real ones (names and positions from {1}): {2} clubs were downloaded from the Internet today and the rest come from the snapshot bundled with the game. From now on they change on their own: transfers, loans and retirements.
+Los planteles de {0} clubes son de verdad (nombres y posiciones de {1}), de la foto que trae el juego. De acá en más cambian solos: pases, cesiones y retiros.	The squads of {0} clubs are the real ones (names and positions from {1}), from the snapshot bundled with the game. From now on they change on their own: transfers, loans and retirements.
+Mercado de pases	Transfer market
+{0} deja {1} y firma con {2}.	{0} leaves {1} and signs for {2}.
+{0} sale cedido de {1} a {2}.	{0} goes out on loan from {1} to {2}.
+{0} se retira del fútbol con la camiseta de {1}.	{0} retires from football wearing the {1} shirt.
+{0} se retira del fútbol.	{0} retires from football.
+En total hubo {0} pases, {1} cesiones y {2} retiros destacados entre todos los clubes.	In total there were {0} transfers, {1} loans and {2} notable retirements across all clubs.
+Primera Nacional	Primera Nacional
+Primera B Metropolitana	Primera B Metropolitana
+Federal A	Federal A
+Hay música, efectos y un relator con voz que cuenta las jugadas y grita los goles (en el idioma del juego). Desde el engranaje del menú o la barra del partido puedes bajar el volumen o apagar el relator sin perder la música.	There is music, sound effects and a voiced commentator who calls the plays and shouts the goals (in the game's language). From the gear in the menu or the match bar you can lower the volume or turn the commentator off without losing the music.
+Festejos y cinta de capitán	Celebrations and captain's armband
+En JUGADOR > Tu pinta eliges tu festejo entre 13 (baile, voltereta, deslizarte de rodillas, besar el escudo…) y lo pruebas en vivo. Lo ves en la jugada cada vez que metes un gol.	In PLAYER > Your look you pick your celebration from 13 (dance, flip, knee slide, kiss the badge…) and try it live. You see it in the play every time you score.
+La cinta de capitán no se elige: te la da el club cuando te ganas el vestuario. Piden partidos en el club, confianza del DT, edad, una media a la altura del plantel y buena nota reciente. En JUGADOR ves qué te falta.	The captain's armband can't be picked: the club gives it to you when you win over the dressing room. They ask for matches at the club, the coach's trust, age, a rating on par with the squad and good recent form. In PLAYER you see what's missing.
+La cinta es del club que te la dio: si te vas o te prestan, se queda. Y si el DT deja de confiar en ti, te la saca.	The armband belongs to the club that gave it to you: if you leave or go on loan, it stays. And if the coach stops trusting you, he takes it away.
+Clubes y jugadores reales	Real clubs and players
+Al fichar por un club real, los planteles son de verdad: nombres y posiciones actuales en 14 ligas. Lo que se estima es el nivel de cada jugador. En las demás ligas los jugadores son inventados.	When you sign for a real club, the squads are the real ones: current names and positions in 14 leagues. What is estimated is each player's level. In the other leagues the players are made up.
+En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.	In Argentina you can start in the Liga Profesional, the Primera Nacional, the Primera B Metropolitana or the Federal A. Down there you go up and down; you reach the top flight by transfer, through offers.
+Cada vez que empiezas una carrera nueva se bajan los planteles actuales por Internet (puedes apagarlo en Ajustes; sin conexión se usan los que trae el juego). Después cambian solos: cada temporada hay pases, cesiones y retiros, y el diario cuenta lo más llamativo.	Every time you start a new career the current squads are downloaded over the Internet (you can turn it off in Settings; without a connection the ones bundled with the game are used). After that they change on their own: every season there are transfers, loans and retirements, and the diary tells the most striking ones.

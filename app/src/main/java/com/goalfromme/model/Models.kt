@@ -140,6 +140,8 @@ data class Club(
     val country: String = "",
     /** 0 chico, 1 mediano, 2 grande, 3 gigante dentro de su liga; -1 si no se calculó. Es interno: el jugador no lo ve. */
     val prestige: Int = -1,
+    /** Plantel con nombres reales (vacío: se inventa a partir de [seed], como siempre). Cambia con el tiempo: pases, cesiones, retiros. */
+    val squad: List<SquadMember> = emptyList(),
 ) {
     val quality get() = (attack + defense) / 2f
 }

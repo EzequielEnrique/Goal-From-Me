@@ -49,13 +49,13 @@ Deportes Tolima|TOL|Ibagué|Estadio Manuel Murillo Toro|8A1538|FFD100|56
 Deportivo Cali|CAL|Palmira|Estadio Deportivo Cali|00843D|FFFFFF|54
 Deportivo Pasto|PAS|Pasto|Estadio Departamental Libertad|E4002B|FFD100|46
 Deportivo Pereira|PER|Pereira|Estadio Hernán Ramírez Villegas|FFD100|E4002B|48
-Envigado|ENV|Envigado|Estadio Polideportivo Sur|FF8200|000000|44
+Internacional de Bogotá|INT|Bogotá|Estadio Metropolitano de Techo|FFFFFF|000000|38
 Fortaleza CEIF|FOR|Bogotá|Estadio Metropolitano de Techo|0A2A66|FFFFFF|44
 Independiente Medellín|DIM|Medellín|Estadio Atanasio Girardot|E4002B|0A2A66|58
 Independiente Santa Fe|SFE|Bogotá|Estadio El Campín|E4002B|FFFFFF|56
 Jaguares de Córdoba|JAG|Montería|Estadio Jaraguay|FFD100|0A2A66|44
 Junior|JUN|Barranquilla|Estadio Metropolitano Roberto Meléndez|E4002B|FFFFFF|60|P
-La Equidad|EQU|Bogotá|Estadio Metropolitano de Techo|00843D|FFFFFF|46
+Cúcuta Deportivo|CUC|Cúcuta|Estadio General Santander|FF0000|000000|40
 Llaneros|LLA|Villavicencio|Estadio Bello Horizonte|FFD100|00843D|42
 Millonarios|MIL|Bogotá|Estadio El Campín|0A3D91|FFFFFF|62|S
 Once Caldas|ONC|Manizales|Estadio Palogrande|FFFFFF|000000|52
@@ -63,11 +63,11 @@ Once Caldas|ONC|Manizales|Estadio Palogrande|FFFFFF|000000|52
 
     const val CL = """
 Audax Italiano|AUD|Santiago|Estadio Bicentenario de La Florida|00843D|FFFFFF|46
-Cobreloa|CBL|Calama|Estadio Zorros del Desierto|FF8200|FFFFFF|48
+Deportes Concepción|DEP|Concepción|Estadio Municipal Alcaldesa Ester Roa Rebolledo|492552|FFFFFF|42
 Cobresal|CBS|El Salvador|Estadio El Cobre|FF8200|FFFFFF|46
 Colo-Colo|COL|Santiago|Estadio Monumental David Arellano|FFFFFF|000000|62
 Coquimbo Unido|COQ|Coquimbo|Estadio Francisco Sánchez Rumoroso|FFD100|000000|52
-Deportes Iquique|IQU|Iquique|Estadio Tierra de Campeones|8BB8E8|FFFFFF|42
+Universidad de Concepción|UNI|Concepción|Estadio Municipal Alcaldesa Ester Roa Rebolledo|D39D2F|000000|40
 Deportes La Serena|SER|La Serena|Estadio La Portada|8A1538|FFFFFF|44
 Deportes Limache|LIM|Limache|Estadio Municipal de Limache|FFD100|0A2A66|42
 Everton de Viña del Mar|EVE|Viña del Mar|Estadio Sausalito|0A3D91|FFD100|48
@@ -96,7 +96,7 @@ Nacional de Montevideo|NAC|Montevideo|Estadio Gran Parque Central|FFFFFF|0A3D91|
 Peñarol|PEN|Montevideo|Estadio Campeón del Siglo|FFD100|000000|62|P
 Progreso|PRO|Montevideo|Estadio Parque Abraham Paladino|E4002B|FFD100|42
 Racing de Montevideo|RAC|Montevideo|Estadio Osvaldo Roberto|FFFFFF|000000|44
-River Plate de Montevideo|RIV|Montevideo|Estadio Federico Omar Saroldi|E4002B|FFFFFF|46
+Central Español|CEN|Montevideo|Estadio Parque Palermo|FF0000|000000|38
 """
 
     const val EC = """
@@ -120,14 +120,14 @@ Universidad Católica del Ecuador|UCE|Quito|Estadio Olímpico Atahualpa|0A3D91|F
 
     const val PY = """
 Cerro Porteño|CER|Asunción|La Nueva Olla|0A3D91|E4002B|58
-General Caballero|GCA|Mallorquín|Estadio Ka'arendy|E4002B|0A3D91|42
+Rubio Ñú|RUB|Asunción|Estadio Mauricio Cardozo Ocampo|195D41|FFFFFF|35
 Guaraní|GUA|Asunción|Estadio Rogelio Livieres|FFD100|000000|50
 Libertad|LIB|Asunción|Estadio Dr. Nicolás Leoz|000000|FFFFFF|58|S
 Nacional de Asunción|NAC|Asunción|Estadio Arsenio Erico|E4002B|0A3D91|48
 Olimpia|OLI|Asunción|Estadio Manuel Ferreira|FFFFFF|000000|58
 Recoleta|REC|Asunción|Estadio Nicolás Leoz|0A3D91|FFFFFF|42
-Resistencia|RES|Asunción|Estadio Tomás Beggan|E4002B|FFFFFF|40
-Sol de América|SOL|Villa Elisa|Estadio Luis Alfonso Giagni|FFFFFF|0A3D91|44
+Sportivo San Lorenzo|SPO|Capiatá|Estadio Gunther Vogel|FFFFFF|000000|34
+2 de Mayo|MAY|Pedro Juan Caballero|Estadio Monumental Río Parapití|3126BB|FFFFFF|36
 Sportivo Ameliano|AME|Capiatá|Estadio Ameliano|E4002B|FFFFFF|42
 Sportivo Luqueño|LUQ|Luque|Estadio Feliciano Cáceres|FFD100|0A3D91|44
 Sportivo Trinidense|TRI|Asunción|Estadio Martín Torres|FFFFFF|000000|42

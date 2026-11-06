@@ -517,7 +517,7 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
         SecondaryButton("Ver el tutorial", Modifier.fillMaxWidth(), onClick = vm::openTutorial)
         Vspace(8.dp)
         var langOpen by remember { mutableStateOf(false) }
-        SecondaryButton("Idioma", Modifier.fillMaxWidth()) { langOpen = true }
+        SecondaryButton("Ajustes", Modifier.fillMaxWidth()) { langOpen = true }
         if (langOpen) SettingsDialog(vm) { langOpen = false }
         Vspace(8.dp)
         SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
@@ -559,6 +559,7 @@ private fun LeagueTab(c: Career) {
         Text(up(lg.name), style = T.Display.copy(fontSize = 34.sp))
         Text(
             if (c.realWorld != null && c.club.tier == 3) "Temporada ${c.season} · sin descensos en este formato"
+            else if (c.realWorld != null && c.club.tier == 2) "Temporada ${c.season} · desciende el último; a la primera se llega por pase"
             else "Temporada ${c.season} · ascienden el primero, desciende el último",
             style = T.Small,
         )
@@ -596,7 +597,7 @@ private fun LeagueTab(c: Career) {
             ) {
                 Text(
                     "${i + 1}",
-                    style = T.Body.copy(color = if (i == 0) C.Lime else if (i == rows.lastIndex && c.realWorld == null) C.Red else C.Muted),
+                    style = T.Body.copy(color = if (i == 0) C.Lime else if (i == rows.lastIndex && (c.realWorld == null || c.club.tier < 3)) C.Red else C.Muted),
                     modifier = Modifier.width(26.dp),
                 )
                 Text(club.name, style = T.Body.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

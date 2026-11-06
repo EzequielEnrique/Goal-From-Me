@@ -897,6 +897,8 @@ object CareerEngine {
             yellowAccum = 0,
             suspended = false,
         )
+        // Los demás planteles también se mueven: pases, cesiones, retiros y canteras.
+        next = SquadMarket.offseason(next, Random(c0.seed xor (c0.season * 104729L)))
         if (club.tier + 1 > next.chapter) {
             val chapter = club.tier + 1
             next = next.copy(chapter = chapter).addDiary(

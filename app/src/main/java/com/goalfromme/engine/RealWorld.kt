@@ -21,7 +21,15 @@ data class RealLeague(
     val country: String,
     val name: String,
     val clubs: List<RealClub>,
-)
+    /** Divisiones de abajo con clubes reales, de la más alta (tier 2 del juego) a la más baja. Vacío: abajo hay clubes inventados. */
+    val lower: List<RealLeague> = emptyList(),
+) {
+    /** Todas las divisiones con clubes reales, de la primera hacia abajo (la posición 0 es el tier 3 del juego). */
+    val divisions: List<RealLeague> get() = listOf(this) + lower
+
+    /** La división de un tier del juego (3 = primera) o null si ese tier es inventado. */
+    fun division(tier: Int): RealLeague? = divisions.getOrNull(3 - tier)
+}
 
 /**
  * Las ligas reales que se pueden elegir al crear el jugador. Los planteles son ficticios (nombres inventados);
@@ -57,7 +65,13 @@ object RealWorld {
 
     val LEAGUES: List<RealLeague> by lazy {
         listOf(
-            parse("AR", "Sudamérica", "Argentina", "Liga Profesional", AR),
+            parse("AR", "Sudamérica", "Argentina", "Liga Profesional", AR).copy(
+                lower = listOf(
+                    parse("AR", "Sudamérica", "Argentina", "Primera Nacional", RealWorldArLower.AR2),
+                    parse("AR", "Sudamérica", "Argentina", "Primera B Metropolitana", RealWorldArLower.AR1),
+                    parse("AR", "Sudamérica", "Argentina", "Federal A", RealWorldArLower.AR0),
+                ),
+            ),
             parse("BR", "Sudamérica", "Brasil", "Brasileirão Série A", BR),
             parse("EN", "Europa", "Inglaterra", "Premier League", EN),
             parse("ES", "Europa", "España", "LaLiga", ES),
@@ -98,7 +112,7 @@ Central Córdoba|CCO|Santiago del Estero|Alfredo Terrera|FFFFFF|000000|52
 Defensa y Justicia|DYJ|Florencio Varela|Norberto Tomaghello|FFD100|00843D|54|P
 Estudiantes|EST|La Plata|Jorge Luis Hirschi|E4002B|FFFFFF|65|P
 Gimnasia La Plata|GIM|La Plata|Juan Carmelo Zerillo|FFFFFF|0A2A66|55
-Godoy Cruz|GOD|Mendoza|Malvinas Argentinas|0A3D91|FFFFFF|56
+Gimnasia de Mendoza|GME|Mendoza|Víctor Legrotaglie|FFFFFF|000000|49
 Huracán|HUR|Buenos Aires|Tomás Adolfo Ducó|FFFFFF|E4002B|58|S
 Independiente|IND|Avellaneda|Libertadores de América|E4002B|FFFFFF|62
 Independiente Rivadavia|IRI|Mendoza|Bautista Gargantini|0A3D91|FFFFFF|55
@@ -110,7 +124,7 @@ Racing Club|RAC|Avellaneda|Presidente Perón|6CC3E8|FFFFFF|66|P
 River Plate|RIV|Buenos Aires|Más Monumental|FFFFFF|E4002B|72|S
 Rosario Central|ROS|Rosario|Gigante de Arroyito|0A3D91|FFD100|62
 San Lorenzo|SLO|Buenos Aires|Pedro Bidegain|0A2A66|B50F2D|62
-San Martín de San Juan|SMS|San Juan|Ingeniero Hilario Sánchez|000000|00843D|50
+Estudiantes de Río Cuarto|ERC|Río Cuarto|Ciudad de Río Cuarto|77B8F2|000000|48
 Sarmiento|SAR|Junín|Eva Perón|00843D|FFFFFF|51
 Talleres|TAL|Córdoba|Mario Alberto Kempes|0A3D91|FFFFFF|63
 Tigre|TIG|Victoria|José Dellagiovanna|0A3D91|E4002B|53
@@ -123,21 +137,21 @@ Deportivo Riestra|RIE|Buenos Aires|Guillermo Laza|FFFFFF|000000|48|B
 Atlético Mineiro|CAM|Belo Horizonte|Arena MRV|000000|FFFFFF|68
 Bahia|BAH|Salvador|Arena Fonte Nova|0057B8|E4002B|64
 Botafogo|BOT|Río de Janeiro|Nilton Santos|000000|FFFFFF|70|P
-Ceará|CEA|Fortaleza|Castelão|000000|FFFFFF|56
+Coritiba|COX|Curitiba|Estádio Major Antônio Couto Pereira|FFFFFF|000000|54
 Corinthians|COR|São Paulo|Neo Química Arena|FFFFFF|000000|66
 Cruzeiro|CRU|Belo Horizonte|Mineirão|0057B8|FFFFFF|66
 Flamengo|FLA|Río de Janeiro|Maracanã|C8102E|000000|76|P
 Fluminense|FLU|Río de Janeiro|Maracanã|006B3F|7A1A3A|66|S
-Fortaleza|FOR|Fortaleza|Castelão|0057B8|E4002B|62
+Athletico Paranaense|ATH|Curitiba|Ligga Arena|CC0000|FFFFFF|60
 Grêmio|GRE|Porto Alegre|Arena do Grêmio|0090D4|000000|64
 Internacional|INT|Porto Alegre|Beira-Rio|E4002B|FFFFFF|64
-Juventude|JUV|Caxias do Sul|Alfredo Jaconi|00A650|FFFFFF|52
+Remo|REM|Belém|Estádio Estadual Jornalista Edgar Augusto Proença|000000|FFFFFF|50
 Mirassol|MIR|Mirassol|Maião|FFD100|00843D|54
 Palmeiras|PAL|São Paulo|Allianz Parque|006437|FFFFFF|76|P
 Red Bull Bragantino|RBB|Bragança Paulista|Nabi Abi Chedid|FFFFFF|E4002B|62|P
 Santos|SAN|Santos|Vila Belmiro|FFFFFF|000000|60
 São Paulo|SAO|São Paulo|Morumbi|FFFFFF|E4002B|66
-Sport Recife|SPO|Recife|Ilha do Retiro|E4002B|000000|52
+Chapecoense|CHA|Chapecó|Arena Condá|F9FBFA|000000|49
 Vasco da Gama|VAS|Río de Janeiro|São Januário|000000|FFFFFF|60
 Vitória|VIT|Salvador|Barradão|E4002B|000000|52
 """
@@ -148,7 +162,7 @@ Aston Villa|AVL|Birmingham|Villa Park|670E36|95BFE5|78|P
 Bournemouth|BOU|Bournemouth|Vitality Stadium|DA291C|000000|71|P
 Brentford|BRE|Londres|Gtech Community Stadium|E30613|FFFFFF|70
 Brighton|BHA|Brighton|Amex Stadium|0057B8|FFFFFF|72|S
-Burnley|BUR|Burnley|Turf Moor|6C1D45|99D6EA|62|B
+Coventry City|COV|Coventry|The Coventry Building Society Arena|99CCFF|000000|62
 Chelsea|CHE|Londres|Stamford Bridge|034694|FFFFFF|80
 Crystal Palace|CRY|Londres|Selhurst Park|1B458F|C4122E|71|C
 Everton|EVE|Liverpool|Hill Dickinson Stadium|003399|FFFFFF|68|F
@@ -161,8 +175,8 @@ Newcastle United|NEW|Newcastle|St James' Park|FFFFFF|000000|77|P
 Nottingham Forest|NFO|Nottingham|City Ground|DD0000|FFFFFF|70|C
 Sunderland|SUN|Sunderland|Stadium of Light|EB172B|FFFFFF|62
 Tottenham Hotspur|TOT|Londres|Tottenham Hotspur Stadium|FFFFFF|132257|79|P
-West Ham United|WHU|Londres|London Stadium|7A263A|1BB1E7|69
-Wolverhampton|WOL|Wolverhampton|Molineux|FDB913|000000|67|C
+Hull City|HUL|Hull|The MKM Stadium|E96E24|000000|62
+Ipswich Town|IPS|Ipswich|Portman Road|0055AA|FFFFFF|63
 """
 
     private const val ES = """
@@ -174,14 +188,14 @@ Celta de Vigo|CEL|Vigo|Balaídos|8AC3EE|FFFFFF|66
 Elche|ELC|Elche|Martínez Valero|FFFFFF|00A650|60
 Espanyol|ESP|Cornellà|RCDE Stadium|007FC8|FFFFFF|61
 Getafe|GET|Getafe|Coliseum|005999|FFFFFF|64|B
-Girona|GIR|Girona|Montilivi|CD2534|FFFFFF|67|S
+Deportivo La Coruña|DEP|A Coruña|Estadio Abanca-Riazor|EDF0F3|000000|56
 Levante|LEV|Valencia|Ciutat de València|B4053F|004D98|59
-Mallorca|MLL|Palma|Son Moix|E20613|000000|63|B
+Racing Santander|RAC|Santander|Campos de Sport de El Sardinero|FFFFFF|000000|54
 Osasuna|OSA|Pamplona|El Sadar|D91A21|0A346F|65|F
 Rayo Vallecano|RAY|Madrid|Estadio de Vallecas|FFFFFF|E53027|63|P
 Real Betis|BET|Sevilla|Benito Villamarín|0BB363|FFFFFF|72|S
 Real Madrid|RMA|Madrid|Santiago Bernabéu|FFFFFF|00529F|89|C
-Real Oviedo|OVI|Oviedo|Carlos Tartiere|1D4796|FFFFFF|58
+Málaga|MAL|Málaga|Estadio La Rosaleda|FFFFFF|000000|55
 Real Sociedad|RSO|San Sebastián|Reale Arena|0067B1|FFFFFF|72|S
 Sevilla|SEV|Sevilla|Ramón Sánchez-Pizjuán|FFFFFF|D71920|70
 Valencia|VAL|Valencia|Mestalla|FFFFFF|FF8000|68
@@ -196,7 +210,7 @@ Borussia Dortmund|BVB|Dortmund|Signal Iduna Park|FDE100|000000|82|P
 Eintracht Frankfurt|SGE|Fráncfort|Deutsche Bank Park|E1000F|000000|74|C
 Friburgo|SCF|Friburgo|Europa-Park Stadion|D0021B|000000|68
 Hamburgo|HSV|Hamburgo|Volksparkstadion|FFFFFF|0069B4|60
-Heidenheim|HDH|Heidenheim|Voith-Arena|E2001A|003DA5|58|B
+Paderborn|PAD|Paderborn|Home Deluxe Arena|121212|FFFFFF|51
 Hoffenheim|TSG|Sinsheim|PreZero Arena|1C63B7|FFFFFF|66|P
 Colonia|KOE|Colonia|RheinEnergieStadion|FFFFFF|ED1C24|61
 RB Leipzig|RBL|Leipzig|Red Bull Arena|FFFFFF|DD0741|76|P
@@ -204,9 +218,9 @@ Bayer Leverkusen|B04|Leverkusen|BayArena|E32219|000000|82|S
 Mainz 05|M05|Maguncia|Mewa Arena|C3141E|FFFFFF|63|P
 Borussia Mönchengladbach|BMG|Mönchengladbach|Borussia-Park|FFFFFF|00A650|65
 Bayern München|FCB|Múnich|Allianz Arena|DC052D|0066B2|88|P
-St. Pauli|STP|Hamburgo|Millerntor-Stadion|5C3A21|FFFFFF|58|P
+Schalke 04|SCH|Gelsenkirchen|VELTINS-Arena|082E75|FFFFFF|56
 VfB Stuttgart|VFB|Stuttgart|MHPArena|FFFFFF|E32219|73
-Wolfsburgo|WOB|Wolfsburgo|Volkswagen Arena|65B32E|FFFFFF|64
+Elversberg|ELV|Spiesen-Elversberg|URSAPHARM-Arena an der Kaiserlinde|FFFFFF|000000|50
 """
 
     private const val IT = """
@@ -214,10 +228,10 @@ Atalanta|ATA|Bérgamo|Gewiss Stadium|1E71B8|000000|78|P
 Bologna|BOL|Bolonia|Renato Dall'Ara|A21C26|1A2F5E|71
 Cagliari|CAG|Cagliari|Unipol Domus|9B0F2D|002B5C|58
 Como|COM|Como|Giuseppe Sinigaglia|0F4C9C|FFFFFF|60|S
-Cremonese|CRE|Cremona|Giovanni Zini|C7102E|B0B3B8|53
+Monza|MON|Monza|U-Power Stadium|A53341|FFFFFF|52
 Fiorentina|FIO|Florencia|Artemio Franchi|5B2A86|FFFFFF|69
 Genoa|GEN|Génova|Luigi Ferraris|B5171F|0E2A5C|60
-Hellas Verona|VER|Verona|Marcantonio Bentegodi|FFD200|0A2A66|57
+Frosinone|FRO|Frosinone|Stadio Benito Stirpe|EEAE0D|000000|49
 Inter|INT|Milán|San Siro|0068A8|000000|85|C
 Juventus|JUV|Turín|Allianz Stadium|FFFFFF|000000|80|B
 Lazio|LAZ|Roma|Stadio Olimpico|87D8F7|FFFFFF|72
@@ -225,7 +239,7 @@ Lecce|LEC|Lecce|Via del Mare|FFD100|E30613|54|B
 Milan|MIL|Milán|San Siro|FB090B|000000|79
 Napoli|NAP|Nápoles|Diego Armando Maradona|12A0D7|FFFFFF|80|S
 Parma|PAR|Parma|Ennio Tardini|FFFFFF|FFD200|57
-Pisa|PIS|Pisa|Arena Garibaldi|1E3A8A|000000|52
+Venezia|VEN|Venezia|Stadio Pierluigi Penzo|000000|FFFFFF|50
 Roma|ROM|Roma|Stadio Olimpico|8E1F2F|F0BC42|76
 Sassuolo|SAS|Sassuolo|Mapei Stadium|00A650|000000|60
 Torino|TOR|Turín|Olimpico Grande Torino|8B1A2B|FFFFFF|63|F
@@ -242,9 +256,9 @@ Lille|LIL|Villeneuve-d'Ascq|Pierre-Mauroy|E01E13|1C2C5B|70
 Lorient|LOR|Lorient|Le Moustoir|F58220|000000|54
 Lyon|OLY|Décines|Groupama Stadium|FFFFFF|1E3C8C|72|S
 Marsella|OLM|Marsella|Vélodrome|FFFFFF|2FAEE0|74|P
-Metz|MET|Metz|Saint-Symphorien|6D0F28|FFFFFF|53
+Le Mans|MAN|Le Mans|Stade Marie-Marvingt|EE1132|000000|46
 Mónaco|ASM|Mónaco|Stade Louis II|E30613|FFFFFF|72
-Nantes|NAN|Nantes|La Beaujoire|FFD400|00873E|58
+Troyes|TRO|Troyes|Stade de l'Aube|005EBD|FFFFFF|48
 Niza|NIC|Niza|Allianz Riviera|D0021B|000000|66
 Paris FC|PFC|París|Stade Charléty|1C4F9C|FFFFFF|56
 Paris Saint-Germain|PSG|París|Parc des Princes|004170|DA291C|85|S
@@ -256,7 +270,7 @@ Toulouse|TFC|Toulouse|Stadium de Toulouse|4B2E83|FFFFFF|58
     private const val PT = """
 Alverca|ALV|Alverca do Ribatejo|Complexo Desportivo FC Alverca|E30613|FFFFFF|50
 Arouca|ARO|Arouca|Estádio Municipal de Arouca|FFD200|0A2A66|52
-AVS|AVS|Vila das Aves|Estádio do CD Aves|E30613|FFFFFF|50
+Académico de Viseu|ACA|Viseu|Estádio do Fontelo|0A0A0A|FFFFFF|40
 Benfica|SLB|Lisboa|Estádio da Luz|E30613|FFFFFF|82|P
 Braga|SCB|Braga|Estádio Municipal de Braga|E30613|FFFFFF|70
 Casa Pia|CPI|Lisboa|Estádio Pina Manique|FFFFFF|000000|52|B
@@ -270,7 +284,7 @@ Porto|FCP|Oporto|Estádio do Dragão|0A3D91|FFFFFF|80|P
 Rio Ave|RAV|Vila do Conde|Estádio dos Arcos|00843D|FFFFFF|54
 Santa Clara|SCL|Ponta Delgada|Estádio de São Miguel|E30613|FFFFFF|52
 Sporting CP|SCP|Lisboa|Estádio José Alvalade|00843D|FFFFFF|81|S
-Tondela|TON|Tondela|Estádio João Cardoso|00843D|FFD200|50
+Marítimo|MAR|Funchal|Estádio do Marítimo|076445|FFFFFF|44
 Vitória de Guimarães|VSC|Guimarães|Estádio Dom Afonso Henriques|FFFFFF|000000|62|P
 """
 
@@ -282,7 +296,7 @@ Cruz Azul|CAZ|Ciudad de México|Estadio Olímpico Universitario|0A3D91|FFFFFF|68
 Guadalajara|GDL|Zapopan|Estadio Akron|C8102E|FFFFFF|66
 Juárez|JUA|Ciudad Juárez|Estadio Olímpico Benito Juárez|00843D|000000|52
 León|LEO|León|Estadio León|00843D|FFFFFF|60
-Mazatlán|MAZ|Mazatlán|Estadio El Encanto|5B2A86|FFFFFF|52
+Atlante|ATL|Cancún|Estadio Andrés Quintana Roo|5A0000|FFFFFF|46
 Monterrey|MTY|Guadalupe|Estadio BBVA|0A2A66|FFFFFF|70|S
 Necaxa|NEC|Aguascalientes|Estadio Victoria|C8102E|FFFFFF|54
 Pachuca|PAC|Pachuca|Estadio Hidalgo|FFFFFF|0A3D91|64

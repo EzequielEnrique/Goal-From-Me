@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         // Idioma guardado (si no es español, se leen sus textos antes de dibujar la primera pantalla).
         com.goalfromme.i18n.I18n.init(applicationContext)
         GameAudio.init(applicationContext)
+        com.goalfromme.data.NetPrefs.init(applicationContext)
         setContent {
             GoalTheme {
                 val vm: GameViewModel = viewModel()
