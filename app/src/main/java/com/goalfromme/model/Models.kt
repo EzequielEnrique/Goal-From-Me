@@ -35,6 +35,15 @@ enum class Celebration(val label: String) {
     AVION("El avioncito"),
     CIELO("Señalar al cielo"),
     PUNO("Puño cerrado"),
+    SILENCIO("Silencio, por favor"),
+    BEBE("Mecer al bebé"),
+    CORAZON("Corazón"),
+    BAILE("Baile de la victoria"),
+    DESLIZE("Deslizarse de rodillas"),
+    VOLTERETA("Voltereta"),
+    OIDO("¿No los escucho?"),
+    ESCUDO("Besar el escudo"),
+    REY("Brazos cruzados"),
 }
 
 /** Rasgos: la parte de la personalización que cambia cómo juega. Se ganan muy de a poco. */
@@ -67,7 +76,7 @@ data class Appearance(
     val accColor: Int = 0,
     /** Mangas largas bajo la camiseta. */
     val sleeves: Boolean = false,
-    /** Brazalete de capitán. */
+    /** Brazalete de capitán. No se elige: lo decide el club (ver `Captaincy`); se pone al armar la escena. */
     val armband: Boolean = false,
     val lowSocks: Boolean = false,
 )
@@ -344,6 +353,8 @@ data class Career(
     val retired: Boolean = false,
     /** Clave de la liga real elegida al crear el jugador (AR, EN, ES…); null en el mundo ficticio. */
     val realWorld: String? = null,
+    /** Club que te dio la cinta de capitán (-1: ninguno). */
+    val captainClubId: Int = -1,
 ) {
     fun tierName(t: Int): String = leagues.getOrNull(t)?.name ?: TIER_NAMES.getOrElse(t) { "" }
     val club get() = clubs.first { it.id == clubId }

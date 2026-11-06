@@ -123,8 +123,9 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
     private var u = 1f
     private var flip = 1
     private var yoff = 0f
+    private var xoff = 0f
 
-    private fun sx(lx: Float) = fx + flip * (lx * u).roundToInt()
+    private fun sx(lx: Float) = fx + flip * ((lx + xoff) * u).roundToInt()
     private fun sy(ly: Float) = fy - ((ly + yoff) * u).roundToInt()
 
     private fun r(x0: Float, y0: Float, x1: Float, y1: Float, col: Int) {
@@ -234,6 +235,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         if (fx < -30 || fx > p.w + 30 || fy < -40 || fy > p.h + 40) return
         cv = c
         yoff = 0f
+        xoff = 0f
         val kit = kitFor(a)
         val me = a.side == Side.ME
         val pose = a.pose
@@ -277,7 +279,32 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
                     c.drawRect(dx.toFloat(), dy.toFloat(), (dx + 2).toFloat(), (dy + 1).toFloat(), fill)
                 }
             }
-            else -> standing(a, kit, view, pose, moving, run, clock, seed, hd)
+            else -> {
+                val ck = if (pose == Pose.CELEBRATE) celebKind(a) else null
+                if (ck == Celebration.VOLTERETA) {
+                    // Vuelta en el aire: el cuerpo gira entero alrededor de la cintura mientras salta.
+                    val pr = flipProgress(a.poseT)
+                    val dir = if (view == View.SIDE && flip < 0) -1f else 1f
+                    c.save()
+                    c.rotate(-360f * pr * dir, fx.toFloat(), fy - (9f + flipHeight(pr)) * u)
+                    standing(a, kit, view, pose, moving, run, clock, seed, hd)
+                    c.restore()
+                } else if (ck == Celebration.DESLIZE) {
+                    // De rodillas sobre el pasto: lo que está bajo el suelo no se dibuja, y vuela tierra.
+                    c.save()
+                    c.clipRect(0f, 0f, p.w.toFloat(), (fy + 1).toFloat())
+                    standing(a, kit, view, pose, moving, run, clock, seed, hd)
+                    c.restore()
+                    fill.color = withAlpha(0xFFB89868.toInt(), .8f)
+                    val t = (clock * 12f).toInt() % 3
+                    val back = if (view == View.SIDE) -flip else 0
+                    for (i in 0..2) {
+                        val dx = fx + back * ((4f + i * 2f + t) * u).roundToInt() + (i - 1) * u.roundToInt() * (1 - abs(back))
+                        val dy = fy - ((.5f + (i + t) % 3) * u).roundToInt()
+                        c.drawRect(dx.toFloat(), dy.toFloat(), (dx + 2).toFloat(), (dy + 1).toFloat(), fill)
+                    }
+                } else standing(a, kit, view, pose, moving, run, clock, seed, hd)
+            }
         }
         if (me && pose != Pose.CELEBRATE) arrow(c, a, fy, clock)
     }
@@ -306,15 +333,31 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
 
     // ---- de pie, en carrera, pateando, saltando, festejando…
 
+    /** El festejo que se ve: sólo el goleador propio muestra el que eligió; los demás levantan los brazos. */
+    private fun celebKind(a: Actor): Celebration = if (a.side == Side.ME && a.showOff) myLook.celebration else Celebration.BRAZOS
+
+    /** Voltereta: un instante de impulso, el giro (0..1) y la caída. */
+    private fun flipProgress(t: Float) = ((t - .25f) / .8f).coerceIn(0f, 1f)
+    private fun flipping(a: Actor) = flipProgress(a.poseT).let { it > .01f && it < .99f }
+    private fun flipHeight(p: Float) = sin(PI.toFloat() * p) * 8f
+
     private fun standing(a: Actor, k: Kit, view: View, pose: Pose, moving: Boolean, run: Float, clock: Float, seed: Float, hd: Float) {
+        val ck = if (pose == Pose.CELEBRATE) celebKind(a) else null
         val running = moving && (pose == Pose.RUN || pose == Pose.IDLE || pose == Pose.CONTROL || pose == Pose.FEINT)
         // Cuerpo: sube y baja con cada paso; agachado baja todo.
         yoff = when (pose) {
             Pose.CROUCH -> -3.4f
-            Pose.CELEBRATE -> abs(sin(clock * 9f + seed)) * 2.2f
+            Pose.CELEBRATE -> when (ck) {
+                Celebration.DESLIZE -> -3.8f
+                Celebration.VOLTERETA -> flipHeight(flipProgress(a.poseT))
+                Celebration.BAILE -> abs(sin(clock * 8f + seed)) * 1.3f
+                Celebration.REY, Celebration.SILENCIO, Celebration.OIDO, Celebration.BEBE, Celebration.ESCUDO -> abs(sin(clock * 3f + seed)) * .5f
+                else -> abs(sin(clock * 9f + seed)) * 2.2f
+            }
             else -> if (running) abs(run) * .8f else sin(clock * 2.2f + seed) * .25f
         }
-        val tuck = pose == Pose.JUMP || pose == Pose.HEADER
+        if (ck == Celebration.BAILE) xoff = sin(clock * 5f + seed) * 1.1f
+        val tuck = pose == Pose.JUMP || pose == Pose.HEADER || (ck == Celebration.VOLTERETA && flipping(a))
         var liftL = 0f
         var liftR = 0f
         var swing = 0f
@@ -516,15 +559,63 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         @Suppress("UNUSED_VARIABLE") val c2 = crouch
     }
 
-    /** Festejos: brazos arriba, avioncito, señalar al cielo, puño. Los demás siempre con los brazos arriba. */
+    /** Corazón rojo que late sobre la cabeza. */
+    private fun heart(clock: Float) {
+        val red = 0xFFE63946.toInt()
+        val hi = 0xFFFF8A8F.toInt()
+        val b = sin(clock * 9f) * .35f
+        val y = 21f + b
+        r(-3.4f, y + 3f, -1f, y + 4.6f, red); r(1f, y + 3f, 3.4f, y + 4.6f, red)
+        r(-4f, y + 1.8f, 4f, y + 3.2f, red)
+        r(-3.2f, y + .8f, 3.2f, y + 1.9f, red)
+        r(-1.8f, y - .2f, 1.8f, y + .9f, red)
+        r(-.6f, y - 1f, .6f, y - .1f, red)
+        r(-3f, y + 3.4f, -2f, y + 4.2f, hi)
+    }
+
+    /** Festejos: brazos arriba, avioncito, cielo, puño, silencio, bebé, corazón, baile, rodillas, voltereta, oído, escudo, rey. */
     private fun celebrateArms(a: Actor, k: Kit, behind: Boolean, clock: Float) {
         if (behind) return
-        val kind = if (a.side == Side.ME) myLook.celebration else Celebration.BRAZOS
-        when (kind) {
+        when (celebKind(a)) {
             Celebration.BRAZOS -> { armUp(k, -5.4f); armUp(k, 4f) }
             Celebration.AVION -> { armOut(k, -4f); armOut(k, 4f) }
             Celebration.CIELO -> { armDown(k, -5.5f, 0f); armUp(k, 4f); r(3.4f, 18f, 5.4f, 19.2f, k.gloves) }
             Celebration.PUNO -> { armDown(k, -5.5f, 0f); r(4f, 13.6f, 5.6f, 15.6f, k.shirt); r(4f, 15.6f, 6.4f, 17.6f, k.gloves); wristBand(k, 4f, 15.2f, 15.9f, 4f, 5.6f) }
+            Celebration.SILENCIO -> {
+                armDown(k, -5.5f, 0f)
+                r(4f, 11.6f, 5.6f, 14f, k.shirt)
+                r(.4f, 13.6f, 5.6f, 14.8f, k.shirt)
+                r(-.5f, 14.2f, .9f, 16.8f, k.gloves)           // el dedo sobre la boca
+            }
+            Celebration.BEBE -> {
+                val sw = sin(clock * 5f) * .9f
+                r(-2.8f + sw, 9.8f, 3.2f + sw, 12.6f, 0xFFF4EEDD.toInt())   // la mantita
+                r(1.4f + sw, 11.8f, 3.2f + sw, 13.2f, k.skin)
+                r(-4.4f + sw, 10.2f, 4.4f + sw, 11.6f, k.shirt)             // los brazos que lo mecen
+                r(-4.8f + sw, 10f, -3.4f + sw, 11.8f, k.gloves); r(3.4f + sw, 10f, 4.8f + sw, 11.8f, k.gloves)
+            }
+            Celebration.CORAZON -> { armUp(k, -5.4f); armUp(k, 4f); heart(clock) }
+            Celebration.BAILE -> if (sin(clock * 8f) > 0f) { armUp(k, -5.4f); armDown(k, 4.2f, 0f) } else { armDown(k, -5.5f, 0f); armUp(k, 4f) }
+            Celebration.DESLIZE -> { armOut(k, -4f); armOut(k, 4f) }
+            Celebration.VOLTERETA -> if (flipping(a)) { armOut(k, -4f); armOut(k, 4f) } else { armUp(k, -5.4f); armUp(k, 4f) }
+            Celebration.OIDO -> {
+                armDown(k, -5.5f, 0f)
+                val w = sin(clock * 7f) * .6f
+                r(4f, 12.2f, 5.6f, 14f, k.shirt)
+                r(4f, 14f, 5.4f, 16.4f, k.shirt)
+                r(2.8f + w, 15.4f, 5.4f, 17.4f, k.gloves)       // la mano en el oído
+            }
+            Celebration.ESCUDO -> {
+                armDown(k, -5.5f, 0f)
+                r(-2.8f, 11.2f, -1.2f, 12.8f, k.trim)           // el escudo en el pecho
+                val kiss = (clock * 1.4f) % 1f > .5f
+                if (kiss) { r(.8f, 12f, 2.4f, 14.4f, k.shirt); r(-.4f, 14.2f, 1.4f, 16f, k.gloves) }
+                else { r(.6f, 11.6f, 4.6f, 12.8f, k.shirt); r(-1.2f, 11.2f, .8f, 13f, k.gloves) }
+            }
+            Celebration.REY -> {
+                r(-4f, 10.4f, 4f, 11.8f, k.shirt)
+                r(-4.6f, 11.2f, -2.4f, 12.8f, k.gloves); r(2.4f, 11.2f, 4.6f, 12.8f, k.gloves)
+            }
         }
     }
 
@@ -547,7 +638,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         r(-2.9f, 6f, 2.9f, 9.4f, k.shorts)
         // Brazo de atrás.
         val aw = if (running) -run * 1.6f else 0f
-        if (pose == Pose.CELEBRATE) celebrateSide(a, k, true)
+        if (pose == Pose.CELEBRATE) celebrateSide(a, k, true, clock)
         else if (pose == Pose.CATCH) r(.4f, 11.2f, 4.2f, 13f, k.gloves)
         else if (pose == Pose.JUMP || pose == Pose.HEADER || pose == Pose.KICK) r(-.8f, 12.4f, -4.6f, 13.8f, k.gloves)
         else {
@@ -579,7 +670,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
             else -> { r(-2.9f, 15.8f, 1f, 19f, h); r(1f, 17.8f, 2.8f, 19f, h) }
         }
         headband(k, View.SIDE)
-        if (pose == Pose.CELEBRATE) celebrateSide(a, k, false)
+        if (pose == Pose.CELEBRATE) celebrateSide(a, k, false, clock)
         else if (pose == Pose.CATCH) r(.6f, 11.4f, 4.4f, 12.8f, k.gloves)
         else if (pose == Pose.JUMP || pose == Pose.HEADER || pose == Pose.KICK) r(.4f, 12.4f, 4.8f, 13.8f, k.gloves)
         else if (pose == Pose.HEAD_HANDS) r(.2f, 14.6f, 1.6f, 17.4f, k.shirt)
@@ -593,14 +684,28 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         @Suppress("UNUSED_VARIABLE") val c2 = crouch
     }
 
-    private fun celebrateSide(a: Actor, k: Kit, behind: Boolean) {
+    private fun celebrateSide(a: Actor, k: Kit, behind: Boolean, clock: Float) {
         if (behind) return
-        val kind = if (a.side == Side.ME) myLook.celebration else Celebration.BRAZOS
-        when (kind) {
+        when (celebKind(a)) {
             Celebration.BRAZOS -> { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 16.4f, 1.2f, 18.8f, k.gloves) }
-            Celebration.AVION -> { r(-5f, 12.4f, 5f, 13.8f, k.shirt) }
+            Celebration.AVION, Celebration.DESLIZE -> { r(-5f, 12.4f, 5f, 13.8f, k.shirt) }
             Celebration.CIELO -> { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 17f, 1.2f, 19.6f, k.gloves) }
             Celebration.PUNO -> { r(.2f, 13.6f, 1.8f, 16.6f, k.shirt); r(.2f, 16.6f, 2.6f, 18.4f, k.gloves) }
+            Celebration.SILENCIO -> { r(.2f, 12f, 1.6f, 15f, k.shirt); r(1f, 14.6f, 3.8f, 16.2f, k.gloves) }
+            Celebration.BEBE -> {
+                val sw = sin(clock * 5f) * .8f
+                r(.4f + sw, 9.8f, 5f + sw, 12.8f, 0xFFF4EEDD.toInt()); r(3.6f + sw, 12.2f, 5f + sw, 13.4f, k.skin)
+                r(-.4f + sw, 10.2f, 4.2f + sw, 11.6f, k.shirt); r(3.4f + sw, 10f, 4.8f + sw, 11.8f, k.gloves)
+            }
+            Celebration.CORAZON -> { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 16.4f, 1.2f, 18.8f, k.gloves); heart(clock) }
+            Celebration.BAILE -> if (sin(clock * 8f) > 0f) { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 16.4f, 1.2f, 18.8f, k.gloves) } else { r(-.6f, 9.6f, 1f, 13.8f, k.shirt); r(-.6f, 9.4f, 1f, 11.2f, k.gloves) }
+            Celebration.VOLTERETA -> if (flipping(a)) r(-5f, 12.4f, 5f, 13.8f, k.shirt) else { r(-.4f, 13.6f, 1.2f, 18.4f, k.shirt); r(-.4f, 16.4f, 1.2f, 18.8f, k.gloves) }
+            Celebration.OIDO -> { r(-.4f, 12.4f, 1.2f, 15.6f, k.shirt); r(-1.2f + sin(clock * 7f) * .5f, 15.2f, 1.8f, 17.2f, k.gloves) }
+            Celebration.ESCUDO -> {
+                if ((clock * 1.4f) % 1f > .5f) { r(.2f, 12f, 1.8f, 14.8f, k.shirt); r(.8f, 14.4f, 3.2f, 16f, k.gloves) }
+                else { r(.2f, 11.2f, 2.4f, 12.6f, k.shirt); r(1.6f, 11f, 3f, 12.6f, k.gloves) }
+            }
+            Celebration.REY -> { r(-1.2f, 10.4f, 3f, 11.8f, k.shirt); r(2f, 10.2f, 3.4f, 12f, k.gloves) }
         }
     }
 

@@ -74,6 +74,8 @@ class Actor(val spec: ActorSpec, /** Figurante: se ve en la cancha pero no inter
     var maxSpeed = 6f
     var pose = Pose.IDLE
     var poseT = 0f
+    /** Festeja un gol propio: ahí se ve el festejo elegido (en una asistencia, no). */
+    var showOff = false
     var anim = 0f
     var stun = 0f
     var cooldown = 0f
@@ -2180,13 +2182,15 @@ class SceneSim(val spec: SceneSpec) {
             else -> Unit
         }
         outcomeT = when (outcome) {
-            SceneOutcome.GOAL, SceneOutcome.ASSIST -> 3.2f
+            SceneOutcome.GOAL -> 4.6f      // tiempo para lucir el festejo
+            SceneOutcome.ASSIST -> 3.2f
             SceneOutcome.CONCEDED -> 2.6f
             else -> 2.1f
         }
         when (outcome) {
             SceneOutcome.GOAL -> {
                 tag(me, "¡GOL!", TAG_GOOD, 3f)
+                me.showOff = true
                 celebrate(me)
                 mates.forEach { runTo(it, me.x + rng.nextFloat() * 2f - 1f, me.y + rng.nextFloat() * 2f - 1f) }
                 setCam(CamShot.CELEBRATE)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.goalfromme.data.SaveStore
 import com.goalfromme.engine.Activity
+import com.goalfromme.engine.Captaincy
 import com.goalfromme.engine.CareerEngine
 import com.goalfromme.engine.DayReport
 import com.goalfromme.engine.Grade
@@ -357,9 +358,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val e = engine ?: return
         val rep = e.finishReport()
         report = rep
-        update(CareerEngine.applyMatch(c, rep))
+        val next = CareerEngine.applyMatch(c, rep)
+        update(next)
         lastDay = null
-        message = null
+        message = when {
+            Captaincy.isCaptain(next) && !Captaincy.isCaptain(c) -> "¡${next.club.name} te dio la cinta de capitán!"
+            !Captaincy.isCaptain(next) && Captaincy.isCaptain(c) -> "El DT te sacó la cinta de capitán."
+            else -> null
+        }
         screen = Screen.PostMatch
     }
 

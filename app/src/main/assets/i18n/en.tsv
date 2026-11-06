@@ -1561,3 +1561,29 @@ Relator: apagado	Narrator: off
 Voz del relator	Narrator voice
 Elige el idioma de todo el juego. También cambia el idioma del relator.	Choose the language of the whole game. It also changes the narrator's language.
 La voz es la del sistema de tu teléfono; el relator cuenta las jugadas y grita los goles.	The voice is your phone's system voice; the narrator calls the plays and shouts the goals.
+Silencio, por favor	Shh, quiet please
+Mecer al bebé	Rock the baby
+Corazón	Heart
+Baile de la victoria	Victory dance
+Deslizarse de rodillas	Knee slide
+Voltereta	Flip
+¿No los escucho?	Can't hear you!
+Besar el escudo	Kiss the badge
+Brazos cruzados	Arms crossed
+Es el que verás cuando anotes tú. Toca uno para probarlo.	This is the one you'll see when you score. Tap one to try it.
+Cinta de capitán	Captain's armband
+Capitán de {0}	Captain of {0}
+Te la dio el club por tu experiencia y tu nivel. Si el DT deja de confiar en ti, te la saca.	The club gave it to you for your experience and level. If the coach stops trusting you, he takes it away.
+Con la cinta no se juega a préstamo ni sin club: hay que ganársela en el equipo donde juegas.	You can't wear it on loan or without a club: you have to earn it at the team you play for.
+No se elige: te la da el club cuando te ganas el vestuario.	You can't pick it: the club gives it to you when you win over the dressing room.
+Partidos en el club: {0} / {1}	Matches at the club: {0} / {1}
+Confianza del DT: {0} / {1}	Coach's trust: {0} / {1}
+Edad: {0} / {1}	Age: {0} / {1}
+Media vs. el plantel: {0} / {1}	Rating vs. the squad: {0} / {1}
+Nota de los últimos partidos: {0} / {1}	Rating in recent matches: {0} / {1}
+¡Capitán!	Captain!
+Tu experiencia, tu nivel y la confianza del DT hicieron que {0} te entregue la cinta. El vestuario te aplaude.	Your experience, your level and the coach's trust made {0} hand you the armband. The dressing room applauds.
+Sin la cinta	Armband gone
+El DT ya no confía en ti: {0} le dio la cinta a otro.	The coach no longer trusts you: {0} gave the armband to someone else.
+¡{0} te dio la cinta de capitán!	{0} gave you the captain's armband!
+El DT te sacó la cinta de capitán.	The coach took your captain's armband away.

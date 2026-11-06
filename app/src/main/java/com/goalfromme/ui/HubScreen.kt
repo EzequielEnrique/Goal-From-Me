@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.goalfromme.GameViewModel
 import com.goalfromme.ai.AiDirector
 import com.goalfromme.engine.Activity
+import com.goalfromme.engine.Captaincy
 import com.goalfromme.engine.CareerEngine
 import com.goalfromme.engine.Fame
 import com.goalfromme.engine.Grade
@@ -402,7 +403,7 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PlayerPortrait(
-                p.look, Color(c.club.primary), Color(c.club.secondary), p.number,
+                p.look.copy(armband = Captaincy.isCaptain(c)), Color(c.club.primary), Color(c.club.secondary), p.number,
                 Modifier
                     .size(112.dp)
                     .clip(PxShape)
@@ -420,6 +421,8 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
                 Text("Fama: ${Fame.title(c.reputation)} (${c.reputation.toInt()})", style = T.Small.copy(color = C.Amber))
             }
         }
+        Vspace(12.dp)
+        CaptainCard(c)
         Vspace(16.dp)
         SectionLabel("Estilo de juego")
         Vspace(8.dp)
@@ -500,7 +503,7 @@ private fun PlayerTab(vm: GameViewModel, c: Career) {
         }
         if (editing) {
             Vspace(10.dp)
-            LookEditor(p.look) { vm.setLook(it) }
+            LookEditor(p.look, c.club.primary, c.club.secondary) { vm.setLook(it) }
             Vspace(16.dp)
             SectionLabel("Número de camiseta")
             Vspace(8.dp)
@@ -692,5 +695,33 @@ private fun TotalBox(label: String, value: String, modifier: Modifier = Modifier
     ) {
         Text(value, style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
         Text(up(label), style = T.Label)
+    }
+}
+
+
+/** La cinta de capitán no se elige: acá se ve si la tienes y qué falta para ganártela. */
+@Composable
+private fun CaptainCard(c: Career) {
+    val captain = Captaincy.isCaptain(c)
+    Panel {
+      Column {
+        Text(if (captain) "Capitán de ${c.club.name}" else "Cinta de capitán", style = T.Title.copy(color = if (captain) C.Amber else C.Text))
+        Vspace(4.dp)
+        when {
+            captain -> Text("Te la dio el club por tu experiencia y tu nivel. Si el DT deja de confiar en ti, te la saca.", style = T.Small)
+            c.loan != null || c.freeAgent -> Text("Con la cinta no se juega a préstamo ni sin club: hay que ganársela en el equipo donde juegas.", style = T.Small)
+            else -> {
+                Text("No se elige: te la da el club cuando te ganas el vestuario.", style = T.Small)
+                Vspace(6.dp)
+                Captaincy.requirements(c).forEach { r ->
+                    Row {
+                        val col = if (r.ok) C.Lime else C.Muted
+                        Text(if (r.ok) "✔ " else "· ", style = T.Small.copy(color = col))
+                        Text("${r.label}: ${r.have} / ${r.need}", style = T.Small.copy(color = col))
+                    }
+                }
+            }
+        }
+      }
     }
 }

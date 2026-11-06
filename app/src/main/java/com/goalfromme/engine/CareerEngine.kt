@@ -141,7 +141,7 @@ object CareerEngine {
 
         // Terminó la temporada: mercado y balance.
         if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = closeSeason(c)
-        if (c.day % SEASON_DAYS == 0 && c.day > 0) c = startNewSeason(c)
+        if (c.day % SEASON_DAYS == 0 && c.day > 0) c = Captaincy.review(startNewSeason(c))
 
         if (!c.retired && c.pendingEvent == null && !c.hasMatchToday && !c.player.isInjured) {
             val rng = dayRng(c, 77L)
@@ -326,6 +326,7 @@ object CareerEngine {
         )
 
         c = logMatchMilestones(c, rep, objectiveNote)
+        c = Captaincy.review(c)
         if (rep.injuryDays > 0) c = c.addDiary("Lesión", "Te lesionaste ante ${c.clubById(script.oppId).name}: ${rep.injuryDays} días afuera.", DiaryKind.LESION)
         if (suspended) c = c.addDiary("Suspendido", "Te pierdes el próximo partido por acumulación o expulsión.", DiaryKind.PARTIDO)
         return advanceDay(c)

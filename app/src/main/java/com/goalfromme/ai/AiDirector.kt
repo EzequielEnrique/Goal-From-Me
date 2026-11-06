@@ -1,5 +1,6 @@
 package com.goalfromme.ai
 
+import com.goalfromme.engine.Captaincy
 import com.goalfromme.engine.NpcPlayer
 import com.goalfromme.engine.Roster
 import com.goalfromme.model.Attr
@@ -423,7 +424,7 @@ object AiDirector {
             awayPrimary = away.primary,
             stadium = home.stadium,
         )
-        val stats = effectiveStats(c.player, ctx.minutesPlayed)
+        val stats = effectiveStats(c.player, ctx.minutesPlayed).let { it.copy(look = it.look.copy(armband = Captaincy.isCaptain(c))) }
         val sig = signature(type, actors, ctx.script.weather, side)
 
         val late = ctx.minute >= 78

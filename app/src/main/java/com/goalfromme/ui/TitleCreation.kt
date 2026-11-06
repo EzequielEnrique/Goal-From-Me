@@ -502,7 +502,7 @@ private fun ModeCard(title: String, blurb: String, selected: Boolean, onClick: (
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LookEditor(look: Appearance, onChange: (Appearance) -> Unit) {
+fun LookEditor(look: Appearance, primary: Long = 0xFFD9F24A, secondary: Long = 0xFF07130E, onChange: (Appearance) -> Unit) {
     Column {
         SectionLabel("Piel")
         Vspace(8.dp)
@@ -533,7 +533,6 @@ fun LookEditor(look: Appearance, onChange: (Appearance) -> Unit) {
             SelectChip("Muñequera izq.", look.wrist and 1 != 0) { onChange(look.copy(wrist = look.wrist xor 1)) }
             SelectChip("Muñequera der.", look.wrist and 2 != 0) { onChange(look.copy(wrist = look.wrist xor 2)) }
             SelectChip("Mangas largas", look.sleeves) { onChange(look.copy(sleeves = !look.sleeves)) }
-            SelectChip("Brazalete de capitán", look.armband) { onChange(look.copy(armband = !look.armband)) }
             SelectChip("Medias bajas", look.lowSocks) { onChange(look.copy(lowSocks = !look.lowSocks)) }
         }
         Vspace(10.dp)
@@ -542,7 +541,11 @@ fun LookEditor(look: Appearance, onChange: (Appearance) -> Unit) {
         SwatchRow(Palette.accColors, look.accColor) { onChange(look.copy(accColor = it)) }
         Vspace(16.dp)
         SectionLabel("Festejo de gol")
+        Vspace(4.dp)
+        Text("Es el que verás cuando anotes tú. Toca uno para probarlo.", style = T.Small)
         Vspace(8.dp)
+        CelebrationPreview(look, primary, secondary)
+        Vspace(10.dp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Celebration.entries.forEach { c ->
                 SelectChip(c.label, look.celebration == c) { onChange(look.copy(celebration = c)) }
