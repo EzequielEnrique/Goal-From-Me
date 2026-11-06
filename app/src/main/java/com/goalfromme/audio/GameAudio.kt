@@ -2,7 +2,8 @@ package com.goalfromme.audio
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.MediaPlayer
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
@@ -168,26 +169,74 @@ object GameAudio {
         }
     }
 
-    /** Un loop con fundido: sube y baja de volumen suavemente; se pausa cuando llega a cero. */
+    /**
+     * Un loop con fundido: sube y baja de volumen suavemente; se pausa cuando llega a cero.
+     * Usa AudioTrack en modo estático con puntos de loop (MediaPlayer deja un silencio al repetir, y se nota).
+     */
     private class Loop(context: Context, res: Int, private val base: Float) {
-        private val player: MediaPlayer? = runCatching {
-            MediaPlayer.create(context, res)?.apply { isLooping = true; setVolume(0f, 0f) }
-        }.getOrNull()
+        private val track: AudioTrack? = runCatching { build(context, res) }.getOrNull()
         var target = 0f
         private var level = 0f
+        private var playing = false
 
         /** Devuelve true mientras todavía haya fundido en marcha. */
         fun step(): Boolean {
-            val p = player ?: return false
+            val t = track ?: return false
             val goal = target * base
             val d = goal - level
             level = if (kotlin.math.abs(d) < .02f) goal else level + d * .12f
             runCatching {
-                p.setVolume(level, level)
-                if (level > 0.001f && !p.isPlaying) p.start()
-                if (level <= 0.001f && goal <= 0.001f && p.isPlaying) p.pause()
+                t.setVolume(level)
+                if (level > 0.001f && !playing) { t.play(); playing = true }
+                if (level <= 0.001f && goal <= 0.001f && playing) { t.pause(); playing = false }
             }
             return kotlin.math.abs(goal - level) > 0.001f
         }
+
+        private fun build(context: Context, res: Int): AudioTrack {
+            val wav = context.resources.openRawResource(res).use { it.readBytes() }
+            // WAV de PCM 16 bits: se busca el bloque "data" y se lee la frecuencia del bloque "fmt ".
+            var rate = 22050
+            var pos = 12
+            var dataAt = -1
+            var dataLen = 0
+            while (pos + 8 <= wav.size) {
+                val id = String(wav, pos, 4, Charsets.US_ASCII)
+                val len = le32(wav, pos + 4)
+                if (id == "fmt ") rate = le32(wav, pos + 12)
+                if (id == "data") { dataAt = pos + 8; dataLen = minOf(len, wav.size - dataAt); break }
+                pos += 8 + len + (len and 1)
+            }
+            require(dataAt >= 0) { "WAV sin datos" }
+            val frames = dataLen / 2
+            val pcm = ShortArray(frames) { i ->
+                ((wav[dataAt + 2 * i].toInt() and 0xFF) or (wav[dataAt + 2 * i + 1].toInt() shl 8)).toShort()
+            }
+            val t = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build(),
+                )
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(frames * 2)
+                .build()
+            t.write(pcm, 0, frames)
+            t.setLoopPoints(0, frames, -1)
+            t.setVolume(0f)
+            return t
+        }
+
+        private fun le32(b: ByteArray, o: Int) =
+            (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
+                ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
     }
 }

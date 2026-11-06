@@ -339,6 +339,7 @@ def music_menu():
         t0 = bar * 4 * BEAT
         root, tones = CHORDS[PROG[bar]]
         sect = bar // 4          # 0 intro-A, 1 B, 2 A fuerte, 3 B cierre
+        ease = bar >= BARS - 2   # los dos últimos compases aflojan para volver al comienzo sin salto
         # Bajo: raíz, raíz, octava, raíz...
         for step, (off, oct_) in enumerate([(0, 0), (1, 0), (2, 12), (3, 0), (4, 0), (5, 0), (6, 12), (7, 7)]):
             place(buf, t0 + step * BEAT / 2, synth_note(midi(root + oct_), BEAT / 2 * .9, "bass", .55))
@@ -349,15 +350,15 @@ def music_menu():
         for b in range(4):
             tb = t0 + b * BEAT
             if sect >= 1 or bar % 2 == 1 or b % 2 == 0:
-                place(buf, tb, kick_drum() * (.9 if sect else .7))
+                place(buf, tb, kick_drum() * (.9 if sect else .7) * (.75 if ease else 1))
             if b % 2 == 1 and sect >= 0:
-                place(buf, tb, snare() * (.6 if sect < 2 else .8))
-                if sect >= 1:
+                place(buf, tb, snare() * (.6 if sect < 2 else .8) * (.6 if ease else 1))
+                if sect >= 1 and not ease:
                     place(buf, tb, clap() * .6)
-            place(buf, tb, hat() * (.5 if sect == 0 else .9))
-            place(buf, tb + BEAT / 2, hat(open_=(b == 3)) * .8)
-        # Redoble de entrada al final de cada frase.
-        if bar % 4 == 3:
+            place(buf, tb, hat() * (.5 if sect == 0 or ease else .9))
+            place(buf, tb + BEAT / 2, hat(open_=(b == 3)) * (.5 if ease else .8))
+        # Redoble de entrada al final de cada frase (el último compás no: la música se deja caer al comienzo).
+        if bar % 4 == 3 and bar != BARS - 1:
             for i in range(4):
                 place(buf, t0 + 3 * BEAT + i * BEAT / 4, snare() * (.25 + .15 * i))
         # Melodía.
@@ -366,16 +367,23 @@ def music_menu():
         for step, m, ln in phrase:
             ts = t0 + step * BEAT / 2
             place(buf, ts, synth_note(midi(m), ln * BEAT / 2 * .95, kind, .42 if kind == "pulse" else .36))
-            if sect >= 2:   # a partir de la 3ª frase la melodía sube con una octava abajo
+            if sect >= 2 and not ease:   # a partir de la 3ª frase la melodía sube con una octava abajo
                 place(buf, ts, synth_note(midi(m - 12), ln * BEAT / 2 * .95, "brass", .18))
-    # Murmullo de tribuna debajo de todo.
-    crowd = crowd_bed(total + tail, 200, 1800) * .05
-    buf += crowd
-    # Loop sin costura: la cola se suma al comienzo.
+    # Loop sin costura: lo que suena después del último compás (la cola) se suma al comienzo.
     n = int(total * SR)
     body = buf[:n].copy()
     wrap = buf[n:]
     body[:len(wrap)] += wrap
+    # Murmullo de tribuna debajo de todo (filtro circular: empalma solo).
+    body += crowd_bed(total, 200, 1800) * .05
+    # Eco de sala circular: la música del final "resuena" dentro del comienzo y no hay un borde seco al repetir.
+    ir_n = int(.9 * SR)
+    ir = np.zeros(n)
+    ir[:ir_n] = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 5.5)
+    ir[0] = 0
+    ir /= np.sqrt(np.sum(ir ** 2))
+    wet = np.fft.irfft(np.fft.rfft(body) * np.fft.rfft(ir), n)
+    body = body + wet * .22
     return norm(np.tanh(body * 1.1), .85)
 
 
