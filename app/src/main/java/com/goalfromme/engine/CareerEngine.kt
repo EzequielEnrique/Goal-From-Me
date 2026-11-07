@@ -102,6 +102,12 @@ object CareerEngine {
         if (activity != Activity.REST && intensity != Intensity.SUAVE) {
             next = next.copy(trust = (next.trust + .05f).coerceAtMost(100f))
         }
+        next = if (activity == Activity.REST) Metrics.bump(next, Metrics.RESTS) else {
+            var t = Metrics.bump(next, Metrics.TRAININGS)
+            if (grade == Grade.A || grade == Grade.B) t = Metrics.bump(t, Metrics.TRAIN_AB)
+            if (grade == Grade.A) t = Metrics.bump(t, Metrics.TRAIN_A)
+            t
+        }
         if (out.injuryDays > 0) {
             next = next.addDiary("Lesión en la práctica", "Una mala pisada: ${out.injuryDays} días afuera.", DiaryKind.LESION)
         }
@@ -326,6 +332,12 @@ object CareerEngine {
         )
 
         c = logMatchMilestones(c, rep, objectiveNote)
+        if (played) {
+            if (rep.myGoals > rep.oppGoals) c = Metrics.bump(c, Metrics.WINS)
+            if (rep.oppGoals == 0) c = Metrics.bump(c, Metrics.CLEAN_SHEETS)
+            if (rep.line.goals >= 3) c = Metrics.bump(c, Metrics.HAT_TRICKS)
+            if (rep.rating >= 8f) c = Metrics.bump(c, Metrics.BIG_RATINGS)
+        }
         c = Captaincy.review(c)
         if (rep.injuryDays > 0) c = c.addDiary("Lesión", "Te lesionaste ante ${c.clubById(script.oppId).name}: ${rep.injuryDays} días afuera.", DiaryKind.LESION)
         if (suspended) c = c.addDiary("Suspendido", "Te pierdes el próximo partido por acumulación o expulsión.", DiaryKind.PARTIDO)
@@ -386,7 +398,7 @@ object CareerEngine {
         c = when {
             win && last -> {
                 val boost = if (run.continental) 10f else 6f
-                c.copy(reputation = (c.reputation + boost).coerceAtMost(100f), money = c.money + c.contract.monthlyWage)
+                Metrics.bump(c.copy(reputation = (c.reputation + boost).coerceAtMost(100f), money = c.money + c.contract.monthlyWage), Metrics.CUP_TITLES)
                     .addDiary("¡Campeón de ${run.name}!", "${c.club.name} gana la ${run.name} ante ${opp.name}. Una noche para guardar toda la vida.", DiaryKind.HITO)
             }
             win -> c.addDiary("${run.name}: ${run.stageName}", "${c.club.name} deja atrás a ${opp.name} ($my-$their). $note", DiaryKind.PARTIDO)
@@ -552,7 +564,7 @@ object CareerEngine {
         val lg = c.league
         val pos = sortedTable(lg).indexOfFirst { it.clubId == c.clubId } + 1
         c = c.copy(stats = c.stats.copy(endOverall = c.player.overall, finalPosition = pos))
-        if (pos == 1) c = c.addDiary("¡Campeones!", "${c.club.name} gana la ${lg.name}. Lloraste en el vestuario.", DiaryKind.HITO)
+        if (pos == 1) c = Metrics.bump(c, Metrics.LEAGUE_TITLES).addDiary("¡Campeones!", "${c.club.name} gana la ${lg.name}. Lloraste en el vestuario.", DiaryKind.HITO)
         c = c.addDiary(
             "Fin de la temporada ${c.season}",
             "${c.club.name} terminó ${pos}º. Jugaste ${c.stats.apps} partidos, ${c.stats.goals} goles, ${c.stats.assists} asistencias.",
@@ -771,7 +783,7 @@ object CareerEngine {
     }
 
     fun acceptOffer(c: Career, offer: TransferOffer): Career {
-        if (offer.midSeason) return moveMidSeason(c, offer)
+        if (offer.midSeason) return moveMidSeason(c, offer).let { if (offer.loan) it else Metrics.bump(it, Metrics.TRANSFERS) }
         val club = c.clubById(offer.clubId)
         if (offer.renewal) {
             return c.copy(
@@ -795,7 +807,7 @@ object CareerEngine {
             )
         }
         val raisedTier = club.tier > c.club.tier
-        var next = c.copy(
+        var next = Metrics.bump(c, Metrics.TRANSFERS).copy(
             clubId = club.id,
             contract = offer.contract,
             money = c.money + offer.contract.signingBonus,
@@ -860,7 +872,7 @@ object CareerEngine {
             clubs[i] = old.copy(tier = newTier)
             if (id == c0.clubId) {
                 c = if (newTier > old.tier) {
-                    c.addDiary("¡Ascenso!", "${old.name} sube a ${c0.tierName(newTier)}.", DiaryKind.HITO)
+                    Metrics.bump(c, Metrics.PROMOTIONS).addDiary("¡Ascenso!", "${old.name} sube a ${c0.tierName(newTier)}.", DiaryKind.HITO)
                 } else {
                     c.addDiary("Descenso", "${old.name} baja a ${c0.tierName(newTier)}. Duele.", DiaryKind.HITO)
                 }

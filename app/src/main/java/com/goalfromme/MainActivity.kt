@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.goalfromme.audio.Bed
 import com.goalfromme.audio.GameAudio
+import com.goalfromme.notify.Notifier
+import com.goalfromme.notify.NotifyPrefs
 import com.goalfromme.ui.C
 import com.goalfromme.ui.CreationScreen
 import com.goalfromme.ui.GoalTheme
@@ -29,6 +32,8 @@ import com.goalfromme.ui.PressScreen
 import com.goalfromme.ui.TrainingScreen
 
 class MainActivity : ComponentActivity() {
+    private val vm: GameViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -36,6 +41,8 @@ class MainActivity : ComponentActivity() {
         com.goalfromme.i18n.I18n.init(applicationContext)
         GameAudio.init(applicationContext)
         com.goalfromme.data.NetPrefs.init(applicationContext)
+        NotifyPrefs.init(applicationContext)
+        Notifier.ensureChannels(applicationContext)
         setContent {
             GoalTheme {
                 val vm: GameViewModel = viewModel()
@@ -65,6 +72,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }
+                    vm.achievementQueue.firstOrNull()?.let { com.goalfromme.ui.AchievementToast(it, vm::dismissAchievement) }
                 }
             }
         }
@@ -73,10 +81,16 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         GameAudio.setForeground(true)
+        Notifier.foreground = true
+        // Volvió el jugador: se deja de contar avisos sin respuesta y, si cambió el día, hay recompensa y misiones nuevas.
+        Notifier.resetIgnored(applicationContext)
+        vm.refreshDay()
     }
 
     override fun onStop() {
         GameAudio.setForeground(false)
+        Notifier.foreground = false
+        vm.syncReminders()
         super.onStop()
     }
 }

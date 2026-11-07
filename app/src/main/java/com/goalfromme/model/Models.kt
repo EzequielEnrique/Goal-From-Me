@@ -315,6 +315,28 @@ data class TransferOffer(
     val weeklyWage get() = contract.monthlyWage / 4
 }
 
+/** Una misión del día: lo que hay que hacer está en `Rewards.POOL`; [baseline] es el valor de la métrica cuando se asignó. */
+@Serializable
+data class MissionState(val id: String, val baseline: Int, val claimed: Boolean = false)
+
+/**
+ * Recompensa diaria y misiones. Los días son los del calendario real del teléfono (días desde 1970), no los del juego:
+ * es lo que da una razón para volver cada día.
+ */
+@Serializable
+data class DailyBoard(
+    /** Último día real en que se cobró la recompensa diaria (-1: nunca). */
+    val lastClaimDay: Int = -1,
+    /** Días seguidos cobrando; si se salta un día vuelve a 1. */
+    val streak: Int = 0,
+    val bestStreak: Int = 0,
+    val claims: Int = 0,
+    /** Día real al que pertenecen las misiones de abajo. */
+    val missionDay: Int = -1,
+    val missions: List<MissionState> = emptyList(),
+    val missionsDone: Int = 0,
+)
+
 @Serializable
 data class Career(
     val seed: Long,
@@ -357,6 +379,12 @@ data class Career(
     val realWorld: String? = null,
     /** Club que te dio la cinta de capitán (-1: ninguno). */
     val captainClubId: Int = -1,
+    /** Ids de los logros ya conseguidos (ver `engine/Achievements.kt`). */
+    val achievements: Set<String> = emptySet(),
+    /** Contadores que solo suben (victorias, sesiones con nota A, títulos…): de ahí salen logros y misiones. Ver `engine/Metrics.kt`. */
+    val counters: Map<String, Int> = emptyMap(),
+    /** Recompensa diaria y misiones del día (en tiempo real, no en días del juego). */
+    val board: DailyBoard = DailyBoard(),
 ) {
     fun tierName(t: Int): String = leagues.getOrNull(t)?.name ?: TIER_NAMES.getOrElse(t) { "" }
     val club get() = clubs.first { it.id == clubId }

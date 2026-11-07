@@ -3,6 +3,9 @@
     <!-- Para bajar los planteles reales al empezar una carrera. Sin conexión el juego usa los que trae guardados. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Avisos opcionales (recompensa diaria y misiones). Vienen apagados: el permiso se pide recién cuando el jugador los activa en Ajustes. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Para encontrar el motor de voz del teléfono (el relator) en Android 11 o más nuevo. -->
     <queries>
         <intent>

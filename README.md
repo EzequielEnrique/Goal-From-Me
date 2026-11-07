@@ -71,6 +71,36 @@ La dificultad sale de la estadística principal que se entrena (`trainingDifficu
 La nota multiplica lo que sube la estadística: **A ×1,35 · B ×1,1 · C ×0,8 · D ×0,5**. También se puede
 «simular» la sesión (nota C). Descansar no tiene minijuego.
 
+### Metas: logros, recompensa diaria y misiones
+
+La pestaña **METAS** del menú junta tres cosas pensadas para que den ganas de volver (`ui/GoalsScreen.kt`):
+
+- **Recompensa diaria** (`engine/Rewards.kt`): una vez por día *real* (el calendario del teléfono, no los días del juego) se cobra
+  dinero. Cobrar días seguidos sube el premio durante 7 días (×1, ×1,2, ×1,5, ×2, ×2,5, ×3 y ×5 el séptimo); si te saltas un día,
+  la racha vuelve a empezar. El monto escala con tu sueldo igual que los precios de la tienda (`Economy.priceScale`), así que sirve
+  tanto con un club chico como con uno grande. Se retoca en `Rewards.STREAK_MULT` y `Rewards.DAILY_BASE`.
+- **Misiones del día**: tres por día, una de entrenamiento, una de calendario y una de partidos, sorteadas del `Rewards.POOL`.
+  Miden lo que pasa *desde que se asignaron* (contra los contadores de `engine/Metrics.kt`) y se cobran al completarlas.
+- **Logros** (`engine/Achievements.kt`): 55 logros (905 puntos). Al conseguir uno baja un aviso arriba de la pantalla. Se calculan solos
+  a partir de la carrera y de los contadores (`Career.counters`: victorias, notas A, títulos, fichajes…), así que una partida guardada
+  vieja reconoce al abrirse los que ya había cumplido (los que dependen de contadores nuevos arrancan en cero).
+
+Todo se guarda en la partida (`Career.achievements`, `Career.counters`, `Career.board`) y cada ranura tiene lo suyo.
+
+**Vincular los logros con Google Play Games**: cada logro tiene un id estable y la lista para cargarlos en Play Console está en
+[`docs/logros.md`](docs/logros.md). Cuando existan, se pegan los ids en `PlayGames.PLAY_IDS` (`data/PlayGames.kt`) y se conecta el
+SDK escribiendo un `AchievementSink`; el juego ya llama a `PlayGames.sync` cada vez que cambia la partida. Hoy no hace nada.
+
+### Notificaciones (opcionales)
+
+En **Ajustes > Notificaciones** hay dos interruptores, **Recompensa diaria** y **Misiones**, y **los dos vienen apagados**. En Android 13 o
+más nuevo el permiso del sistema recién se pide al encender uno. Usan WorkManager (`notify/Notifier.kt`, `notify/ReminderWorker.kt`):
+
+- Al cerrar el juego se programa el próximo aviso: esta tarde (19:00 la recompensa, 17:00 las misiones) si queda algo sin cobrar, o
+  mañana (10:00 y 12:00) cuando hay premio y misiones nuevas. Al llegar la hora no se avisa si ya cobraste todo o si el juego está abierto.
+- Si el jugador ignora 3 avisos seguidos, se deja de insistir hasta que vuelva a abrir el juego.
+- Los textos se muestran en el idioma elegido en el juego. Las horas están en `Reminders` (`notify/Reminders.kt`).
+
 ### Rueda de prensa y fama
 
 Tras cada partido se puede ir a la rueda de prensa (opcional). Son 3 preguntas que dependen de lo que pasó

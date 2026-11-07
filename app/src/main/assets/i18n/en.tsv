@@ -1629,3 +1629,151 @@ Voz neuronal (Google Cloud): no	Neural voice (Google Cloud): no
 Clave de API de Google Cloud	Google Cloud API key
 Una voz de hombre mucho más natural, distinta en cada liga. Hace falta tu propia clave de Google Cloud Text-to-Speech (tiene cuota gratis mensual); queda guardada solo en tu teléfono. Cada frase que baja se guarda: la segunda vez no usa Internet. Si falla, vuelve a la voz del teléfono.	A much more natural male voice, different in every league. You need your own Google Cloud Text-to-Speech key (it has a free monthly quota); it is stored only on your phone. Every phrase it downloads is saved: the second time it doesn't use the Internet. If it fails, it goes back to the phone's voice.
 Sin la voz neuronal, el relator usa la voz del sistema de tu teléfono: cuenta las jugadas con pausas y entonación, y grita los goles.	Without the neural voice, the commentator uses your phone's system voice: it calls the plays with pauses and intonation, and shouts the goals.
+METAS	GOALS
+Cobra tu premio de cada día, cumple misiones y consigue logros.	Collect your prize every day, complete missions and earn achievements.
+Recompensa diaria	Daily reward
+Racha: {0} día	Streak: {0} day
+Racha: {0} días	Streak: {0} days
+Premio en dólares. El día 7 paga lo más. Si te saltas un día, la racha vuelve a empezar.	Prize in dollars. Day 7 pays the most. If you skip a day, the streak starts over.
+Cobrar {0}	Collect {0}
+Cobrar	Collect
+Ya cobraste hoy. Vuelve mañana: el premio crece cada día seguido.	You already collected today. Come back tomorrow: the prize grows every day in a row.
+Misiones de hoy	Today's missions
+Se renuevan cada día. Cobra el premio apenas las completas.	They renew every day. Collect the prize as soon as you complete them.
+Ya colgaste los botines: no hay misiones.	You hung up your boots: there are no missions.
+Hoy no hay misiones.	There are no missions today.
+Logros	Achievements
+Logro desbloqueado	Achievement unlocked
+Conseguidos: {0} / {1}  ·  {2} puntos	Unlocked: {0} / {1}  ·  {2} points
+Notificaciones	Notifications
+Avisos para que no te pierdas tus premios. Vienen apagados: actívalos solo si quieres.	Reminders so you don't miss your prizes. They come turned off: enable them only if you want.
+Recompensa diaria: sí	Daily reward: yes
+Recompensa diaria: no	Daily reward: no
+Misiones	Missions
+Misiones: sí	Missions: yes
+Misiones: no	Missions: no
+Te avisa cuando tienes dólares para cobrar.	It lets you know when you have dollars to collect.
+Te avisa de las misiones del día y de las que te quedan por cobrar.	It lets you know about the day's missions and the ones you still have to collect.
+Te avisa de las misiones del día.	It lets you know about the day's missions.
+Las notificaciones de este juego están bloqueadas en tu teléfono. Para recibirlas, permítelas desde los ajustes del teléfono (Aplicaciones > Goal From Me > Notificaciones).	This game's notifications are blocked on your phone. To receive them, allow them from your phone's settings (Apps > Goal From Me > Notifications).
+¡Tu recompensa diaria te espera!	Your daily reward is waiting for you!
+Entra a cobrar tus dólares de hoy. Cada día seguido el premio crece.	Come collect today's dollars. The prize grows every day in a row.
+Te quedan misiones por hacer	You still have missions to do
+Complétalas y cobra tus dólares antes de que termine el día.	Complete them and collect your dollars before the day ends.
+¡Hay misiones nuevas!	There are new missions!
+Tres misiones te esperan hoy. Cada una paga dólares.	Three missions are waiting for you today. Each one pays dollars.
+Entrena 2 veces	Train 2 times
+Entrena 4 veces	Train 4 times
+Saca nota A o B en un entrenamiento	Get an A or B grade in a training session
+Saca nota A en un entrenamiento	Get an A grade in a training session
+Avanza 7 días de tu carrera	Advance 7 days of your career
+Avanza 14 días de tu carrera	Advance 14 days of your career
+Descansa un día	Rest for a day
+Responde 3 preguntas en una rueda de prensa	Answer 3 questions at a press conference
+Juega un partido	Play a match
+Juega 2 partidos	Play 2 matches
+Gana un partido	Win a match
+Marca un gol	Score a goal
+Da una asistencia	Give an assist
+Sé la figura de un partido	Be the man of the match
+Juega tu primer partido.	Play your first match.
+Habitual	Regular
+Juega 25 partidos.	Play 25 matches.
+Cien partidos	One hundred matches
+Juega 100 partidos.	Play 100 matches.
+Veterano	Veteran
+Juega 300 partidos.	Play 300 matches.
+Primera victoria	First win
+Gana 25 partidos.	Win 25 matches.
+Ganador	Winner
+Sé la figura de un partido.	Be the man of the match.
+Siempre la figura	Always the star
+Sé la figura de 10 partidos.	Be the man of the match 10 times.
+Partidazo	Great game
+Termina un partido con nota 8 o más.	Finish a match with a rating of 8 or more.
+Valla invicta	Clean sheet
+Juega 5 partidos en los que tu equipo no recibe goles.	Play 5 matches in which your team concedes no goals.
+Marca tu primer gol.	Score your first goal.
+Goleador novato	Rookie scorer
+Marca 10 goles.	Score 10 goals.
+Goleador	Scorer
+Marca 50 goles.	Score 50 goals.
+Máquina de goles	Goal machine
+Marca 100 goles.	Score 100 goals.
+Leyenda del gol	Scoring legend
+Marca 250 goles.	Score 250 goals.
+Hat-trick	Hat-trick
+Marca tres goles en un mismo partido.	Score three goals in a single match.
+Da tu primera asistencia.	Give your first assist.
+Socio del gol	Partner in goals
+Da 25 asistencias.	Give 25 assists.
+Mago del pase	Passing wizard
+Da 100 asistencias.	Give 100 assists.
+Nota A	Grade A
+Saca una A en un entrenamiento.	Get an A in a training session.
+Alumno modelo	Model student
+Saca 25 notas A en los entrenamientos.	Get 25 A grades in training sessions.
+Rata de gimnasio	Gym rat
+Completa 100 entrenamientos.	Complete 100 training sessions.
+Media 50	Rating 50
+Llega a una media de 50.	Reach an overall rating of 50.
+Media 60	Rating 60
+Llega a una media de 60.	Reach an overall rating of 60.
+Media 70	Rating 70
+Llega a una media de 70.	Reach an overall rating of 70.
+Media 80	Rating 80
+Llega a una media de 80.	Reach an overall rating of 80.
+Crack mundial	World-class star
+Llega a una media de 90.	Reach an overall rating of 90.
+Nueva habilidad	New skill
+Desbloquea tu primera habilidad especial.	Unlock your first special skill.
+Todo un artista	A true artist
+Desbloquea todas las habilidades especiales.	Unlock all the special skills.
+Rasgo propio	Your own trait
+Elige tu primer rasgo.	Choose your first trait.
+Llega a 30 de fama.	Reach 30 fame.
+Llega a 50 de fama.	Reach 50 fame.
+Llega a 75 de fama.	Reach 75 fame.
+Primeros ahorros	First savings
+Junta US$ 1.000.	Save up US$ 1,000.
+Cien mil dólares	A hundred thousand dollars
+Junta US$ 100.000.	Save up US$ 100,000.
+Millonario	Millionaire
+Junta US$ 1.000.000.	Save up US$ 1,000,000.
+Primera compra	First purchase
+Compra algo en la tienda.	Buy something in the shop.
+Coleccionista de botines	Boot collector
+Ten 4 pares de botines distintos.	Own 4 different pairs of boots.
+Rueda de prensa	Press conference
+Responde 10 preguntas de los periodistas.	Answer 10 questions from journalists.
+Que el público te bautice con un apodo.	Have the fans give you a nickname.
+Capitán	Captain
+Gánate la cinta de capitán.	Earn the captain's armband.
+Nuevo club	New club
+Ficha por otro club.	Sign for another club.
+Trotamundos	Globetrotter
+Ficha por 5 clubes distintos.	Sign for 5 different clubs.
+Ascenso	Promotion
+Sube de división con tu club.	Move up a division with your club.
+Campeón de copa	Cup champion
+Gana una copa.	Win a cup.
+Campeón de liga	League champion
+Sé campeón de la liga con tu club.	Win the league with your club.
+Un año de carrera	A year of career
+Completa tu primera temporada.	Complete your first season.
+Cinco temporadas	Five seasons
+Completa 5 temporadas.	Complete 5 seasons.
+Una década	A decade
+Completa 10 temporadas.	Complete 10 seasons.
+Colgar los botines	Hang up the boots
+Llega al final de tu carrera y retírate.	Reach the end of your career and retire.
+Racha semanal	Weekly streak
+Cobra la recompensa diaria 7 días seguidos.	Collect the daily reward 7 days in a row.
+Constante	Consistent
+Cobra 30 recompensas diarias.	Collect 30 daily rewards.
+Cobra tu primera recompensa diaria.	Collect your first daily reward.
+Misión cumplida	Mission accomplished
+Completa tu primera misión.	Complete your first mission.
+Misionero	Mission master
+Completa 50 misiones.	Complete 50 missions.
+Gana un partido.	Win a match.

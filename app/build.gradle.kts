@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.serialization.json)
+    implementation(libs.work.runtime)
     debugImplementation(libs.compose.tooling)
     testImplementation(libs.junit)
 }

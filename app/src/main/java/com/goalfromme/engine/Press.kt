@@ -138,6 +138,7 @@ object Press {
             trust = (c.trust + res.trust).coerceIn(0f, 100f),
             player = p.copy(morale = (p.morale + res.morale).coerceIn(0f, 100f)),
         )
+        next = Metrics.bump(next, Metrics.PRESS)
         if (res.backfired || res.fame >= 1f) {
             next = next.copy(
                 diary = next.diary + DiaryEntry(

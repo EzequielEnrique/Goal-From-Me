@@ -16,8 +16,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.TextButton
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -30,6 +36,9 @@ import com.goalfromme.audio.Relator
 import com.goalfromme.data.NetPrefs
 import com.goalfromme.i18n.I18n
 import com.goalfromme.i18n.Lang
+import com.goalfromme.notify.Kind
+import com.goalfromme.notify.Notifier
+import com.goalfromme.notify.NotifyPrefs
 
 private val GEAR = listOf(
     "....XXX....",
@@ -146,10 +155,78 @@ fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
                     Modifier.fillMaxWidth(),
                 ) { NetPrefs.changeSquadsOnline(ctx, !NetPrefs.squadsOnline) }
                 Text("Al empezar una carrera nueva se bajan los planteles actuales de los clubes. Sin Internet (o con esto en no) se usan los que trae el juego.", style = T.Small)
+                Vspace(10.dp)
+                NotificationSettings(vm)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Cerrar", style = T.Title.copy(color = C.Text)) } },
     )
+}
+
+/**
+ * Avisos opcionales para volver al juego: la recompensa diaria y las misiones. Vienen apagados. En Android 13 o más nuevo el
+ * permiso del sistema se pide recién cuando el jugador enciende uno.
+ */
+@Composable
+private fun NotificationSettings(vm: GameViewModel) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var wanted by remember { mutableStateOf<Kind?>(null) }
+    var blocked by remember { mutableStateOf(false) }
+
+    fun apply(k: Kind, on: Boolean) {
+        NotifyPrefs.set(ctx, k, on)
+        vm.syncReminders()
+    }
+
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val k = wanted
+        wanted = null
+        if (granted && k != null) {
+            blocked = false
+            apply(k, true)
+        } else {
+            blocked = true
+        }
+    }
+
+    fun toggle(k: Kind) {
+        when {
+            NotifyPrefs.isOn(k) -> apply(k, false)
+            Notifier.needsPermission(ctx) -> {
+                wanted = k
+                askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> {
+                blocked = false
+                apply(k, true)
+            }
+        }
+    }
+
+    SectionLabel("Notificaciones")
+    Vspace(4.dp)
+    Text("Avisos para que no te pierdas tus premios. Vienen apagados: actívalos solo si quieres.", style = T.Small)
+    Vspace(8.dp)
+    SelectChip(
+        if (NotifyPrefs.daily) "Recompensa diaria: sí" else "Recompensa diaria: no",
+        NotifyPrefs.daily,
+        Modifier.fillMaxWidth(),
+    ) { toggle(Kind.DAILY) }
+    Text("Te avisa cuando tienes dólares para cobrar.", style = T.Small)
+    Vspace(8.dp)
+    SelectChip(
+        if (NotifyPrefs.missions) "Misiones: sí" else "Misiones: no",
+        NotifyPrefs.missions,
+        Modifier.fillMaxWidth(),
+    ) { toggle(Kind.MISSIONS) }
+    Text("Te avisa de las misiones del día y de las que te quedan por cobrar.", style = T.Small)
+    if (blocked || ((NotifyPrefs.daily || NotifyPrefs.missions) && !Notifier.canPost(ctx))) {
+        Vspace(6.dp)
+        Text(
+            "Las notificaciones de este juego están bloqueadas en tu teléfono. Para recibirlas, permítelas desde los ajustes del teléfono (Aplicaciones > Goal From Me > Notificaciones).",
+            style = T.Small.copy(color = C.Amber),
+        )
+    }
 }
 
 @Composable

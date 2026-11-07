@@ -45,6 +45,7 @@ import com.goalfromme.engine.Fame
 import com.goalfromme.engine.Grade
 import com.goalfromme.engine.Intensity
 import com.goalfromme.engine.Progression
+import com.goalfromme.engine.Rewards
 import com.goalfromme.model.Attr
 import com.goalfromme.model.Career
 import com.goalfromme.model.DiaryKind
@@ -70,7 +71,7 @@ fun HubScreen(vm: GameViewModel) {
     var warm by remember { mutableStateOf(-1) }
     LaunchedEffect(Unit) {
         delay(700)
-        for (t in 0..4) {
+        for (t in 0..5) {
             if (t == vm.hubTab) continue
             warm = t
             delay(450)
@@ -86,7 +87,7 @@ fun HubScreen(vm: GameViewModel) {
             }
             HubTab(vm.hubTab, vm, c)
         }
-        BottomTabs(vm.hubTab, c.player.traitPoints > 0) { vm.hubTab = it }
+        BottomTabs(vm.hubTab, c.player.traitPoints > 0, Rewards.hasSomethingToCollect(c, vm.dayStamp)) { vm.hubTab = it }
     }
 }
 
@@ -97,6 +98,7 @@ private fun HubTab(tab: Int, vm: GameViewModel, c: Career) {
         1 -> PlayerTab(vm, c)
         2 -> LeagueTab(c)
         3 -> ShopTab(vm, c)
+        5 -> GoalsTab(vm, c)
         else -> StoryTab(c)
     }
 }
@@ -131,8 +133,8 @@ private fun HubHeader(c: Career) {
 }
 
 @Composable
-private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit) {
-    val tabs = listOf("HOY", "JUGADOR", "LIGA", "TIENDA", "HISTORIA")
+private fun BottomTabs(selected: Int, playerDot: Boolean, goalsDot: Boolean, onPick: (Int) -> Unit) {
+    val tabs = listOf("HOY", "JUGADOR", "LIGA", "TIENDA", "HISTORIA", "METAS")
     Row(
         Modifier
             .fillMaxWidth()
@@ -148,20 +150,18 @@ private fun BottomTabs(selected: Int, playerDot: Boolean, onPick: (Int) -> Unit)
                     .tapClickable { onPick(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        t,
-                        maxLines = 1,
-                        style = T.Label.copy(
-                            fontSize = 8.sp,
-                            color = if (selected == i) C.Lime else C.Muted,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    if (i == 1 && playerDot) {
-                        Hspace(5.dp)
-                        Box(Modifier.size(8.dp).clip(PxShape).background(C.Amber))
-                    }
+                // Con seis pestañas el ancho justo: el texto va más chico y el puntito de aviso se pone en la esquina.
+                Text(
+                    t,
+                    maxLines = 1,
+                    style = T.Label.copy(
+                        fontSize = 7.sp,
+                        color = if (selected == i) C.Lime else C.Muted,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+                if ((i == 1 && playerDot) || (i == 5 && goalsDot)) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 5.dp).size(8.dp).clip(PxShape).background(C.Amber))
                 }
                 if (selected == i) {
                     Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(.7f).height(3.dp).background(C.Lime))

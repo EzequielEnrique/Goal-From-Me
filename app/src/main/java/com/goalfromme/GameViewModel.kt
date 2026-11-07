@@ -13,7 +13,14 @@ import com.goalfromme.data.NetPrefs
 import com.goalfromme.data.PromiedosFeed
 import com.goalfromme.data.SquadCatalog
 import com.goalfromme.data.SquadSync
+import com.goalfromme.data.PlayGames
+import com.goalfromme.engine.Achievement
+import com.goalfromme.engine.Achievements
+import com.goalfromme.engine.Metrics
 import com.goalfromme.engine.RealSquads
+import com.goalfromme.engine.Rewards
+import com.goalfromme.notify.Notifier
+import com.goalfromme.notify.Snapshot
 import com.goalfromme.model.DiaryEntry
 import com.goalfromme.model.DiaryKind
 import kotlinx.coroutines.delay
@@ -169,14 +176,68 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         newSkills = emptyList()
     }
 
+    // ---- logros, recompensa diaria y misiones
+
+    /** Día real de hoy (días desde 1970). Es estado para que la pantalla de metas se actualice si cambia el día con el juego abierto. */
+    var dayStamp by mutableStateOf(Rewards.today())
+        private set
+
+    /** Logros recién conseguidos que todavía no se mostraron en pantalla (se muestran de a uno). */
+    var achievementQueue by mutableStateOf<List<Achievement>>(emptyList())
+        private set
+
+    fun dismissAchievement() {
+        achievementQueue = achievementQueue.drop(1)
+    }
+
     private fun update(c0: Career) {
         val fresh = CareerEngine.newSkills(c0)
-        val c = if (fresh.isEmpty()) c0 else CareerEngine.registerSkills(c0)
+        var c = if (fresh.isEmpty()) c0 else CareerEngine.registerSkills(c0)
         if (fresh.isNotEmpty()) newSkills = newSkills + fresh
+        dayStamp = Rewards.today()
+        c = Rewards.ensureMissions(c, dayStamp)
+        val (withAchievements, got) = Achievements.evaluate(c)
+        c = withAchievements
+        if (got.isNotEmpty()) achievementQueue = achievementQueue + got
         career = c
         com.goalfromme.audio.Relator.setLeague(c.realWorld)
         store.save(c)
         slots = slots.toMutableList().also { it[activeSlot] = c }
+        PlayGames.sync(c)
+    }
+
+    /** Se abrió el juego (o volvió de segundo plano): si cambió el día, hay misiones nuevas y recompensa para cobrar. */
+    fun refreshDay() {
+        dayStamp = Rewards.today()
+        val c = career ?: return
+        if (!c.retired && c.board.missionDay != dayStamp) update(c)
+    }
+
+    fun claimDaily() {
+        val c = career ?: return
+        update(Rewards.claimDaily(c, dayStamp) ?: return)
+    }
+
+    fun claimMission(id: String) {
+        val c = career ?: return
+        update(Rewards.claimMission(c, id) ?: return)
+    }
+
+    /** Lo que sabe el juego para decidir qué avisos mandar: mira todas las partidas guardadas. */
+    private fun reminderSnapshot(): Snapshot? {
+        val alive = slots.filterNotNull().filter { !it.retired }
+        if (alive.isEmpty()) return null
+        val today = Rewards.today()
+        return Snapshot(
+            day = today,
+            dailyPending = alive.any { !Rewards.claimedToday(it, today) },
+            missionsOpen = alive.maxOf { Rewards.openMissions(it, today) },
+        )
+    }
+
+    /** Programa (o cancela) los avisos según lo que el jugador activó en Ajustes. Se llama al cerrar el juego y al cambiar un interruptor. */
+    fun syncReminders() {
+        Notifier.sync(getApplication(), reminderSnapshot())
     }
 
     /** Empezar una historia nueva en la ranura [slot] (si había una, se pisa). */
@@ -194,8 +255,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val c = slots.getOrNull(slot) ?: return
         withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { c }) { loaded ->
             activeSlot = slot
-            career = loaded
-            com.goalfromme.audio.Relator.setLeague(loaded.realWorld)
+            // Pasa por update: asigna las misiones de hoy y reconoce los logros que una partida vieja ya había cumplido.
+            update(loaded)
             lastDay = null
             message = null
             hubTab = 0
@@ -474,9 +535,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         when {
             index in p.ownedBoots -> update(c.copy(player = p.copy(look = p.look.copy(boots = index))))
             c.money >= item.price -> update(
-                c.copy(
-                    money = c.money - item.price,
-                    player = p.copy(ownedBoots = p.ownedBoots + index, look = p.look.copy(boots = index)),
+                Metrics.bump(
+                    c.copy(
+                        money = c.money - item.price,
+                        player = p.copy(ownedBoots = p.ownedBoots + index, look = p.look.copy(boots = index)),
+                    ),
+                    Metrics.PURCHASES,
                 ),
             )
         }

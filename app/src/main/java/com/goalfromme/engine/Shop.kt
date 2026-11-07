@@ -58,6 +58,7 @@ object Shop {
         if (owned(c, item) || c.money < item.price) return null
         var next = c.copy(money = c.money - item.price)
         next = if (item.perSeason) next.copy(shopSeason = next.shopSeason + (id to c.season)) else next.copy(owned = next.owned + id)
+        next = Metrics.bump(next, Metrics.PURCHASES)
         var msg = "Compraste: ${item.name}."
         when {
             id == "photo" -> { next = next.copy(reputation = (next.reputation + 2.5f).coerceAtMost(100f)); msg += " La fama sube." }
