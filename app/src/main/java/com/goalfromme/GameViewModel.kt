@@ -609,6 +609,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         message = text
     }
 
+    fun rentItem(id: String) {
+        val c = career ?: return
+        val (next, text) = com.goalfromme.engine.Shop.rent(c, id) ?: return
+        update(next)
+        message = text
+    }
+
     fun pickTrait(t: Trait) {
         val c = career ?: return
         val p = c.player

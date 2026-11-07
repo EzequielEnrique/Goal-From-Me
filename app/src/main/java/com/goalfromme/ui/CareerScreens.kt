@@ -312,7 +312,7 @@ fun ShopTab(vm: GameViewModel, c: Career) {
                 SelectChip("Botines", page == null) { page = null }
             }
             // La confirmación de la última compra queda a la vista aunque la lista esté scrolleada.
-            vm.message?.takeIf { it.startsWith("Compraste") }?.let {
+            vm.message?.takeIf { it.startsWith("Compraste") || it.startsWith("Alquilaste") }?.let {
                 Vspace(8.dp)
                 Text(it, style = T.Small.copy(color = C.Lime))
             }
@@ -324,6 +324,8 @@ fun ShopTab(vm: GameViewModel, c: Career) {
                 if (cat == null) BootsSection(vm, c) else ShopSection(vm, c, cat)
                 Vspace(14.dp)
                 Text("Tienes ${moneyText(c.money)}. Cobras el sueldo una vez por mes (12 pagos por temporada) y primas por partido.", style = T.Small)
+                Vspace(4.dp)
+                Text("Lo que es para siempre cuesta muchos sueldos: ahorra, o alquila por unos días mientras juntas.", style = T.Small)
             }
         }
     }
@@ -337,7 +339,10 @@ private fun ShopSection(vm: GameViewModel, c: Career, cat: ShopCat) {
     if (available.isEmpty()) {
         Text("Ya tienes todo lo de esta sección.", style = T.Body.copy(color = C.Lime))
     }
-    available.forEach { item -> ShopRow(item, have = false, can = c.money >= item.price) { vm.buyItem(item.id) } }
+    available.forEach { item ->
+        if (item.rentable) RentableRow(vm, c, item)
+        else ShopRow(item, have = false, can = c.money >= item.price) { vm.buyItem(item.id) }
+    }
     if (mine.isNotEmpty()) {
         Vspace(6.dp)
         Row(
@@ -377,6 +382,54 @@ private fun ShopRow(item: com.goalfromme.engine.ShopItem, have: Boolean, can: Bo
             },
             style = T.Body.copy(color = if (have) C.Lime else if (can) C.Text else C.Faint),
         )
+    }
+}
+
+/**
+ * Un producto que también se alquila: el nombre y lo que da arriba, y abajo dos botones con su precio, el del alquiler
+ * (corto, barato) y el de siempre (caro). Si ya hay un alquiler en marcha dice cuántos días quedan.
+ */
+@Composable
+private fun RentableRow(vm: GameViewModel, c: Career, item: com.goalfromme.engine.ShopItem) {
+    val left = Shop.daysLeft(c, item.id)
+    val canRent = Shop.canRent(c, item) && c.money >= item.rentPrice
+    val canBuy = c.money >= item.price
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp)
+            .clip(PxShape)
+            .background(C.Surface)
+            .border(1.dp, if (canRent || canBuy) C.Line else C.Surface2, PxShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(item.name, style = T.Title)
+        Text(item.blurb, style = T.Small)
+        Text(item.rentBlurb, style = T.Small.copy(color = C.Sky))
+        if (left > 0) {
+            Vspace(2.dp)
+            Text(if (left == 1) "Activo · queda 1 día" else "Activo · quedan $left días", style = T.Small.copy(color = C.Lime))
+        }
+        Vspace(8.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ShopButton(Shop.rentLabel(item, left > 0), moneyText(item.rentPrice), canRent, Modifier.weight(1f)) { vm.rentItem(item.id) }
+            ShopButton("Para siempre", moneyText(item.price), canBuy, Modifier.weight(1f)) { vm.buyItem(item.id) }
+        }
+    }
+}
+
+@Composable
+private fun ShopButton(label: String, price: String, can: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(PxShape)
+            .background(C.Surface2)
+            .border(1.dp, if (can) C.Line else C.Surface2, PxShape)
+            .tapClickable(enabled = can, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(label, style = T.Small.copy(color = if (can) C.Text else C.Faint))
+        Text(price, style = T.Body.copy(color = if (can) C.Lime else C.Faint))
     }
 }
 

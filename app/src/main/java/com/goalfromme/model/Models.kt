@@ -358,6 +358,8 @@ data class Career(
     /** Compras de la tienda (ids) y la última temporada en que se compró lo que se puede repetir. */
     val owned: Set<String> = emptySet(),
     val shopSeason: Map<String, Int> = emptyMap(),
+    /** Alquileres de la tienda: id del producto → día (de la carrera) en que vence. Ver `engine/Shop.kt`. */
+    val rented: Map<String, Int> = emptyMap(),
     val chapter: Int = 1,
     val stats: SeasonStats,
     val history: List<SeasonStats> = emptyList(),

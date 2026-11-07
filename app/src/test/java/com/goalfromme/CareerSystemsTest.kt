@@ -46,9 +46,10 @@ class CareerSystemsTest {
             val c = career(null, null, seed, Position.entries[(seed % 4).toInt()])
             val v = Attr.entries.map { c.player.attr(it) }.sortedDescending()
             if (v[0] - v[3] >= 8f) standouts++
-            assertTrue("ninguno debe pasar de 70 al inicio (seed $seed)", v[0] < 70f)
-            assertTrue("la media inicial es baja (seed $seed): ${c.player.overall}", c.player.overall < 52)
-            val highs = v.count { it >= 46f }
+            assertTrue("ninguno debe pasar de 76 al inicio (seed $seed)", v[0] < 76f)
+            assertTrue("la media inicial es modesta (seed $seed): ${c.player.overall}", c.player.overall < 58)
+            assertTrue("la media inicial no puede ser un desastre (seed $seed): ${c.player.overall}", c.player.overall >= 38)
+            val highs = v.count { it >= 56f }
             if (highs >= 2) multi++
             if (highs >= 3) triple++
         }
@@ -311,7 +312,10 @@ class CareerSystemsTest {
         assertTrue("una estrella en el United cobra $wage por mes", wage in 150_000..2_000_000)
         val amateur = career(null, null)
         assertTrue(amateur.contract.monthlyWage in 100..400)
-        assertTrue(Shop.items(amateur).first { it.id == "photo" }.price <= 100)
+        // La tienda cobra en sueldos: una sesión de fotos vale un sueldo y medio, y lo que es para siempre, muchos.
+        val pay = amateur.contract.monthlyWage
+        assertTrue(Shop.items(amateur).first { it.id == "photo" }.price in (pay * 1.2).toLong()..(pay * 1.8).toLong())
+        assertTrue(Shop.items(amateur).first { it.id == "coach_PACE" }.price >= pay * 8)
     }
 
     @Test

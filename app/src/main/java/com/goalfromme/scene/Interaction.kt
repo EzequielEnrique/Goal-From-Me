@@ -39,7 +39,21 @@ enum class Grade(val label: String) {
 }
 
 /** Lo que queda anotado de un gesto ya resuelto: va al resultado de la jugada. */
-data class TouchNote(val what: String, val verdict: String, val grade: Grade, val quality: Float)
+data class TouchNote(val what: String, val verdict: String, val grade: Grade, val quality: Float, val kind: TouchKind = TouchKind.TIMING) {
+    companion object {
+        /**
+         * ¿La ejecución fue perfecta? Sí si todos los gestos salieron clavados o, al menos, el decisivo (el último que no es
+         * la carrera: el remate, el pase, el quite). Una ejecución perfecta nunca resta nota: si la jugada igual salió mal
+         * (el arquero la sacó, el rival tuvo suerte) no es culpa de quien la hizo bien.
+         */
+        fun flawless(notes: List<TouchNote>): Boolean {
+            if (notes.isEmpty()) return false
+            if (notes.all { it.grade == Grade.PERFECT }) return true
+            val decisive = notes.lastOrNull { it.kind != TouchKind.MASH } ?: return false
+            return decisive.grade == Grade.PERFECT
+        }
+    }
+}
 
 /** Los números que se retocan para equilibrar los gestos. */
 object TouchTuning {
@@ -128,7 +142,7 @@ abstract class Interaction(
         done = true
     }
 
-    fun note() = TouchNote(label, verdict, grade, quality)
+    fun note() = TouchNote(label, verdict, grade, quality, kind)
 
     /** El sprint se corta donde está si llega otro gesto: cuenta lo que se alcanzó a hacer. */
     open fun cutShort() {

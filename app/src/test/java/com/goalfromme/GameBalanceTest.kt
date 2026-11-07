@@ -77,9 +77,10 @@ class GameBalanceTest {
             repeat(110) { c = advanceOneDay(c) }
             val oneSeason = c.player.overallExact - start
             println("seed=$seed start=%.1f +2sem=%.2f +30d=%.2f +temporada=%.2f".format(start, twoWeeks, oneMonth, oneSeason))
-            assertTrue("2 semanas: +$twoWeeks", twoWeeks < 1.2f)
-            assertTrue("30 dias: +$oneMonth", oneMonth < 2.2f)
-            assertTrue("1 temporada: +$oneSeason", oneSeason in 1.5f..7f)
+            // Lento pero que se note: algo más de medio punto por semana al principio, unos 8 en la primera temporada.
+            assertTrue("2 semanas: +$twoWeeks", twoWeeks in .5f..2.2f)
+            assertTrue("30 dias: +$oneMonth", oneMonth in 1.2f..3.8f)
+            assertTrue("1 temporada: +$oneSeason", oneSeason in 4f..12f)
         }
     }
 

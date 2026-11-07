@@ -70,6 +70,128 @@ class ShopAndSkillsTest {
     }
 
     @Test
+    fun foreverItemsCostManySalariesAtAnyLevelOfPay() {
+        val base = career()
+        for (wage in listOf(120L, 900L, 24_000L, 400_000L)) {
+            val c = base.copy(contract = base.contract.copy(monthlyWage = wage))
+            for (item in Shop.items(c).filter { !it.perSeason }) {
+                assertTrue("${item.id} vale ${item.price} con sueldo $wage: poco", item.price >= wage * 8)
+                if (item.rentable) {
+                    assertTrue("${item.id}: el alquiler (${item.rentPrice}) debe ser mucho más barato que comprarlo (${item.price})", item.rentPrice * 2 < item.price)
+                    assertTrue("${item.id}: el alquiler es más de un sueldo", item.rentPrice >= wage)
+                }
+            }
+            // Lo de temporada cuesta de uno a cuatro sueldos (las clínicas, un poco más con estadísticas altas).
+            for (item in Shop.items(c).filter { it.perSeason }) {
+                assertTrue("${item.id} vale ${item.price} con sueldo $wage", item.price in wage until wage * 5)
+            }
+        }
+    }
+
+    @Test
+    fun everyForeverItemThatMattersCanAlsoBeRented() {
+        val c = career()
+        val ids = Shop.items(c).filter { it.rentable }.map { it.id }.toSet()
+        assertTrue(ids.containsAll(listOf("social", "agent", "gps", "nutri", "physio")))
+        assertTrue(Attr.entries.all { "coach_${it.name}" in ids })
+        // Las compras de una vez (fotos, campaña, documental, clínicas) no se alquilan.
+        assertTrue(Shop.items(c).filter { it.id == "photo" || it.id == "campaign" || it.id == "doc" || it.id.startsWith("clinic_") }.none { it.rentable })
+    }
+
+    @Test
+    fun rentingGivesTheEffectForAWhileAndThenItEnds() {
+        var c = career().copy(money = 10_000_000L)
+        assertEquals(1f, Shop.trainMult(c).getValue(Attr.PACE), 0.001f)
+        val (next, msg) = Shop.rent(c, "coach_PACE")!!
+        c = next
+        assertTrue(msg, msg.startsWith("Alquilaste"))
+        assertEquals(Shop.RENT_MONTH, Shop.daysLeft(c, "coach_PACE"))
+        // El alquiler da más que la compra para siempre, pero solo mientras dura.
+        assertTrue(Shop.trainMult(c).getValue(Attr.PACE) > 1.3f)
+        assertEquals(1f, Shop.trainMult(c).getValue(Attr.PASSING), 0.001f)
+        assertTrue(Shop.has(c, "coach_PACE"))
+        assertTrue("sigue sin ser tuyo", !Shop.owns(c, "coach_PACE"))
+        // El último día todavía vale.
+        val lastDay = c.copy(day = c.day + Shop.RENT_MONTH - 1)
+        assertEquals(1, Shop.daysLeft(lastDay, "coach_PACE"))
+        assertTrue(Shop.trainMult(lastDay).getValue(Attr.PACE) > 1.3f)
+        val later = c.copy(day = c.day + Shop.RENT_MONTH)
+        assertEquals(0, Shop.daysLeft(later, "coach_PACE"))
+        assertEquals(1f, Shop.trainMult(later).getValue(Attr.PACE), 0.001f)
+        assertTrue(!Shop.has(later, "coach_PACE"))
+    }
+
+    @Test
+    fun rentingCostsMoneyAndStacksUpToTwiceTheLength() {
+        var c = career().copy(money = 10_000_000L)
+        val price = Shop.items(c).first { it.id == "gps" }.rentPrice
+        val before = c.money
+        c = Shop.rent(c, "gps")!!.first
+        assertEquals(before - price, c.money)
+        // Renovar suma días, pero no se puede acumular más del doble de lo que dura un alquiler.
+        c = Shop.rent(c, "gps")!!.first
+        assertEquals(Shop.RENT_MONTH * 2, Shop.daysLeft(c, "gps"))
+        assertNull("no más de dos alquileres juntos", Shop.rent(c, "gps"))
+        // Sin plata no se alquila.
+        assertNull(Shop.rent(career().copy(money = 0), "gps"))
+        // Lo que no se alquila, no se alquila.
+        assertNull(Shop.rent(career().copy(money = 10_000_000L), "photo"))
+        assertNull(Shop.rent(career().copy(money = 10_000_000L), "no_existe"))
+    }
+
+    @Test
+    fun buyingForeverReplacesTheRentalAndBlocksRentingAgain() {
+        var c = career().copy(money = 10_000_000L)
+        c = Shop.rent(c, "nutri")!!.first
+        assertEquals(3f, Shop.extraEnergy(c), 0.001f)
+        c = Shop.buy(c, "nutri")!!.first
+        assertEquals(0, Shop.daysLeft(c, "nutri"))
+        assertEquals(2f, Shop.extraEnergy(c), 0.001f)
+        assertNull("ya es tuyo: no se alquila", Shop.rent(c, "nutri"))
+    }
+
+    @Test
+    fun rentedAgentAndSocialWorkThroughTheSameCallsAsOwnedOnes() {
+        var c = career().copy(money = 10_000_000L)
+        assertTrue(!Shop.has(c, "agent"))
+        assertEquals(1f, Shop.fameMul(c), 0.001f)
+        c = Shop.rent(c, "agent")!!.first
+        c = Shop.rent(c, "social")!!.first
+        c = Shop.rent(c, "physio")!!.first
+        assertTrue(Shop.has(c, "agent"))
+        assertEquals(1.6f, Shop.fameMul(c), 0.001f)
+        assertEquals(2, Shop.extraHealing(c))
+        assertEquals(Shop.RENT_SEASON, Shop.daysLeft(c, "agent"))
+        // Pasada la temporada ya no valen.
+        val after = c.copy(day = c.day + Shop.RENT_SEASON)
+        assertTrue(!Shop.has(after, "agent"))
+        assertEquals(1f, Shop.fameMul(after), 0.001f)
+        assertEquals(0, Shop.extraHealing(after))
+    }
+
+    @Test
+    fun rentalLabelsSayWhatTheyAre() {
+        val c = career()
+        val gps = Shop.items(c).first { it.id == "gps" }
+        val agent = Shop.items(c).first { it.id == "agent" }
+        assertEquals("Alquilar 28 días", Shop.rentLabel(gps, false))
+        assertEquals("Renovar 28 días", Shop.rentLabel(gps, true))
+        assertEquals("Alquilar una temporada", Shop.rentLabel(agent, false))
+        assertEquals("Renovar una temporada", Shop.rentLabel(agent, true))
+    }
+
+    @Test
+    fun savesWithoutRentalsStillLoad() {
+        // Una partida vieja no tiene el campo: tiene que cargar con la lista vacía.
+        val c = career()
+        val json = com.goalfromme.data.SaveCodec.encode(c)
+        val old = json.replace(Regex("\"rented\"\\s*:\\s*\\{\\}\\s*,?"), "")
+        assertEquals(c, com.goalfromme.data.SaveCodec.decode(old))
+        var rented = Shop.rent(c.copy(money = 10_000_000L), "gps")!!.first
+        assertEquals(rented, com.goalfromme.data.SaveCodec.decode(com.goalfromme.data.SaveCodec.encode(rented)))
+    }
+
+    @Test
     fun nextSkillIsTheClosestOneStillLocked() {
         val p = career().player
         val next = Skills.next(p)

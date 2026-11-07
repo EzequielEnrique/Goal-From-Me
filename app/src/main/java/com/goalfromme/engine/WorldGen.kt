@@ -174,6 +174,10 @@ object Roster {
 
 object WorldGen {
     private val TIER_RANGE = listOf(40f to 52f, 50f to 60f, 59f to 70f, 69f to 85f)
+
+    /** Piso y variación de cada estadística de un jugador nuevo (antes 28 y 8: arrancaban en media ~36 y se sentía sin vida). */
+    const val START_BASE = 36f
+    const val START_SPREAD = 9f
     const val CLUBS_PER_LEAGUE = 10
 
     fun newCareer(input: NewPlayerInput, seed: Long): Career {
@@ -256,9 +260,10 @@ object WorldGen {
 
     private fun makePlayer(input: NewPlayerInput, rng: Random): PlayerState {
         val priorities = com.goalfromme.model.OVERALL_WEIGHTS.getValue(input.position)
-        // Todos arrancan bajos (28–37). Después, con algo de suerte, sobresale una estadística: casi siempre una sola,
-        // algunas veces dos y muy rara vez tres. Si no hay suerte, el jugador arranca parejo.
-        val attrs = Attr.entries.associateWith { a -> 28f + rng.nextFloat() * 8f + (priorities[a] ?: 0f) * 6f }.toMutableMap()
+        // Todos arrancan modestos (36–47, un poco más en lo que importa a su puesto): un pibe de club chico, pero no un
+        // inútil. Después, con algo de suerte, sobresale una estadística: casi siempre una sola, algunas veces dos y muy
+        // rara vez tres. Si no hay suerte, el jugador arranca parejo.
+        val attrs = Attr.entries.associateWith { a -> START_BASE + rng.nextFloat() * START_SPREAD + (priorities[a] ?: 0f) * 8f }.toMutableMap()
         val weights = Attr.entries.associateWith { 1f + (priorities[it] ?: 0f) * 6f }.toMutableMap()
         fun boost(low: Float, high: Float) {
             val total = weights.values.sum()

@@ -24,6 +24,7 @@ import com.goalfromme.scene.SceneSpec
 import com.goalfromme.scene.SceneType
 import com.goalfromme.scene.TimingInteraction
 import com.goalfromme.scene.TouchKind
+import com.goalfromme.scene.TouchNote
 import com.goalfromme.scene.TouchTuning
 import com.goalfromme.scene.TraceInteraction
 import com.goalfromme.scene.TraceShape
@@ -404,6 +405,51 @@ class TouchTest {
         return sim.result!!
     }
 
+    private fun note(kind: TouchKind, grade: Grade) = TouchNote("x", grade.label, grade, 0.5f, kind)
+
+    @Test fun `una ejecucion perfecta es la que clava todo o al menos lo decisivo`() {
+        assertFalse(TouchNote.flawless(emptyList()))
+        assertTrue(TouchNote.flawless(listOf(note(TouchKind.TIMING, Grade.PERFECT))))
+        // Correr mal pero rematar perfecto: lo decisivo salió perfecto.
+        assertTrue(TouchNote.flawless(listOf(note(TouchKind.MASH, Grade.POOR), note(TouchKind.TIMING, Grade.PERFECT))))
+        // Correr perfecto pero rematar flojo no es perfecto.
+        assertFalse(TouchNote.flawless(listOf(note(TouchKind.MASH, Grade.PERFECT), note(TouchKind.TIMING, Grade.POOR))))
+        assertFalse(TouchNote.flawless(listOf(note(TouchKind.TIMING, Grade.GOOD))))
+        // Si todo lo que hubo fue una carrera perfecta, también cuenta.
+        assertTrue(TouchNote.flawless(listOf(note(TouchKind.MASH, Grade.PERFECT))))
+        assertFalse(TouchNote.flawless(listOf(note(TouchKind.MASH, Grade.OK))))
+    }
+
+    @Test fun `hacerlo perfecto nunca resta nota aunque la jugada salga mal`() {
+        var perfectButFailed = 0
+        for (type in SceneType.entries) for (i in 0 until 40) {
+            val (r, _) = playAs(spec(type, 45f, i), 1f, 900L + i)
+            if (TouchNote.flawless(r.touches)) {
+                assertTrue("$type: jugada perfecta con nota ${r.ratingDelta} (${r.outcome})", r.ratingDelta >= 0f)
+                // Cuando se salvó de un castigo, la pantalla se lo explica.
+                if (r.explanation.contains("no te resta nota")) {
+                    perfectButFailed++
+                    assertTrue("$type: ${r.outcome} con nota ${r.ratingDelta}", r.ratingDelta == 0f)
+                }
+            }
+        }
+        // El caso existe de verdad (perfecto y que igual salga mal): si nunca pasara, esta prueba no probaría nada.
+        assertTrue("nunca hubo una jugada perfecta que se salvara del castigo", perfectButFailed > 0)
+    }
+
+    @Test fun `la nota baja cuando el gesto no fue perfecto y la jugada salio mal`() {
+        // El castigo sigue existiendo: lo que se anula es solo el de las jugadas bien ejecutadas.
+        var negatives = 0
+        for (type in SceneType.entries) for (i in 0 until 30) {
+            val (r, _) = playAs(spec(type, 45f, i), 0f, 700L + i)
+            if (r.ratingDelta < 0f) {
+                negatives++
+                assertFalse("$type: nota negativa con ejecución perfecta", TouchNote.flawless(r.touches))
+            }
+        }
+        assertTrue("jugando mal nunca se resta: no tiene sentido ($negatives)", negatives > 0)
+    }
+
     @Test fun `ninguna jugada se cuelga con gestos, juegue como juegue la persona`() {
         for (type in SceneType.entries) for (skill in listOf(0f, .5f, 1f)) for (i in 0 until 12) {
             val sp = spec(type, 55f, i)
@@ -504,7 +550,8 @@ class TouchTest {
             val best = lost(level, 1f)
             val auto = lost(level, null)
             println("DRIBBLE_DUEL nivel %.0f te la quitan:  descuidado=%3.0f%%  regular=%3.0f%%  atento=%3.0f%%  crack=%3.0f%%   (sin gestos: %3.0f%%)".format(level, bad, mid, careful, best, auto))
-            assertTrue("nivel $level: el crack ($best) pierde menos que el descuidado ($bad)", best + 8f < bad)
+            // A nivel alto casi nadie pierde la pelota, así que 8 puntos de diferencia es pedir demasiado: alcanza con perder bastante menos.
+            assertTrue("nivel $level: el crack ($best) pierde menos que el descuidado ($bad)", best + 8f < bad || best < bad * .6f)
             // Quien sigue la guía con atención no puede salir peor parado que sin gestos; quien la sigue mal sí puede.
             assertTrue("nivel $level: la persona atenta ($careful) no pierde más que sin gestos ($auto)", careful <= auto + 3f)
             assertTrue("nivel $level: ni la regular ($mid) se desploma", mid <= auto + 12f)

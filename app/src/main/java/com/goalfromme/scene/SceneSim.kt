@@ -2419,8 +2419,12 @@ class SceneSim(val spec: SceneSpec) {
         askThen = null
         val line = Narrator.outcomeLine(rng, outcome, spec.myName, keeper.spec.short, mateScorer, spec.rivalName)
         say(line)
-        val finalRating = rating + skillBonus * (if (outcome.good) 1f else .35f)
-        val finalExplanation = if (usedSkills.isEmpty()) explanation else "$explanation ✦ ${usedSkills.joinToString(" · ") { it.label }}."
+        var finalRating = rating + skillBonus * (if (outcome.good) 1f else .35f)
+        // Hacerlo perfecto y que igual salga mal puede pasar (el arquero, la suerte), pero no resta: la nota queda en cero.
+        val protectedByPerfect = finalRating < 0f && TouchNote.flawless(touchNotes)
+        if (protectedByPerfect) finalRating = 0f
+        var finalExplanation = if (usedSkills.isEmpty()) explanation else "$explanation ✦ ${usedSkills.joinToString(" · ") { it.label }}."
+        if (protectedByPerfect) finalExplanation += " Lo hiciste perfecto: esta jugada no te resta nota."
         result = SceneResult(
             type = spec.type,
             minute = spec.minute,

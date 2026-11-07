@@ -39,6 +39,9 @@ object Economy {
 
     fun round10(v: Double): Long = Math.round(v / 10.0) * 10L
 
-    /** Los precios de la tienda crecen con lo que ganas (raíz cuadrada): lo caro para un amateur es poco para una estrella. */
+    /**
+     * Escala de los premios (recompensa diaria y misiones): crece con la raíz de lo que cobras. Los precios de la tienda
+     * ya no usan esto: valen sueldos mensuales (ver `Shop`), para que lo caro siga siendo caro a medida que subes.
+     */
     fun priceScale(monthlyWage: Long): Double = sqrt((monthlyWage / 600.0).coerceAtLeast(1.0)).coerceAtMost(25.0)
 }

@@ -56,10 +56,11 @@ data class TrainingOutcome(
 
 /**
  * Toda la lentitud del juego vive acá. Una sesión mueve décimas de punto, nunca un punto entero:
- * subir la media es cosa de temporadas, no de días.
+ * subir la media es cosa de temporadas, no de días. Pero que sea lento no es que sea aburrido: con entrenamiento
+ * constante la media sube unos 8 puntos la primera temporada y se nota mes a mes.
  */
 object Progression {
-    const val BASE_GAIN = 0.21f
+    const val BASE_GAIN = 0.36f
     const val SECONDARY_SHARE = 0.3f
     const val REST_ENERGY = 38f
     const val OVERNIGHT_ENERGY = 5f
@@ -175,11 +176,11 @@ object Progression {
             val g = amount * share * ageFactor(p.age) * levelFactor(v) * capFactor(v, p.potential) * coachFactor(tier)
             attrs[a] = (v + g).coerceAtMost(99f)
         }
-        bump(Attr.COMPOSURE, .10f)
+        bump(Attr.COMPOSURE, .18f)
         com.goalfromme.model.OVERALL_WEIGHTS.getValue(p.position).entries
             .sortedByDescending { it.value }
             .take(3)
-            .forEach { (a, _) -> bump(a, .05f) }
+            .forEach { (a, _) -> bump(a, .09f) }
         return p.copy(attrs = attrs)
     }
 
