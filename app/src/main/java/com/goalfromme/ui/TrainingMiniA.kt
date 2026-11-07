@@ -109,10 +109,13 @@ internal class TargetsGame(val rng: Random, val d: Float) : Mini() {
     private val total = 12
     private var spawned = 0
     private var hits = 0
-    private var x = 0f
-    private var y = 0f
+    internal var x = 0f
+        private set
+    internal var y = 0f
+        private set
     private var life = 0f
-    private var alive = false
+    internal var alive = false
+        private set
     private var gap = .6f
     private val r get() = .085f - .035f * d
     private val maxLife get() = 1.6f - .8f * d
@@ -140,8 +143,15 @@ internal class TargetsGame(val rng: Random, val d: Float) : Mini() {
     override fun tap(x0: Float, y0: Float) {
         if (!alive || finished) return
         if (dist(x0, y0, x, y) < r * 1.15f) { hits++; alive = false; gap = .2f; msg = "¡Al ángulo!"; good = true }
-        else { msg = "Fallaste"; good = false }
+        else {
+            // Un tiro errado le quita tiempo al blanco: así no sirve tocar a lo loco por todo el arco.
+            life -= MISS_COST
+            msg = "Fallaste"
+            good = false
+        }
     }
+
+    private companion object { const val MISS_COST = .35f }
 
     override fun draw(s: DrawScope) = with(s) {
         turf()

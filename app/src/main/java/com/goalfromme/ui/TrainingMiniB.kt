@@ -19,13 +19,16 @@ import kotlin.random.Random
 /** Vallas: se corre solo y se toca para saltar. */
 internal class HurdlesGame(val rng: Random, val d: Float) : Mini() {
     private val total = 14
-    private val xs = FloatArray(total)
+    internal val xs = FloatArray(total)
     private val done = BooleanArray(total)
     private val hitFlag = BooleanArray(total)
     private var cleared = 0
     private var clock = 0f
     private var jump = -1f
     private var stumble = 0f
+
+    /** Al aterrizar hay un instante en que no se puede volver a saltar: si no, tocando sin parar se pasan todas las vallas. */
+    private var recover = 0f
     private val speed get() = .5f + .35f * d
     private val airTime get() = .55f - .1f * d
     override val score get() = (cleared.toFloat() / total).coerceIn(0f, 1f)
@@ -42,9 +45,10 @@ internal class HurdlesGame(val rng: Random, val d: Float) : Mini() {
         if (finished) return
         clock += dt
         stumble = max(0f, stumble - dt)
+        recover = max(0f, recover - dt)
         val v = speed * (if (stumble > 0f) .5f else 1f)
         for (i in 0 until total) xs[i] -= v * dt
-        if (jump >= 0f) { jump += dt; if (jump > airTime) jump = -1f }
+        if (jump >= 0f) { jump += dt; if (jump > airTime) { jump = -1f; recover = RECOVER } }
         for (i in 0 until total) {
             if (done[i]) continue
             if (xs[i] < .25f + .035f && xs[i] > .25f - .035f && height() < .07f && !hitFlag[i]) { hitFlag[i] = true; stumble = .6f; msg = "¡Tropezaste!"; good = false; done[i] = true }
@@ -54,7 +58,9 @@ internal class HurdlesGame(val rng: Random, val d: Float) : Mini() {
         if (xs[total - 1] < -.1f) finished = true
     }
 
-    override fun tap(x: Float, y: Float) { if (jump < 0f && !finished) jump = 0f }
+    override fun tap(x: Float, y: Float) { if (jump < 0f && recover <= 0f && !finished) jump = 0f }
+
+    private companion object { const val RECOVER = .24f }
 
     override fun draw(s: DrawScope) = with(s) {
         turf()
@@ -324,27 +330,48 @@ internal fun PulseScreen(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 /** Tabata: tocar rápido sin pasarse de fatiga. */
 internal class TabataGame(val rng: Random, val d: Float) : Mini() {
     private val duration = 12f
-    private val target = 38 + (d * 34).toInt()
     private var t = 0f
     private var reps = 0
-    private var fatigue = 0f
+    internal var fatigue = 0f
+        private set
     private var locked = false
+
+    /**
+     * Repeticiones que se piden. Antes eran 38 + 34·d: a nivel alto (72) superaban el máximo que permite la fatiga (~46), o sea
+     * que la A era imposible. Ahora se pide una fracción de ese máximo teórico, que sube con el nivel: .55 (sobrado) a .88 (justo).
+     */
+    val target = (maxReps(d, duration) * (.55f + .33f * d)).toInt().coerceAtLeast(10)
     override val score get() = (reps.toFloat() / target).coerceIn(0f, 1f)
+
+    companion object {
+        /** Cuánto baja la fatiga por segundo si se respira, y bloqueado (más lento: bloquearse sale caro). */
+        const val FREE_DECAY = .38f
+        const val LOCKED_DECAY = .30f
+
+        /** Tocar estando bloqueado cansa más todavía: tocar a lo loco no sirve. */
+        const val LOCKED_TAP = .03f
+
+        /** Cuánto cansa cada repetición. */
+        fun cost(d: Float) = .075f + .045f * d
+
+        /** Máximo de repeticiones en [duration] segundos manteniéndose justo debajo del tope de fatiga. */
+        fun maxReps(d: Float, duration: Float): Float = (FREE_DECAY * duration + 1f - cost(d)) / cost(d)
+    }
 
     override fun tick(dt: Float) {
         hud = "Reps $reps · ${max(0f, duration - t).toInt() + 1}s"
         if (finished) return
         t += dt
-        fatigue = max(0f, fatigue - dt * (if (locked) .55f else .38f))
+        fatigue = max(0f, fatigue - dt * (if (locked) LOCKED_DECAY else FREE_DECAY))
         if (locked && fatigue < .35f) { locked = false; msg = "" }
         if (t >= duration) finished = true
     }
 
     override fun tap(x: Float, y: Float) {
         if (finished) return
-        if (locked) { fatigue = min(1f, fatigue + .02f); return }
+        if (locked) { fatigue = min(1f, fatigue + LOCKED_TAP); return }
         reps++
-        fatigue += .075f + .045f * d
+        fatigue += cost(d)
         if (fatigue >= 1f) { fatigue = 1f; locked = true; msg = "¡Sin aire! Recupera"; good = false }
     }
 

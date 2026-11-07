@@ -1,8 +1,10 @@
 package com.goalfromme.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,9 +33,8 @@ import kotlin.random.Random
  * Base de los minijuegos nuevos. Todo se calcula en coordenadas normalizadas (x e y de 0 a 1) y el puntaje
  * sale de 0 a 1. `d` es la dificultad (0..1): cuanto más alta la estadística, más difícil.
  */
-internal abstract class Mini {
+internal abstract class Mini : MsgSource() {
     var hud = ""
-    var msg = ""
     var good = true
     var finished = false
     var reported = false
@@ -50,53 +51,71 @@ internal abstract class Mini {
     fun dist(ax: Float, ay: Float, bx: Float, by: Float) = hypot((ax - bx) * aspect, ay - by)
 }
 
-/** Un solo manejador de dedo para todos: toque (primer apoyo), arrastre y soltar. */
+/**
+ * Un manejador de dedos para todos: el primer dedo hace toque, arrastre y soltar; los demás dedos que se apoyan mientras
+ * tanto cuentan como un toque más (así los juegos de tocar rápido no pierden toques cuando se usan dos dedos).
+ */
 internal fun Modifier.miniInput(st: Mini): Modifier = pointerInput(st) {
-    awaitEachGesture {
-        val first = awaitFirstDown()
-        val w = size.width.toFloat().coerceAtLeast(1f)
-        val h = size.height.toFloat().coerceAtLeast(1f)
-        st.aspect = w / h
-        st.tap(first.position.x / w, first.position.y / h)
-        st.drag(first.position.x / w, first.position.y / h)
-        st.down()
-        do {
+    awaitPointerEventScope {
+        var primary: PointerId? = null
+        while (true) {
             val ev = awaitPointerEvent()
-            ev.changes.firstOrNull()?.let { st.drag(it.position.x / w, it.position.y / h) }
-        } while (ev.changes.any { it.pressed })
-        st.up()
+            val w = size.width.toFloat().coerceAtLeast(1f)
+            val h = size.height.toFloat().coerceAtLeast(1f)
+            st.aspect = w / h
+            for (c in ev.changes) {
+                val x = c.position.x / w
+                val y = c.position.y / h
+                when {
+                    c.changedToDown() -> {
+                        LastTap.set(x, y)
+                        if (primary == null) {
+                            primary = c.id
+                            st.tap(x, y)
+                            st.drag(x, y)
+                            st.down()
+                        } else {
+                            st.tap(x, y)
+                        }
+                        c.consume()
+                    }
+                    c.changedToUp() -> {
+                        if (c.id == primary) {
+                            primary = null
+                            st.up()
+                        }
+                        c.consume()
+                    }
+                    c.pressed && c.positionChanged() && c.id == primary -> {
+                        st.drag(x, y)
+                        c.consume()
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
 internal fun MiniHost(title: String, hint: String, st: Mini, onFinish: (Float) -> Unit, footer: @Composable () -> Unit = {}) {
     var hud by remember { mutableStateOf("") }
-    var msg by remember { mutableStateOf("") }
+    val fx = LocalFx.current
+    val watch = remember { SeqWatch() }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         if (st.hud != hud) hud = st.hud
-        if (st.msg != msg) msg = st.msg
+        // Cada acierto o fallo del juego se siente: partículas, sonido, vibración, texto que salta y racha.
+        watch.react(fx, st.msgSeq, st.good, st.msg)
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell(title, hud, hint) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth().miniInput(st)) {
                 PixelDraw(Modifier.fillMaxSize(), frame) { st.aspect = size.width / size.height; st.draw(this) }
-                Box(Modifier.align(Alignment.TopCenter)) { CenterTextTop(msg, if (st.good) C.Lime else C.Red) }
             }
             footer()
         }
     }
-}
-
-@Composable
-private fun CenterTextTop(text: String, color: Color) {
-    if (text.isEmpty()) return
-    Text(
-        text,
-        style = T.Display.copy(fontSize = 30.sp, color = color),
-        modifier = Modifier.padding(top = 70.dp).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp),
-    )
 }
 
 internal fun DrawScope.px(x: Float, y: Float) = Offset(x * size.width, y * size.height)

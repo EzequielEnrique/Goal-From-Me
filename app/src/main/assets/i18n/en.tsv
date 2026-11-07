@@ -1058,7 +1058,7 @@ Sacas una nota de A a D: la A rinde al máximo (135%) y la D casi no suma (50%).
 Cuanto más alta la estadística, más difícil el minijuego. Se mejora de a décimas: es cuestión de temporadas, no de días.	The higher the stat, the harder the minigame. You improve in tenths: it's a matter of seasons, not days.
 Repetir lo mismo toda la semana rinde cada vez menos. Combina ejercicios.	Repeating the same thing all week pays off less and less. Mix exercises.
 Los partidos	The matches
-Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y se simula con tus estadísticas, tus habilidades y la suerte.	You watch the match on the board. When a chance of yours comes up, it cuts to the play and is simulated with your stats, your skills and luck.
+Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y la juegas tú con los dedos: pegarle a tiempo, dar la fuerza justa al pase, dibujar la gambeta, tocar rápido para correr. Tus estadísticas hacen las zonas más anchas y los trazos más fáciles.	You watch the match on the board. When a chance of yours comes up, it cuts to the play and you play it with your fingers: time the shot, give the pass the right power, draw the dribble, tap fast to run. Your stats make the zones wider and the traces easier.
 No hay dos partidos iguales: el clima, el rival, el marcador y tu situación cambian lo que te toca vivir.	No two matches are alike: the weather, the opponent, the score and your situation change what you get to live.
 Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional).	At the end you get a rating. Good ratings raise your trust with the manager, your fame and your mood. Afterward you can give the press conference (optional).
 Ganarte el puesto	Earning your place
@@ -1796,3 +1796,60 @@ hace {0} min	{0} min ago
 hace {0} h	{0} h ago
 hace {0} d	{0} d ago
 Las noticias de fútbol (fichajes y vida de los futbolistas) se bajan de sitios de noticias. Con esto en no solo se ven las últimas que se guardaron.	Football news (transfers and footballers' lives) is downloaded from news sites. With this set to no, you only see the latest ones that were saved.
+¡PÉGALE!	SHOOT!
+¡PENAL!	PENALTY!
+¡TIRO LIBRE!	FREE KICK!
+¡ELIGE EL ÁNGULO!	PICK YOUR CORNER!
+¡PASE FILTRADO!	THROUGH BALL!
+¡CENTRO ATRÁS!	CUT IT BACK!
+¡PASE LARGO!	LONG PASS!
+¡PASE!	PASS!
+¡SALTA!	JUMP!
+¡DESPEJA!	CLEAR IT!
+¡BARRE!	SLIDE!
+¡CORRE!	RUN!
+¡LA PISADA!	THE ROLL!
+¡CAÑO!	NUTMEG!
+¡ELÁSTICO!	ELASTICO!
+¡ESQUIVA!	DODGE!
+Toca cuando el cursor esté en lo verde	Tap when the cursor is in the green
+Toca cuando el aro llegue al círculo	Tap when the ring reaches the circle
+Mantén y suelta en la zona verde	Hold and release in the green zone
+Dibuja un círculo	Draw a circle
+Desliza el dedo hacia abajo, entre las piernas	Swipe down, between the defender's legs
+Dibuja una Z	Draw a Z
+Desliza el dedo siguiendo la raya	Swipe along the line
+Toca rápido, rápido, rápido	Tap fast, fast, fast
+Toca a dónde quieres patear	Tap where you want to shoot
+Remate	Shot
+Salto	Jump
+Carrera	Sprint
+Fuerza del pase	Pass power
+¡PERFECTO!	PERFECT!
+¡BIEN!	GOOD!
+JUSTO	OK
+FLOJO	WEAK
+¡FALLASTE!	MISSED IT!
+¡TARDE!	TOO LATE!
+¡PRONTO!	TOO EARLY!
+¡CORTO!	TOO SHORT!
+¡LARGO!	TOO LONG!
+SIN FUERZA	NO POWER
+A MEDIAS	HALF DONE
+¡TE LEYÓ!	HE READ YOU!
+¡A TOPE!	FLAT OUT!
+¡BUEN PIQUE!	NICE BURST!
+¡MÁS RÁPIDO!	FASTER!
+SIN PIQUE	NO PACE
+Tus toques	Your touches
+Lo soltaste con demasiada fuerza: la pelota se fue más allá de {0}.	You released it with too much power: the ball went past {0}.
+Lo soltaste sin fuerza: la pelota se quedó corta y {0} se la llevó.	You released it with no power: the ball fell short and {0} took it.
+Racha cortada	Streak broken
+¡FIN!	FULL TIME!
+¡Choque!	Crash!
+¡Trastabillas!	You stumbled!
+¡Bien!	Nice!
+¡Secuencia perfecta!	Perfect sequence!
+Era otro jugador	It was another player
+¡JUGADA PERFECTA!	PERFECT PLAY!
+¡RACHA x{0}!	STREAK x{0}!

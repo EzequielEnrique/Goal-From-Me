@@ -1,8 +1,10 @@
 # Goal From Me
 
 Juego de fútbol para Android con un solo modo: tu historia. Creas a un chico de 16 años, lo entrenas día a día
-con minijuegos y lo ves jugar. **En los partidos tu jugador juega solo**: mete goles o los erra según sus
-estadísticas. No hay controles en las jugadas; lo que se juega con las manos es el entrenamiento.
+con minijuegos y lo ves jugar. **En los partidos tu jugador juega solo, hasta que llega una ocasión**: ahí la jugada
+se detiene y le pide un gesto a tu dedo (pegarle a tiempo, la fuerza justa del pase, dibujar la gambeta, tocar rápido
+para correr). Esos gestos **son la esencia del juego y no se pueden saltar ni apagar**. Sus estadísticas siguen mandando: un gesto
+bien hecho mejora la jugada y uno mal hecho la empeora (ver «Gestos en las jugadas»).
 
 ## Cómo se juega
 
@@ -10,8 +12,9 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 - **Cada entrenamiento es un minijuego** y tu **nota (A, B, C o D)** decide cuánto mejora la estadística.
   El juego se vuelve más difícil y variado a medida que esa estadística sube (ver más abajo).
 - **El domingo hay partido.** El reloj corre solo (x1, x2, x4) y el relato cuenta cada jugada de tu jugador.
-- **Cuando hay una ocasión**, la pantalla cambia a una cinemática en pixel-art. Tu jugador decide y ejecuta por su cuenta.
-  Al terminar, el juego te dice qué estadística lo decidió: «Definición 47: se fue a 1,3 m del palo».
+- **Cuando hay una ocasión**, la pantalla cambia a una cinemática en pixel-art. Tu jugador decide y corre solo; en los momentos
+  clave la jugada se congela y te pide un gesto (ver «Gestos en las jugadas»).
+  Al terminar, el juego te dice qué estadística lo decidió y cómo te salió cada toque: «Definición 47: se fue a 1,3 m del palo».
 - **Después del partido** ves tu nota y todas tus jugadas, y puedes ir a una **rueda de prensa opcional**
   que mueve tu fama.
 - **Personalización**: pinta, botines, festejo (13 para elegir, con prueba en vivo; se ven cuando anotas tú), número y rasgos, que se ganan al subir la media.
@@ -32,6 +35,37 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 - **Pases claros**: un pase mío solo cuenta como bueno si llega a un compañero; si lo corta un rival o se va largo, cuenta
   como malo. En la cinemática un cartelito marca al receptor, al que corta y al goleador.
 
+### Gestos en las jugadas
+
+En las ocasiones la jugada se **congela** en el momento clave y te pide un gesto. Cada gesto termina en una nota de 0 a 1 que
+achica o agranda el error que ya salía de las estadísticas; al resolverse aparece el veredicto («¡PERFECTO!», «¡CORTO!», «¡TE LEYÓ!»…) y
+en la tarjeta del resultado queda anotado cómo te salió cada toque.
+
+| Gesto | Cuándo | Qué hay que hacer | Si sale bien / mal |
+| --- | --- | --- | --- |
+| **Timing** (barra) | Todo remate con el pie: ocasiones, tiro libre, penal | Tocar cuando el cursor pasa por la zona verde | Achica el error y da potencia / lo agranda: remate desviado, flojo o por encima |
+| **Timing** (aro) | Salto en el córner (a favor y en contra), barrida del contragolpe | Tocar cuando el aro se cierra sobre el círculo | Más chances de ganar el salto o el quite (un salto clavado deja lucir la chilena, la volea o la palomita) / menos, y la barrida tarde termina en falta |
+| **Mantener** | Pase largo, pase filtrado, centro atrás | Mantener apretado para cargar la fuerza y soltar en la zona | Pase a los pies / corto (te lo cortan) o largo (se va más allá del compañero) |
+| **Trazar** | Cuando un rival te sale a quitar la pelota | Seguir con el dedo la guía punteada, en el sentido de la flecha: la pisada (círculo), el caño (raya hacia abajo) y el elástico (una Z). Sin habilidad desbloqueada, una pasada de dedo simple | Sale la gambeta (se ve la habilidad y suma a la nota) / «te leyó» y casi seguro te la quitan |
+| **Machacar** | Mano a mano, contragolpe rival, centro desde la banda | Tocar la pantalla lo más rápido posible mientras corres (no frena la jugada) | Corres hasta un 23 % más rápido / un 7 % más lento si no tocas |
+| **Apuntar** | Penal | Tocar la parte del arco donde quieres patear (antes del remate a tiempo) | Es tu elección contra el arquero, que aprende de tus hábitos |
+
+Las estadísticas siguen decidiendo: **el ancho de la zona verde, la tolerancia del trazo y los toques por segundo que se piden salen de
+la estadística que corresponde** (definición, físico, pase, regate, velocidad, marca), y la dificultad (velocidad del cursor, tiempo
+para dibujar) sube con la tensión del partido, el poco temple y un rival encima. Con una nota media se rinde igual o algo mejor que sin
+gestos; para salir peor parado hay que hacerlo mal de verdad.
+
+- **Siempre se juegan**: no hay interruptor en Ajustes y «Saltar ››» solo salta la presentación y el festejo, nunca la jugada. Lo único que
+  las resuelve solas (con las estadísticas, como antes) es el código de pruebas (`SceneSim.runToEnd`) y la pantalla de depuración con avance.
+- **Se siente**: cada toque chispea y suena; el cursor deja estela, la zona buena brilla y unas flechas la señalan; al correr aparecen líneas
+  de velocidad y, con buen ritmo, llamas. El veredicto entra con rebote y, según la nota, hay destello, sacudida de pantalla, partículas,
+  sonido y vibración propios (un «¡PERFECTO!» es una fiesta; un fallo, un golpe). Si clavas todos los gestos de una jugada: «¡JUGADA
+  PERFECTA!». Un gol se festeja con papelitos en la tarjeta del resultado.
+- **Dónde está**: la lógica de cada gesto en `scene/Interaction.kt` (sin dependencias de Android); los puntos donde `SceneSim` los pide
+  (`launchShot`, `launchPass`, `checkTackles`, `crossArrives`, `recoveryLogic`, `strikeDeadBall`); el dibujo, los efectos y los dedos en
+  `ui/TouchLayer.kt` y `ui/Fx.kt`.
+  Todos los números para equilibrar (cuánto pesa la nota, umbrales de la gambeta, velocidad al correr) están en `TouchTuning`.
+
 ### Sonido y relator
 
 - **Música** del menú en todas las pantallas, **ambiente de estadio** durante el partido, y efectos: clic en cada botón,
@@ -50,10 +84,12 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 - **Relato en pantalla**: todo en el mismo color; sólo se resalta (fondo y barra lateral) lo que hace tu personaje: tu gol, tu
   asistencia, tus jugadas, tu cambio, tus tarjetas.
 - **Ajustes** (la tuerca del título y del menú): volumen de música y de efectos, relator activado/apagado, su volumen, su voz y la voz neuronal opcional.
-  En el partido, el botón **VOZ** lo enciende y apaga al instante.
+  En el partido, el botón **VOZ** lo enciende y apaga al instante. También están ahí las noticias y las notificaciones.
 - Al terminar el partido el árbitro corre a la pelota, pita con el brazo en alto y el tablero queda quieto.
 - Los sonidos y la música son propios y se generan con `python3 tools/make_sounds.py` (necesita numpy); escribe los
-  WAV en `app/src/main/res/raw/`. Las notas, el tempo y cada efecto se editan en ese script.
+  WAV en `app/src/main/res/raw/`. Las notas, el tempo y cada efecto se editan en ese script. Los efectos de los gestos y los minijuegos
+  (toque, acierto, perfecto, fallo, silbido, racha y cuenta regresiva) salen de `tools/make_fx_sounds.ps1`, que hace lo mismo sin Python:
+  `powershell -ExecutionPolicy Bypass -File tools/make_fx_sounds.ps1`.
 
 ### Minijuegos de entrenamiento
 
@@ -66,6 +102,13 @@ estadísticas. No hay controles en las jugadas; lo que se juega con las manos es
 | Marca | Quitar la pelota cuando el atacante cruza la zona | Zona más chica y móvil, atacante que cambia de ritmo |
 | Gimnasio | Tocar al ritmo de cada repetición | Ritmo más rápido e irregular |
 | Video y táctica | Repetir la secuencia que se ilumina en la pizarra | Más jugadores, secuencias largas, una ronda al revés |
+
+**Cómo se sienten** (`ui/Fx.kt`, los mismos efectos en los 21 juegos): empiezan con una cuenta regresiva corta **3-2-1-¡YA!** (poco más de un
+segundo; el reloj y los toques esperan, y un toque la salta); cada acierto y cada fallo disparan partículas de pixel, un texto que salta, sonido y vibración; los aciertos seguidos
+forman una **racha** (suena más agudo, salen más partículas y, cada tres, «¡RACHA xN!» con papelitos); un fallo la corta con sacudida y
+destello. Al terminar suena el silbato y «¡FIN!», y la nota entra con rebote: papelitos y fanfarria en la A, festejo en la B, un golpe en
+la D. Con dos dedos cuentan todos los toques (los juegos de tocar rápido ya no pierden toques) y el botón atrás no cierra la app en pleno
+juego.
 
 La dificultad sale de la estadística principal que se entrena (`trainingDifficulty` en `ui/TrainingScreen.kt`).
 La nota multiplica lo que sube la estadística: **A ×1,35 · B ×1,1 · C ×0,8 · D ×0,5**. También se puede
@@ -223,8 +266,10 @@ app/src/main/java/com/goalfromme/
                MatchEngine (partido minuto a minuto), Press (rueda de prensa y fama), WorldGen,
                RealWorld (ligas y clubes reales)
   ai/          AiDirector (qué jugada y cuándo) y Narrator (relato)
-  scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec
-  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens (con el tablero en Board.kt), SceneScreen;
+  scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec;
+               Interaction: los gestos de la persona en las jugadas (timing, mantener, trazar, machacar, apuntar) y TouchTuning
+  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens (con el tablero en Board.kt), SceneScreen
+               (con TouchLayer, que dibuja los gestos y recibe los dedos), Fx (efectos compartidos: partículas, racha, cuenta regresiva);
                Theme.kt define el estilo retro (paleta, fuentes pixel, esquinas escalonadas, barras segmentadas)
   ui/pixel/    Render pixel-art cenital: PixelStage (cancha, arcos, tribunas, clima y hora), PixelSprites (jugadores
                y pelota hechos de rectángulos), PixelScene (cámara y orquestación), PixelCanvas/PixelDraw (lienzo
@@ -281,6 +326,19 @@ se repite en seis temporadas, que la partida guardada se recupera igual, que mej
 rueda de prensa genera preguntas distintas y deja la fama entre 0 y 100, que las 10 ligas reales son consistentes, que
 una temporada real se juega completa y que las habilidades se desbloquean con las estadísticas. `GameBalanceTest` también imprime la tasa
 de gol de cada tipo de jugada: si cambias la simulación, revísala.
+
+`TouchTest` prueba cada gesto por separado (notas, tiempos, formas del trazo en pantallas altas y anchas, nada se cuelga con toques al
+azar) y juega jugadas enteras con un «jugador robot» de distinta habilidad: comprueba que jugar mejor da mejores resultados, que una
+persona atenta no sale peor que sin gestos, que la simulación sin pantalla (`runToEnd`) en medio de un gesto deja la jugada resuelta, y
+que todo texto de los gestos está traducido. Imprime la tabla descuidado / medio / crack / sin gestos de cada tipo de jugada (queda en
+el reporte de Gradle): si retocas `TouchTuning`, revísala.
+
+`TrainingFixesTest` juega los minijuegos con robots que juegan perfecto y a lo loco (Tabata se puede sacar A en todos los niveles;
+saltar sin parar las vallas o tocar por todo el arco en los blancos ya no alcanza), prueba que ningún juego queda esperando para
+siempre, los efectos (cuenta regresiva, racha, partículas con tope), que todo mensaje de los juegos esté traducido y que cada sonido
+sea un WAV válido y audible. `MatchFlowTest` juega partidos enteros con el tablero y los gestos (nada se traba, nadie queda fuera de la
+cancha, el tablero acomoda cada jugada a tiempo) y comprueba que **la misma jugada da siempre el mismo resultado**: el narrador antes
+mezclaba su memoria de frases con el generador aleatorio de la jugada, y lo que pasaba dependía de lo que se había narrado antes.
 
 ## Flujo de trabajo con git
 

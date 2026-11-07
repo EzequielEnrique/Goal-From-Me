@@ -1,6 +1,14 @@
 package com.goalfromme.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +61,8 @@ fun TrainingScreen(vm: GameViewModel) {
     var started by remember(a) { mutableStateOf(false) }
     val seed = c.seed xor (c.day.toLong() * 31L) xor a.ordinal.toLong()
     val variant = TrainingVariants.of(a)[TrainingVariants.pick(a, seed)]
+    // Atrás en pleno minijuego no hace nada (antes cerraba la app y se perdía la sesión); en la presentación y el resultado vuelve.
+    BackHandler { if (grade != null || !started) vm.closeTraining() }
 
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         when {
@@ -103,11 +113,30 @@ private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, va
 private fun ResultView(vm: GameViewModel, title: String, grade: Grade) {
     val day = vm.lastDay
     val accent = gradeColor(grade)
+    // La nota entra con un rebote y se festeja: papelitos y sonido en la A, algo menos en la B, un golpe en la D.
+    val fx = rememberFx(withCountdown = false, seed = grade.ordinal.toLong())
+    val letter = remember(grade) { Animatable(2.6f) }
+    val fade = remember(grade) { Animatable(0f) }
+    LaunchedEffect(grade) {
+        launch { fade.animateTo(1f, tween(180)) }
+        delay(120)
+        fx.finale(grade.letter)
+        letter.animateTo(1f, spring(dampingRatio = .38f, stiffness = 260f))
+    }
+    FxHost(fx, Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Vspace(24.dp)
             SectionLabel("$title · resultado")
-            Text(grade.letter, style = T.Display.copy(fontSize = 180.sp, lineHeight = 180.sp, color = accent))
+            Text(
+                grade.letter,
+                style = T.Display.copy(fontSize = 180.sp, lineHeight = 180.sp, color = accent),
+                modifier = Modifier.graphicsLayer {
+                    scaleX = letter.value
+                    scaleY = letter.value
+                    alpha = fade.value
+                },
+            )
             Text(grade.label, style = T.Headline.copy(color = accent))
             Text("Puntaje ${(vm.trainingScore * 100).toInt()}%", style = T.Small)
             Vspace(18.dp)
@@ -142,5 +171,6 @@ private fun ResultView(vm: GameViewModel, title: String, grade: Grade) {
             )
         }
         PrimaryButton("Seguir", onClick = vm::closeTraining)
+    }
     }
 }

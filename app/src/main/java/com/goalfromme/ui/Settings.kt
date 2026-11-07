@@ -146,9 +146,9 @@ fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
                 Vspace(6.dp)
                 Text("Sin la voz neuronal, el relator usa la voz del sistema de tu teléfono: cuenta las jugadas con pausas y entonación, y grita los goles.", style = T.Small)
                 Vspace(10.dp)
+                val ctx = androidx.compose.ui.platform.LocalContext.current
                 SectionLabel("Planteles reales")
                 Vspace(4.dp)
-                val ctx = androidx.compose.ui.platform.LocalContext.current
                 SelectChip(
                     if (NetPrefs.squadsOnline) "Actualizar por Internet: sí" else "Actualizar por Internet: no",
                     NetPrefs.squadsOnline,

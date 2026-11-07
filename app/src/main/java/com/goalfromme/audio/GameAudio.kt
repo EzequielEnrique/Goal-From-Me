@@ -13,10 +13,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.goalfromme.R
 
-/** Efectos de sonido. Los archivos se generan con `tools/make_sounds.py`. */
+/**
+ * Efectos de sonido. Los archivos se generan con `tools/make_sounds.py` y, los de los gestos y minijuegos
+ * (TAP en adelante), con `tools/make_fx_sounds.ps1`.
+ */
 enum class Sfx(val gain: Float) {
     CLICK(.55f), PASS(.55f), SHOT(.9f), POST(.9f), SAVE(.8f),
     WHISTLE_SHORT(.8f), WHISTLE_END(.9f), GOAL(1f), CHANCE(.8f), GROAN(.8f),
+
+    /** Un toque rápido (correr, pegar). */
+    TAP(.6f),
+
+    /** Acierto. */
+    GOOD(.75f),
+
+    /** Acierto perfecto. */
+    PERFECT(.9f),
+
+    /** Fallo. */
+    BAD(.7f),
+
+    /** Trazo o carga que se suelta. */
+    WHOOSH(.6f),
+
+    /** Racha. */
+    COMBO(.85f),
+
+    /** Cuenta regresiva: los tres avisos y el "¡YA!". */
+    BEEP(.7f),
+    GO(.85f),
 }
 
 /** Qué suena de fondo: la música del menú, la hinchada durante el partido, o nada. */
@@ -90,6 +115,14 @@ object GameAudio {
         Sfx.GOAL -> R.raw.sfx_goal
         Sfx.CHANCE -> R.raw.sfx_chance
         Sfx.GROAN -> R.raw.sfx_groan
+        Sfx.TAP -> R.raw.sfx_tap
+        Sfx.GOOD -> R.raw.sfx_good
+        Sfx.PERFECT -> R.raw.sfx_perfect
+        Sfx.BAD -> R.raw.sfx_bad
+        Sfx.WHOOSH -> R.raw.sfx_whoosh
+        Sfx.COMBO -> R.raw.sfx_combo
+        Sfx.BEEP -> R.raw.sfx_beep
+        Sfx.GO -> R.raw.sfx_go
     }
 
     // ------------------------------------------------------------ ajustes
@@ -122,11 +155,12 @@ object GameAudio {
 
     // ------------------------------------------------------------ efectos
 
-    fun play(s: Sfx, gain: Float = 1f) {
+    /** [rate] cambia el tono y la velocidad (0,5 a 2): sirve para que un mismo efecto suba con la racha. */
+    fun play(s: Sfx, gain: Float = 1f, rate: Float = 1f) {
         val v = (sfxVol * s.gain * gain).coerceIn(0f, 1f)
         if (v <= 0.01f || !foreground) return
         val id = sounds[s] ?: return
-        pool?.play(id, v, v, 1, 0, 1f)
+        pool?.play(id, v, v, 1, 0, rate.coerceIn(.5f, 2f))
     }
 
     fun click() = play(Sfx.CLICK)

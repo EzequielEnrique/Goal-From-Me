@@ -364,13 +364,121 @@ class SceneSim(val spec: SceneSpec) {
      */
     fun update(realDt: Float) {
         if (phase == Phase.DONE) return
+        lastTouchAge += realDt
+        tickAsks(realDt)
         stepAcc += realDt
         var guard = 0
         while (stepAcc >= STEP && phase != Phase.DONE && guard++ < 12) {
+            // Un gesto que pide la jugada quieta la deja congelada: el tiempo que pasa mientras tanto no se acumula.
+            if (ask?.freezes == true) {
+                stepAcc = 0f
+                break
+            }
             step(STEP)
             stepAcc -= STEP
         }
         if (guard >= 12) stepAcc = 0f
+    }
+
+    // ---------------------------------------------------------------- gestos (lo que hace la persona)
+
+    /**
+     * Si es true, en los momentos clave la jugada se detiene y pide un gesto (ver [Interaction]). Apagado, el jugador
+     * resuelve todo solo con sus estadísticas, igual que siempre: es lo que usan "Saltar" y los tests.
+     */
+    var interactive = false
+
+    /** El gesto que tiene la jugada congelada ahora mismo, o null. */
+    var ask: Interaction? = null
+        private set
+
+    /** La carrera (tocar rápido): no frena la jugada, corre a la par. */
+    var runAsk: MashInteraction? = null
+        private set
+    private var askThen: ((Interaction?) -> Unit)? = null
+
+    /** El último gesto resuelto y hace cuánto (segundos de pantalla), para mostrar cómo salió. */
+    var lastTouch: Interaction? = null
+        private set
+    var lastTouchAge = 99f
+        private set
+    private val touchNotes = ArrayList<TouchNote>()
+    private var dribbleAsks = 0
+    private var tackleAsks = 0
+    private var jumpAsked = false
+
+    /** La nota del salto en el córner: también afina el cabezazo que viene después. */
+    private var jumpQuality: Float? = null
+
+    /** Pide un gesto. Si no se puede (jugada no interactiva, ya hay otro), sigue de inmediato sin nota. */
+    private fun askFor(i: Interaction, then: (Interaction?) -> Unit) {
+        if (!interactive || phase != Phase.PLAY || ask != null) {
+            then(null)
+            return
+        }
+        runAsk?.let {
+            it.cutShort()
+            logTouch(it)
+            runAsk = null
+        }
+        ask = i
+        askThen = then
+    }
+
+    private fun logTouch(i: Interaction) {
+        if (i.kind == TouchKind.AIM) return
+        lastTouch = i
+        lastTouchAge = 0f
+        touchNotes += i.note()
+        // Lo que se siente en la cancha (solo visual: el destello, la sacudida y la hinchada no deciden nada).
+        when (i.grade) {
+            Grade.PERFECT -> { flash = max(flash, .55f); shake = max(shake, .7f); crowdExcite = max(crowdExcite, .7f) }
+            Grade.GOOD -> { shake = max(shake, .3f); crowdExcite = max(crowdExcite, .4f) }
+            Grade.OK -> shake = max(shake, .15f)
+            Grade.POOR, Grade.FAIL -> { shake = max(shake, .55f); crowdExcite = max(crowdExcite, .3f) }
+        }
+    }
+
+    private fun tickAsks(dt: Float) {
+        runAsk?.let { r ->
+            r.tick(dt)
+            if (r.done) {
+                logTouch(r)
+                runAsk = null
+            }
+        }
+        val a = ask ?: return
+        a.tick(dt)
+        if (a.done) {
+            ask = null
+            logTouch(a)
+            val cb = askThen
+            askThen = null
+            cb?.invoke(a)
+        }
+    }
+
+    /** Suelta todos los gestos y deja que el jugador resuelva solo lo que quede de la jugada. */
+    fun endInteractions() {
+        interactive = false
+        runAsk = null
+        val had = ask
+        val cb = askThen
+        ask = null
+        askThen = null
+        if (had != null) cb?.invoke(null)
+    }
+
+    /** Arranca la carrera de tocar rápido (si la jugada es interactiva). */
+    private fun startRun(secs: Float) {
+        if (!interactive) return
+        runAsk = Touches.run(s, secs)
+    }
+
+    /** Qué tan apretada está la jugada: sube el tiempo exigido a los gestos. */
+    private fun touchDifficulty(): Float {
+        val nearest = rivals.filter { it.stun <= 0f }.minOfOrNull { hypot(it.x - me.x, it.y - me.y) } ?: 99f
+        return Touches.difficulty(s, tension, nearest < 2.6f)
     }
 
     private fun step(realDt: Float) {
@@ -424,6 +532,8 @@ class SceneSim(val spec: SceneSpec) {
 
     /** Corre la jugada hasta el final sin animar: lo usa "Saltar" y los tests de balance. */
     fun runToEnd(maxSeconds: Float = 60f) {
+        // Saltar la jugada deja lo que falte en manos de las estadísticas.
+        endInteractions()
         var t = 0f
         while (phase != Phase.DONE && t < maxSeconds) {
             update(1f / 30f)
@@ -439,6 +549,12 @@ class SceneSim(val spec: SceneSpec) {
         if (phase == Phase.OUTCOME || phase == Phase.REPLAY) phase = Phase.DONE
     }
 
+    /** Salta la presentación: corre la armada previa de golpe para que todos queden donde la jugada empieza. */
+    fun skipIntro() {
+        var guard = 0
+        while (phase == Phase.INTRO && guard++ < 4000) step(STEP)
+    }
+
     // ---------------------------------------------------------------- apertura de la jugada
 
     private fun begin() {
@@ -447,6 +563,7 @@ class SceneSim(val spec: SceneSpec) {
                 think(.7f)
                 carryAim = spec.side * .5f to 7f
                 say(Narrator.running(rng, spec.myName))
+                startRun(2.6f)
             }
             SceneType.EDGE_SHOT, SceneType.TAP_IN -> {
                 after(.75f) { launchPass(mates.first(), me, forced = true) }
@@ -471,6 +588,7 @@ class SceneSim(val spec: SceneSpec) {
                 think(.9f)
                 carryAim = sign(me.x) * 13f to 6f
                 say(Narrator.onTheWing(rng, spec.myName))
+                startRun(2.4f)
             }
             SceneType.DRIBBLE_DUEL -> {
                 think(1.3f)
@@ -515,6 +633,7 @@ class SceneSim(val spec: SceneSpec) {
                 val c = holder!!
                 nemesis = c.spec.short
                 say(Narrator.counterAgainst(rng, c.spec.short, spec.myName))
+                startRun(3f)
             }
         }
     }
@@ -610,6 +729,8 @@ class SceneSim(val spec: SceneSpec) {
             // Al patear apoya el pie y frena; al barrer, se desliza hasta frenar.
             if (a.isKicking && a.poseT < a.kickContact + .1f) limit *= .4f
             if (a === me && Skill.ARRANQUE in s.skills && a.pose == Pose.RUN) limit *= 1.05f
+            // Si la persona está tocando para que corra, el ritmo de sus dedos es la velocidad (sin tocar, un poco menos).
+            if (a === me) runAsk?.let { limit *= it.speedFactor }
             if ((a.pose == Pose.CONTROL || a.pose == Pose.CATCH)) limit *= .45f
             // Mientras el delantero arma la patada, la defensa todavía no reacciona del todo.
             if (kickBusy && a.side == Side.RIVAL) limit *= .45f
@@ -1271,8 +1392,32 @@ class SceneSim(val spec: SceneSpec) {
     }
 
     private fun launchPass(from: Actor, to: Actor, forced: Boolean) {
+        // Un pase largo o filtrado mío se carga con el dedo: la fuerza justa llega al compañero, de más o de menos no.
+        if (from === me && !forced && !defensive && interactive) {
+            val dist = hypot(to.x - from.x, to.y - from.y)
+            val type = spec.type
+            if (dist >= 14f || type == SceneType.THROUGH_BALL || type == SceneType.CUTBACK) {
+                val title = when {
+                    type == SceneType.THROUGH_BALL -> "¡PASE FILTRADO!"
+                    type == SceneType.CUTBACK -> "¡CENTRO ATRÁS!"
+                    dist >= 26f -> "¡PASE LARGO!"
+                    else -> "¡PASE!"
+                }
+                askFor(Touches.pass(s, dist, title)) { t -> deliverPass(from, to, forced, t) }
+                return
+            }
+        }
+        deliverPass(from, to, forced, null)
+    }
+
+    /** El gesto del último pase mío, para explicar si se quedó corto o se pasó. */
+    private var passTouch: Interaction? = null
+
+    /** [touch] es el gesto de la persona (null si el pase sale solo). */
+    private fun deliverPass(from: Actor, to: Actor, forced: Boolean, touch: Interaction?) {
         val dist0 = hypot(to.x - from.x, to.y - from.y)
         val isMe = from === me
+        if (isMe) passTouch = touch
         val power = if (isMe) 13f + s[Attr.PASSING] * .1f else 13f + from.spec.skill * .09f
         val contact = if (forced) .24f else .21f
         // Busca el punto de la carrera del compañero al que él y la pelota llegan a la vez
@@ -1303,9 +1448,18 @@ class SceneSim(val spec: SceneSpec) {
                 passSkill = Skill.RABONA; passPose = Pose.RABONA; sigmaMul *= 1.2f
             }
         }
+        if (touch != null) sigmaMul *= TouchTuning.sigmaMul(touch.quality)
         val sigma = passSigma(from, dist0, forced) * sigmaMul
-        val tx = leadX + gauss() * sigma
-        val ty = leadY + gauss() * sigma
+        var tx = leadX + gauss() * sigma
+        var ty = leadY + gauss() * sigma
+        if (touch != null) {
+            // La fuerza que se le dio: de menos, la pelota muere antes del compañero; de más, se le va por detrás.
+            val ldx = leadX - from.x
+            val ldy = leadY - from.y
+            val ll = max(hypot(ldx, ldy), .1f)
+            tx += ldx / ll * touch.signed * dist0 * .55f
+            ty += ldy / ll * touch.signed * dist0 * .55f
+        }
         val dist = hypot(tx - from.x, ty - from.y)
         val lofted = dist > 26f || (!forced && dist > 15f && laneFactor(from.x, from.y, tx, ty) < .5f)
         val speed = (if (lofted) power * .78f else power * pitchPassFactor)
@@ -1406,7 +1560,9 @@ class SceneSim(val spec: SceneSpec) {
         if (f.from === me) {
             passesBad++
             f.to?.let { tag(it, "SIN PASE", TAG_BAD, 1.4f) }
-            finish(SceneOutcome.BAD_PASS, Attr.PASSING, "Pase ${s[Attr.PASSING].toInt()}: le faltó medida y se fue larga.", -.12f)
+            val why = if ((passTouch?.signed ?: 0f) > .3f) "Lo soltaste con demasiada fuerza: la pelota se fue más allá de ${f.to?.spec?.short ?: "tu compañero"}."
+            else "Pase ${s[Attr.PASSING].toInt()}: le faltó medida y se fue larga."
+            finish(SceneOutcome.BAD_PASS, Attr.PASSING, why, -.12f)
         } else {
             finish(SceneOutcome.MATE_MISSED, Attr.COMPOSURE, "El pase le llegó largo a ${f.to?.spec?.short ?: "tu compañero"}.", -.02f)
         }
@@ -1418,9 +1574,12 @@ class SceneSim(val spec: SceneSpec) {
         if (r.side == Side.RIVAL) tag(r, "¡CORTA!", TAG_BAD, 1.6f)
         if (f.from === me) {
             passesBad++
+            val short = (passTouch?.signed ?: 0f) < -.3f
             finish(
                 SceneOutcome.INTERCEPTED, Attr.PASSING,
-                Narrator.explainPassCut(rng, s[Attr.PASSING].toInt(), r.spec.short), -.18f,
+                if (short) "Lo soltaste sin fuerza: la pelota se quedó corta y ${r.spec.short} se la llevó."
+                else Narrator.explainPassCut(rng, s[Attr.PASSING].toInt(), r.spec.short),
+                -.18f,
             )
         } else {
             finish(
@@ -1492,12 +1651,27 @@ class SceneSim(val spec: SceneSpec) {
 
     private fun crossArrives(f: Flight) {
         flight = null
+        // Con la pelota en el aire y todos saltando, la persona elige el momento del salto.
+        if (interactive && !jumpAsked && ask == null) {
+            jumpAsked = true
+            val title = if (spec.type == SceneType.CORNER_HEADER) "¡SALTA!" else "¡DESPEJA!"
+            askFor(Touches.jump(s, touchDifficulty(), askSeed(), title)) { t -> resolveCross(f, t) }
+            return
+        }
+        resolveCross(f, null)
+    }
+
+    /** La disputa de la pelota aérea. [jump] es el salto de la persona: a tiempo suma chances, tarde las resta. */
+    private fun resolveCross(f: Flight, jump: Interaction?) {
+        val swing = jump?.let { TouchTuning.swing(it.quality, .5f) } ?: 0f
         if (spec.type == SceneType.CORNER_HEADER) {
             val marker = rivals.filter { it.spec.role == Role.MARKER }.minByOrNull { hypot(it.x - me.x, it.y - me.y) }
             val skill = marker?.spec?.skill ?: 50f
             val mine = s[Attr.PHYSICAL] * .65f + s[Attr.COMPOSURE] * .15f + s[Attr.SHOOTING] * .2f
             var chance = .52f + (mine - skill) * .012f
             if (hypot(me.x - ball.x, me.y - ball.y) > 2.3f) chance -= .25f
+            chance += swing
+            jumpQuality = jump?.quality
             if (rng.nextFloat() < chance.coerceIn(.1f, .9f)) {
                 aerialFinish()
             } else {
@@ -1513,6 +1687,7 @@ class SceneSim(val spec: SceneSpec) {
             val mine = s[Attr.DEFENDING] * .55f + s[Attr.PHYSICAL] * .45f
             var chance = .5f + (mine - tgt.spec.skill) * .013f
             if (Trait.MURO in s.traits) chance += .1f
+            chance += swing
             if (rng.nextFloat() < chance.coerceIn(.12f, .92f)) {
                 tacklesWon++
                 clearBall(me)
@@ -1533,7 +1708,9 @@ class SceneSim(val spec: SceneSpec) {
         if (Skill.CHILENA in s.skills && me.y < 18f) opts += Skill.CHILENA
         if (Skill.VOLEA in s.skills) opts += Skill.VOLEA
         if (Skill.PALOMITA in s.skills) opts += Skill.PALOMITA
-        val sk = if (opts.isNotEmpty() && rng.nextFloat() < .55f) opts[rng.nextInt(opts.size)] else null
+        // Un salto clavado (nota alta) deja lucir la jugada especial; si no, sale con el sorteo de siempre.
+        val showOff = (jumpQuality ?: 0f) >= .85f
+        val sk = if (opts.isNotEmpty() && (rng.nextFloat() < .55f || showOff)) opts[rng.nextInt(opts.size)] else null
         when (sk) {
             Skill.CHILENA -> { me.z = .01f; me.zv = 4.6f; me.pose = Pose.BICYCLE; me.poseT = 0f }
             Skill.VOLEA -> { me.z = .01f; me.zv = 2.4f; me.pose = Pose.KICK; me.poseT = 0f; me.kickContact = .2f }
@@ -1683,57 +1860,107 @@ class SceneSim(val spec: SceneSpec) {
             if (r.stun > 0f || r.cooldown > 0f || r.spec.role == Role.WALL) continue
             if (hypot(r.x - h.x, r.y - h.y) > 1.4f) continue
             r.cooldown = .8f
-            val dribble = if (h === me) s[Attr.DRIBBLING] else h.spec.skill
-            var chance = .3f + (r.spec.skill - dribble) * .011f
-            if (h === me && Trait.GAMBETA in s.traits) chance -= .1f
-            val move = if (h === me) pickDribbleSkill() else null
-            if (move != null) chance -= move.second
-            chance = chance.coerceIn(.07f, .78f)
-            if (rng.nextFloat() < chance) {
-                r.pose = Pose.SLIDE
-                r.poseT = 0f
-                if (h === me) {
-                    dribblesLost++
-                    nemesis = r.spec.short
-                    h.pose = Pose.FALLEN
-                    h.poseT = 0f
-                    h.stun = 1.2f
-                    val foulChance = .2f
-                    if (rng.nextFloat() < foulChance) {
-                        val inBox = abs(h.x) < 20f && h.y < 16.5f
-                        finish(
-                            SceneOutcome.FOUL_WON, Attr.DRIBBLING,
-                            if (inBox) "${r.spec.short} llega tarde y te derriba en el área." else "${r.spec.short} no te alcanza de otra forma: falta.",
-                            .22f,
-                            followUp = if (inBox) SceneType.PENALTY else if (h.y < 32f) SceneType.FREE_KICK else null,
-                        )
-                    } else {
-                        holder = r
-                        finish(
-                            SceneOutcome.TACKLED, Attr.DRIBBLING,
-                            Narrator.explainTackled(rng, s[Attr.DRIBBLING].toInt(), r.spec.short), -.16f,
-                        )
+            // Con la pelota y un rival encima, la gambeta la hace la persona con el dedo (hasta dos veces por jugada).
+            if (h === me && interactive && ask == null && dribbleAsks < 2) {
+                dribbleAsks++
+                val moves = listOf(Skill.ELASTICO, Skill.CANO, Skill.PISADA).filter { it in s.skills }
+                val asked = if (moves.isEmpty()) null else moves[rng.nextInt(moves.size)]
+                askFor(Touches.dribble(s, asked, rng.nextBoolean())) { t -> resolveDribble(r, h, t, asked) }
+                return
+            }
+            if (resolveDribble(r, h, null, null)) return
+        }
+    }
+
+    /**
+     * El duelo de la gambeta. [touch] es el trazo de la persona y [asked] la habilidad que se le pidió (null = una pasada
+     * simple); sin gesto, la habilidad sale sola a veces, según el sorteo de siempre. Devuelve true si terminó la jugada.
+     */
+    private fun resolveDribble(r: Actor, h: Actor, touch: Interaction?, asked: Skill?): Boolean {
+        val dribble = if (h === me) s[Attr.DRIBBLING] else h.spec.skill
+        var chance = .3f + (r.spec.skill - dribble) * .011f
+        if (h === me && Trait.GAMBETA in s.traits) chance -= .1f
+        var move = if (h === me && touch == null) pickDribbleSkill() else null
+        if (touch != null) {
+            val q = touch.quality
+            if (asked != null) {
+                val bonus = when (asked) { Skill.ELASTICO -> .16f; Skill.CANO -> .11f; else -> .08f }
+                when {
+                    // Le salió: la habilidad se ve y casi seguro pasa.
+                    q >= TouchTuning.TRACE_OK -> {
+                        chance -= bonus + .1f + .16f * q
+                        move = asked to bonus
                     }
+                    // A medias: no llega a ser la jugada y queda la pelota larga.
+                    q >= TouchTuning.TRACE_FAIL -> chance += .06f
+                    // Mal hecha: el marcador la lee y se la lleva casi siempre, aunque seas buen gambeteador.
+                    else -> chance += .32f
+                }
+            } else {
+                chance -= TouchTuning.swing(q, .4f)
+            }
+        } else if (move != null) {
+            chance -= move.second
+        }
+        chance = chance.coerceIn(.07f, .78f)
+        if (rng.nextFloat() < chance) {
+            r.pose = Pose.SLIDE
+            r.poseT = 0f
+            if (h === me) {
+                dribblesLost++
+                nemesis = r.spec.short
+                h.pose = Pose.FALLEN
+                h.poseT = 0f
+                h.stun = 1.2f
+                val foulChance = .2f
+                if (rng.nextFloat() < foulChance) {
+                    val inBox = abs(h.x) < 20f && h.y < 16.5f
+                    finish(
+                        SceneOutcome.FOUL_WON, Attr.DRIBBLING,
+                        if (inBox) "${r.spec.short} llega tarde y te derriba en el área." else "${r.spec.short} no te alcanza de otra forma: falta.",
+                        .22f,
+                        followUp = if (inBox) SceneType.PENALTY else if (h.y < 32f) SceneType.FREE_KICK else null,
+                    )
                 } else {
                     holder = r
-                    finish(SceneOutcome.MATE_MISSED, Attr.PASSING, "${r.spec.short} le quitó la pelota a ${h.spec.short} justo después de tu pase.", .03f)
+                    finish(
+                        SceneOutcome.TACKLED, Attr.DRIBBLING,
+                        Narrator.explainTackled(rng, s[Attr.DRIBBLING].toInt(), r.spec.short), -.16f,
+                    )
                 }
-                return
             } else {
-                r.stun = .95f
-                r.pose = Pose.FALLEN
-                r.poseT = 0f
-                if (h === me) {
-                    dribblesWon++
-                    if (move != null) skillDribble(move.first, r) else say(Narrator.beatsMan(rng, spec.myName, r.spec.short))
-                }
+                holder = r
+                finish(SceneOutcome.MATE_MISSED, Attr.PASSING, "${r.spec.short} le quitó la pelota a ${h.spec.short} justo después de tu pase.", .03f)
             }
+            return true
         }
+        r.stun = .95f
+        r.pose = Pose.FALLEN
+        r.poseT = 0f
+        if (h === me) {
+            dribblesWon++
+            val m = move
+            if (m != null) skillDribble(m.first, r) else say(Narrator.beatsMan(rng, spec.myName, r.spec.short))
+        }
+        return false
     }
 
     // ---------------------------------------------------------------- remates
 
     private fun launchShot(shooter: Actor, header: Boolean, style: Skill? = null) {
+        // Mi remate con el pie lo pega la persona: tocar cuando el cursor está en lo verde. (El cabezazo ya se jugó con el salto.)
+        if (shooter === me && !header && interactive) {
+            askFor(Touches.shot(s, touchDifficulty(), askSeed(), "¡PÉGALE!")) { t -> fireShot(shooter, header, style, t) }
+            return
+        }
+        fireShot(shooter, header, style, null)
+    }
+
+    /** Semilla de cada gesto: la misma jugada pide siempre lo mismo (dónde está la zona verde, por ejemplo). */
+    private fun askSeed(): Long = spec.seed * 31L + touchNotes.size * 7L + dribbleAsks * 3L + tackleAsks
+
+    /** [touch] es el gesto de la persona (null si el remate sale solo). */
+    private fun fireShot(shooter: Actor, header: Boolean, style: Skill?, touch: Interaction?) {
         val isMe = shooter === me
         val skill = if (isMe) s[Attr.SHOOTING] else shooter.spec.skill
         val power = if (isMe) s[Attr.PHYSICAL] else shooter.spec.skill
@@ -1770,9 +1997,13 @@ class SceneSim(val spec: SceneSpec) {
         if (header && !aerialKick) sigma *= 1.3f
         if (rain) sigma *= 1.08f
         if (spec.env.weather == Weather.TORMENTA) sigma *= 1.12f
+        // El toque de la persona: a tiempo achica el error; fuera de tiempo lo agranda. El cabezazo usa la nota del salto.
+        if (touch != null) sigma *= TouchTuning.sigmaMul(touch.quality)
+        else if (isMe && header) jumpQuality?.let { sigma *= TouchTuning.sigmaMul(it) }
 
         var speed = if (header && !aerialKick) 10f + skill * .08f else 16.5f + skill * .115f + power * .05f
         if (isMe && Trait.CANONAZO in s.traits) speed *= 1.08f
+        if (touch != null) speed *= .95f + .11f * touch.quality
         when (style) {
             Skill.CHILENA -> speed *= 1.16f
             Skill.VOLEA -> speed *= 1.12f
@@ -1817,11 +2048,27 @@ class SceneSim(val spec: SceneSpec) {
     }
 
     private fun strikeDeadBall() {
+        if (!interactive) {
+            fireDeadBall(null, null)
+            return
+        }
+        // Penal: primero se elige el ángulo con un toque en el arco y después se pega a tiempo. Tiro libre: solo pegar a tiempo.
+        val isPen = spec.type == SceneType.PENALTY
+        val strike = { aim: AimInteraction? ->
+            val title = if (isPen) "¡PENAL!" else "¡TIRO LIBRE!"
+            askFor(Touches.shot(s, touchDifficulty(), askSeed(), title, if (isPen) "Penal" else "Tiro libre")) { t -> fireDeadBall(aim, t) }
+        }
+        if (isPen) askFor(Touches.penaltyAim()) { a -> strike(a as? AimInteraction) } else strike(null)
+    }
+
+    /** [aim] es el ángulo elegido en el penal y [touch] el remate a tiempo; null si salen solos. */
+    private fun fireDeadBall(aim: AimInteraction?, touch: Interaction?) {
         val skill = s[Attr.SHOOTING]
         val comp = s[Attr.COMPOSURE]
         val isPen = spec.type == SceneType.PENALTY
         val dist = hypot(ball.x, ball.y)
-        val speed = (if (isPen) 19f else 18f) + skill * .1f + s[Attr.PHYSICAL] * .04f
+        val tm = touch?.let { TouchTuning.sigmaMul(it.quality) } ?: 1f
+        val speed = ((if (isPen) 19f else 18f) + skill * .1f + s[Attr.PHYSICAL] * .04f) * (touch?.let { .95f + .11f * it.quality } ?: 1f)
 
         val footSide = if (s.leftFooted) 1f else -1f
         val aimSide: Float
@@ -1830,10 +2077,15 @@ class SceneSim(val spec: SceneSpec) {
         var sigma: Float
         var curl = 0f
         if (isPen) {
-            aimSide = if (rng.nextFloat() < .62f) footSide else -footSide
-            aimZ = if (rng.nextFloat() < .3f + skill * .003f) 1.5f + rng.nextFloat() * .55f else .25f + rng.nextFloat() * .4f
+            if (aim != null) {
+                aimSide = if (abs(aim.aimX) < .1f) 0f else sign(aim.aimX)
+                aimZ = lerp(.25f, 2.05f, aim.aimY)
+            } else {
+                aimSide = if (rng.nextFloat() < .62f) footSide else -footSide
+                aimZ = if (rng.nextFloat() < .3f + skill * .003f) 1.5f + rng.nextFloat() * .55f else .25f + rng.nextFloat() * .4f
+            }
             apex = .25f
-            sigma = (.12f + .8f * (1f - skill / 100f).pow(1.4f)) * (1f + tension * .9f * (1f - comp / 100f))
+            sigma = (.12f + .8f * (1f - skill / 100f).pow(1.4f)) * (1f + tension * .9f * (1f - comp / 100f)) * tm
         } else {
             val wall = rivals.filter { it.spec.role == Role.WALL }
             val wallX = wall.map { it.x }.average().toFloat()
@@ -1841,13 +2093,14 @@ class SceneSim(val spec: SceneSpec) {
             aimZ = 1.55f + rng.nextFloat() * .55f
             val u = (9.15f / dist).coerceIn(.1f, .9f)
             apex = (2.55f - aimZ * u) / (4f * u * (1f - u))
-            apex += gauss() * (.1f + (1f - skill / 100f) * .55f) * (1f + tension * .4f)
-            sigma = (.3f + 2.7f * (1f - skill / 100f).pow(1.3f)) * (dist / 22f).pow(.9f) * pressureFactor()
+            apex += gauss() * (.1f + (1f - skill / 100f) * .55f) * (1f + tension * .4f) * tm
+            sigma = (.3f + 2.7f * (1f - skill / 100f).pow(1.3f)) * (dist / 22f).pow(.9f) * pressureFactor() * tm
             if (Trait.ROSCA in s.traits) sigma *= .75f
             curl = aimSide * (1.2f + rng.nextFloat() * 1.8f)
         }
         val margin = lerp(1.1f, .35f, skill / 100f)
-        val aimX = aimSide * (GOAL_HALF - margin)
+        // En el penal, el ángulo elegido con el dedo manda; si no, lo decide el jugador.
+        val aimX = if (aim != null) aim.aimX * (GOAL_HALF - margin) else aimSide * (GOAL_HALF - margin)
         val dur = dist / speed
         val tx = aimX + gauss() * sigma + spec.env.windX * dur * .55f
         val tz = (aimZ + gauss() * sigma * .55f).coerceAtLeast(.08f)
@@ -2053,39 +2306,13 @@ class SceneSim(val spec: SceneSpec) {
         lastDefAttr = if (d > 4f) Attr.PACE else Attr.DEFENDING
         if (me.stun <= 0f && me.cooldown <= 0f && d < 1.55f) {
             me.cooldown = 1.1f
-            val mine = s[Attr.DEFENDING] * .8f + s[Attr.PHYSICAL] * .2f
-            var chance = .33f + (mine - c.spec.skill) * .013f
-            if (Trait.MURO in s.traits) chance += .1f
-            val clean = Skill.BARRIDA in s.skills
-            if (clean) chance += .12f
-            me.pose = Pose.SLIDE
-            me.poseT = 0f
-            if (rng.nextFloat() < chance.coerceIn(.1f, .9f)) {
-                tacklesWon++
-                if (clean) { useSkill(Skill.BARRIDA, .1f); tag(me, "BARRIDA", TAG_GOOD, 1.8f) }
-                c.pose = Pose.FALLEN
-                c.poseT = 0f
-                c.stun = 2f
-                clearBall(me)
-                finish(SceneOutcome.WON_BALL, Attr.DEFENDING, Narrator.explainTackleWon(rng, s[Attr.DEFENDING].toInt(), c.spec.short), .55f)
+            // Llegar al que se escapa: la persona elige el momento de la barrida (hasta dos veces).
+            if (interactive && ask == null && tackleAsks < 2) {
+                tackleAsks++
+                askFor(Touches.tackle(s, touchDifficulty(), askSeed())) { t -> resolveSlide(c, t) }
                 return
             }
-            tacklesLost++
-            me.stun = .9f
-            val foul = rng.nextFloat() < .2f + (1f - s[Attr.COMPOSURE] / 100f) * .15f
-            if (foul) {
-                c.pose = Pose.FALLEN
-                c.poseT = 0f
-                c.stun = 2f
-                val card = rng.nextFloat() < .55f
-                finish(
-                    SceneOutcome.FOUL_COMMITTED, Attr.COMPOSURE,
-                    "Llegaste tarde sobre ${c.spec.short} y el árbitro cobró falta" + if (card) ", con amarilla." else ".",
-                    -.2f, yellow = card,
-                )
-                return
-            }
-            say(Narrator.beatenDefender(rng, c.spec.short, spec.myName))
+            if (resolveSlide(c, null)) return
         }
         // ¿El rival suelta el pase?
         val runner = rivals.firstOrNull { it.spec.role == Role.RUNNER }
@@ -2098,6 +2325,47 @@ class SceneSim(val spec: SceneSpec) {
             }
         }
         if (hypot(c.x, c.y) < 16f + rng.nextFloat() * 2f) launchShot(c, false)
+    }
+
+    /** La barrida sobre el que lleva la pelota. [touch] es el toque de la persona. Devuelve true si terminó la jugada. */
+    private fun resolveSlide(c: Actor, touch: Interaction?): Boolean {
+        val q = touch?.quality
+        val mine = s[Attr.DEFENDING] * .8f + s[Attr.PHYSICAL] * .2f
+        var chance = .33f + (mine - c.spec.skill) * .013f
+        if (Trait.MURO in s.traits) chance += .1f
+        val clean = Skill.BARRIDA in s.skills
+        if (clean) chance += .12f
+        if (q != null) chance += TouchTuning.swing(q, .6f)
+        me.pose = Pose.SLIDE
+        me.poseT = 0f
+        if (rng.nextFloat() < chance.coerceIn(.1f, .9f)) {
+            tacklesWon++
+            if (clean) { useSkill(Skill.BARRIDA, .1f); tag(me, "BARRIDA", TAG_GOOD, 1.8f) }
+            c.pose = Pose.FALLEN
+            c.poseT = 0f
+            c.stun = 2f
+            clearBall(me)
+            finish(SceneOutcome.WON_BALL, Attr.DEFENDING, Narrator.explainTackleWon(rng, s[Attr.DEFENDING].toInt(), c.spec.short), .55f)
+            return true
+        }
+        tacklesLost++
+        me.stun = .9f
+        // Llegar tarde se paga: la barrida mal medida termina más seguido en falta.
+        val foul = rng.nextFloat() < .2f + (1f - s[Attr.COMPOSURE] / 100f) * .15f + (if (q != null) (1f - q) * .12f else 0f)
+        if (foul) {
+            c.pose = Pose.FALLEN
+            c.poseT = 0f
+            c.stun = 2f
+            val card = rng.nextFloat() < .55f
+            finish(
+                SceneOutcome.FOUL_COMMITTED, Attr.COMPOSURE,
+                "Llegaste tarde sobre ${c.spec.short} y el árbitro cobró falta" + if (card) ", con amarilla." else ".",
+                -.2f, yellow = card,
+            )
+            return true
+        }
+        say(Narrator.beatenDefender(rng, c.spec.short, spec.myName))
+        return false
     }
 
     private fun launchRivalPass(from: Actor, to: Actor) {
@@ -2144,6 +2412,11 @@ class SceneSim(val spec: SceneSpec) {
         kickBusy = false
         phase = Phase.OUTCOME
         slowUntil = 0f
+        // Si la jugada termina, no queda ningún gesto pendiente.
+        runAsk?.let { it.cutShort(); logTouch(it) }
+        runAsk = null
+        ask = null
+        askThen = null
         val line = Narrator.outcomeLine(rng, outcome, spec.myName, keeper.spec.short, mateScorer, spec.rivalName)
         say(line)
         val finalRating = rating + skillBonus * (if (outcome.good) 1f else .35f)
@@ -2172,6 +2445,7 @@ class SceneSim(val spec: SceneSpec) {
             scorerMate = mateScorer,
             nemesis = if (!outcome.good) nemesis else null,
             skillsUsed = usedSkills.map { it.label },
+            touches = touchNotes.toList(),
         )
         when (outcome) {
             SceneOutcome.GOAL, SceneOutcome.ASSIST -> { crowdExcite = 1f; shake = 1f }

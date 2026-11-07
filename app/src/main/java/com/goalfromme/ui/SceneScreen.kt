@@ -38,6 +38,9 @@ import com.goalfromme.audio.GameAudio
 import com.goalfromme.audio.Mood
 import com.goalfromme.audio.Relator
 import com.goalfromme.audio.Sfx
+import com.goalfromme.scene.Grade
+import com.goalfromme.scene.Interaction
+import com.goalfromme.scene.MashInteraction
 import com.goalfromme.scene.SceneOutcome
 import com.goalfromme.scene.SceneResult
 import com.goalfromme.scene.SceneSim
@@ -48,7 +51,10 @@ import com.goalfromme.ui.pixel.PixelScene
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-/** La cinemática de una jugada. Se mira, no se juega: el jugador actúa solo según sus estadísticas. */
+/**
+ * La cinemática de una jugada. El jugador actúa según sus estadísticas, y en los momentos clave la jugada se detiene y
+ * pide un gesto a la persona (pegarle a tiempo, la fuerza del pase, la gambeta, correr): ver `TouchLayer` y `scene/Interaction.kt`.
+ */
 @Composable
 fun SceneScreen(
     spec: SceneSpec,
@@ -56,9 +62,11 @@ fun SceneScreen(
     debugAdvance: Float = 0f,
     /** Solo depuración: deja la jugada quieta en ese instante, para sacar capturas comparables. */
     debugFreeze: Boolean = false,
+    /** Los gestos son la esencia del juego y siempre se piden. Solo la depuración con avance (para capturas) los apaga. */
+    interactive: Boolean = true,
     onFinished: (SceneResult) -> Unit,
 ) {
-    val sim = remember(spec) { SceneSim(spec) }
+    val sim = remember(spec) { SceneSim(spec).also { it.interactive = interactive && debugAdvance <= 0f } }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scene = remember(spec) {
         PixelScene(spec.env, spec.stats.look, spec.seed xor 0x57AD1L).also {
@@ -76,6 +84,10 @@ fun SceneScreen(
     var goalHit by remember { mutableStateOf(false) }
     var outcomeHeard by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
+    // Los gestos que pide la jugada: el que la congela, el de la carrera y el último resuelto (para mostrar cómo salió).
+    var askNow by remember { mutableStateOf<Interaction?>(null) }
+    var runNow by remember { mutableStateOf<MashInteraction?>(null) }
+    var flashNow by remember { mutableStateOf<Interaction?>(null) }
 
     LaunchedEffect(sim) {
         if (debugAdvance > 0f) {
@@ -99,6 +111,10 @@ fun SceneScreen(
                 rig.update(sim, dt)
                 frame++
                 if (sim.phase != phase) phase = sim.phase
+                if (sim.ask !== askNow) askNow = sim.ask
+                if (sim.runAsk !== runNow) runNow = sim.runAsk
+                // Cómo salió el gesto que acaba de resolverse: la capa de gestos lo muestra, lo suena y lo hace vibrar.
+                sim.lastTouch?.let { t -> if (t !== flashNow && sim.lastTouchAge < .5f) flashNow = t }
                 // Sonido de cada golpe a la pelota.
                 while (sim.sounds.isNotEmpty()) {
                     GameAudio.play(if (sim.sounds.removeFirst() == SceneSound.SHOT) Sfx.SHOT else Sfx.PASS)
@@ -131,6 +147,9 @@ fun SceneScreen(
             outcomeHeard = true
             sim.result?.outcome?.let { playOutcome(it) }
         }
+        // Se terminó (o se saltó): no queda ningún gesto en pantalla.
+        askNow = null
+        runNow = null
         showResult = true
     }
 
@@ -166,7 +185,8 @@ fun SceneScreen(
                     Text("${spec.minute}'  ${spec.score}", style = T.Title.copy(color = Color.White))
                 }
                 Box(Modifier.weight(1f))
-                if (!showResult) {
+                // Se salta la presentación y el festejo, pero nunca la jugada: ahí se juega siempre.
+                if (!showResult && (phase == SceneSim.Phase.INTRO || phase == SceneSim.Phase.OUTCOME || phase == SceneSim.Phase.REPLAY)) {
                     Box(
                         Modifier
                             .clip(PxShape)
@@ -174,12 +194,9 @@ fun SceneScreen(
                             .border(2.dp, C.Line, PxShape)
                             .tapClickable {
                                 when (sim.phase) {
+                                    SceneSim.Phase.INTRO -> sim.skipIntro()
                                     SceneSim.Phase.OUTCOME, SceneSim.Phase.REPLAY -> sim.skipCinematicEnding()
-                                    else -> {
-                                        Relator.stop()
-                                        sim.runToEnd()
-                                        sim.sounds.clear()
-                                    }
+                                    else -> Unit
                                 }
                             }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -237,8 +254,8 @@ fun SceneScreen(
                         modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp),
                     )
                 }
-                // Relato.
-                if (phase == SceneSim.Phase.PLAY || phase == SceneSim.Phase.OUTCOME) {
+                // Relato (mientras se pide un gesto manda el gesto; el relator sigue hablando igual).
+                if ((phase == SceneSim.Phase.PLAY || phase == SceneSim.Phase.OUTCOME) && askNow == null && runNow == null) {
                     Text(
                         caption,
                         style = T.Headline.copy(fontSize = 28.sp, color = Color.White),
@@ -251,6 +268,10 @@ fun SceneScreen(
                             .border(3.dp, C.Line, PxShape)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     )
+                }
+                // Los gestos que pide la jugada (y cómo salió el último). Va encima de todo lo demás del área de juego.
+                if (!showResult && phase != SceneSim.Phase.REPLAY) {
+                    TouchLayer(frameState, askNow, runNow, flashNow, Modifier.fillMaxSize())
                 }
             }
         }
@@ -292,6 +313,23 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
         r.outcome.good -> C.Sky
         else -> C.Amber
     }
+    // Todos los gestos clavados: jugada perfecta.
+    val perfectPlay = r.touches.isNotEmpty() && r.touches.all { it.grade == Grade.PERFECT }
+    val fx = rememberFx(withCountdown = false, seed = r.minute.toLong())
+    LaunchedEffect(r) {
+        // Un gol se festeja con papelitos; una jugada perfecta, con premio aparte.
+        if (r.outcome == SceneOutcome.GOAL || r.outcome == SceneOutcome.ASSIST) {
+            fx.confetti(110)
+            fx.burst(.5f, .6f, Gold, 40, 1f, .016f)
+        }
+        if (perfectPlay) {
+            delay(250)
+            fx.pop("¡JUGADA PERFECTA!", Gold, .5f, .3f, big = true, life = 1.4f)
+            fx.flash(Gold, .3f)
+            GameAudio.play(Sfx.COMBO)
+        }
+    }
+    FxHost(fx, Modifier.fillMaxSize()) {
     Box(
         Modifier
             .fillMaxSize()
@@ -309,6 +347,7 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
                 .padding(18.dp),
         ) {
             Text(r.outcome.headline, style = T.Display.copy(color = accent, fontSize = 36.sp))
+            if (perfectPlay) Text("¡JUGADA PERFECTA!", style = T.Title.copy(color = Gold))
             Vspace(4.dp)
             Text(r.line, style = T.Title.copy(color = C.Text))
             Vspace(14.dp)
@@ -331,6 +370,17 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
                     Text(r.explanation, style = T.Body)
                 }
             }
+            if (r.touches.isNotEmpty()) {
+                Vspace(10.dp)
+                SectionLabel("Tus toques")
+                Vspace(2.dp)
+                r.touches.forEach { t ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(t.what, style = T.Body)
+                        Text(t.verdict, style = T.Body.copy(color = gradeColor(t.grade)))
+                    }
+                }
+            }
             Vspace(12.dp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 val sign = if (r.ratingDelta >= 0f) "+" else ""
@@ -341,5 +391,6 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
                 Text("Toca para seguir", style = T.Small)
             }
         }
+    }
     }
 }

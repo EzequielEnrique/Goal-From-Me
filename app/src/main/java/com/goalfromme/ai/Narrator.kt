@@ -12,11 +12,24 @@ import kotlin.random.Random
 object Narrator {
     private val recent = ArrayDeque<String>()
 
-    /** Elige una frase evitando las últimas usadas; compara sin nombres propios. */
+    /**
+     * Elige una frase evitando las últimas usadas; compara sin nombres propios.
+     *
+     * Siempre gasta UN solo número aleatorio, se haya repetido la frase o no. Antes volvía a sortear con el mismo generador
+     * que decide la jugada, y como la memoria de frases ([recent]) es global, el resultado de una jugada (¿gol o atajada?)
+     * dependía de lo que se había narrado antes: la misma jugada no daba lo mismo dos veces. Ahora, si la frase sorteada se
+     * repitió, se pasa a la siguiente de la lista que no se haya usado.
+     */
     private fun Random.of(vararg options: String): String {
-        var pick = options[nextInt(options.size)]
-        var tries = 0
-        while (shape(pick) in recent && tries++ < 8) pick = options[nextInt(options.size)]
+        val first = nextInt(options.size)
+        var pick = options[first]
+        for (k in 0 until options.size) {
+            val candidate = options[(first + k) % options.size]
+            if (shape(candidate) !in recent) {
+                pick = candidate
+                break
+            }
+        }
         recent.addLast(shape(pick))
         if (recent.size > 40) recent.removeFirst()
         return pick

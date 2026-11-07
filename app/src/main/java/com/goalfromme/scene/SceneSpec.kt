@@ -147,4 +147,6 @@ data class SceneResult(
     val nemesis: String? = null,
     /** Habilidades especiales que salieron en la jugada. */
     val skillsUsed: List<String> = emptyList(),
+    /** Cómo salió cada gesto que hizo la persona en la jugada (vacío si se jugó sola). */
+    val touches: List<TouchNote> = emptyList(),
 )

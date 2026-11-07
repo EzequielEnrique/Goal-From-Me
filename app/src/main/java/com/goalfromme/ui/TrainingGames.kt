@@ -11,14 +11,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Sfx
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,15 +55,29 @@ import kotlin.random.Random
 @Composable
 fun TrainingGame(activity: Activity, d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val v = TrainingVariants.pick(activity, seed)
-    when (activity) {
-        Activity.FINISHING -> when (v) { 1 -> PenaltyScreen(d, seed, onFinish); 2 -> TargetsScreen(d, seed, onFinish); else -> FinishingGame(d, seed, onFinish) }
-        Activity.PASSING -> when (v) { 1 -> ChainScreen(d, seed, onFinish); 2 -> AimPassScreen(d, seed, onFinish); else -> PassingGame(d, seed, onFinish) }
-        Activity.DRIBBLING -> when (v) { 1 -> SlalomScreen(d, seed, onFinish); 2 -> MovesScreen(d, seed, onFinish); else -> DribblingGame(d, seed, onFinish) }
-        Activity.SPRINT -> when (v) { 1 -> HurdlesScreen(d, seed, onFinish); 2 -> LaunchScreen(d, seed, onFinish); else -> SprintGame(d, seed, onFinish) }
-        Activity.DEFENDING -> when (v) { 1 -> ShadowScreen(d, seed, onFinish); 2 -> LanesDefScreen(d, seed, onFinish); else -> DefendingGame(d, seed, onFinish) }
-        Activity.GYM -> when (v) { 1 -> PulseScreen(d, seed, onFinish); 2 -> TabataScreen(d, seed, onFinish); else -> GymGame(d, seed, onFinish) }
-        Activity.VIDEO -> when (v) { 1 -> FreeManScreen(d, seed, onFinish); 2 -> SpotChangeScreen(d, seed, onFinish); else -> VideoGame(d, seed, onFinish) }
-        Activity.REST -> Unit
+    // Todos los juegos comparten los efectos (partículas, racha, sacudida) y la cuenta regresiva 3-2-1-¡YA! del arranque.
+    val fx = rememberFx(seed = seed)
+    val scope = rememberCoroutineScope()
+    val finish: (Float) -> Unit = { score ->
+        // Un instante de silbato y "¡FIN!" antes de mostrar la nota: se disfruta el último toque.
+        fx.pop("¡FIN!", Gold, .5f, .42f, big = true, life = 1f)
+        GameAudio.play(Sfx.WHISTLE_SHORT, .9f)
+        scope.launch {
+            delay(1000)
+            onFinish(score)
+        }
+    }
+    CompositionLocalProvider(LocalFx provides fx) {
+        when (activity) {
+            Activity.FINISHING -> when (v) { 1 -> PenaltyScreen(d, seed, finish); 2 -> TargetsScreen(d, seed, finish); else -> FinishingGame(d, seed, finish) }
+            Activity.PASSING -> when (v) { 1 -> ChainScreen(d, seed, finish); 2 -> AimPassScreen(d, seed, finish); else -> PassingGame(d, seed, finish) }
+            Activity.DRIBBLING -> when (v) { 1 -> SlalomScreen(d, seed, finish); 2 -> MovesScreen(d, seed, finish); else -> DribblingGame(d, seed, finish) }
+            Activity.SPRINT -> when (v) { 1 -> HurdlesScreen(d, seed, finish); 2 -> LaunchScreen(d, seed, finish); else -> SprintGame(d, seed, finish) }
+            Activity.DEFENDING -> when (v) { 1 -> ShadowScreen(d, seed, finish); 2 -> LanesDefScreen(d, seed, finish); else -> DefendingGame(d, seed, finish) }
+            Activity.GYM -> when (v) { 1 -> PulseScreen(d, seed, finish); 2 -> TabataScreen(d, seed, finish); else -> GymGame(d, seed, finish) }
+            Activity.VIDEO -> when (v) { 1 -> FreeManScreen(d, seed, finish); 2 -> SpotChangeScreen(d, seed, finish); else -> VideoGame(d, seed, finish) }
+            Activity.REST -> Unit
+        }
     }
 }
 
@@ -91,13 +111,15 @@ object TrainingInfo {
 internal fun rememberFrame(onTick: (Float) -> Unit): IntState {
     val frame = remember { mutableIntStateOf(0) }
     val cb = rememberUpdatedState(onTick)
+    val fx = LocalFx.current
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
         while (true) {
             withFrameNanos { n ->
                 val dt = ((n - last) / 1_000_000_000f).coerceAtMost(.05f)
                 last = n
-                cb.value(dt)
+                // Durante la cuenta regresiva el juego espera: se ve el escenario pero el reloj no corre.
+                if (fx == null || fx.ready) cb.value(dt)
                 frame.intValue++
             }
         }
@@ -107,13 +129,15 @@ internal fun rememberFrame(onTick: (Float) -> Unit): IntState {
 
 @Composable
 internal fun GameShell(title: String, hud: String, hint: String, content: @Composable () -> Unit) {
+    val fx = LocalFx.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(up(title), style = T.Display.copy(fontSize = 31.sp, color = C.Lime))
             Box(Modifier.weight(1f))
             Text(hud, style = T.Title)
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        val area = Modifier.weight(1f).fillMaxWidth()
+        if (fx != null) FxHost(fx, area, content) else Box(area) { content() }
         Text(
             hint,
             style = T.Small,
@@ -151,7 +175,12 @@ internal fun DrawScope.player(c: Offset, r: Float, body: Color, ring: Color? = n
 
 private fun Modifier.onPress(block: (Offset, Float, Float) -> Unit): Modifier =
     pointerInput(Unit) {
-        detectTapGestures(onPress = { block(it, size.width.toFloat(), size.height.toFloat()) })
+        detectTapGestures(onPress = {
+            val w = size.width.toFloat().coerceAtLeast(1f)
+            val h = size.height.toFloat().coerceAtLeast(1f)
+            LastTap.set(it.x / w, it.y / h)
+            block(it, w, h)
+        })
     }
 
 @Composable
@@ -169,7 +198,7 @@ internal fun CenterText(text: String, color: Color = C.Text, size: Int = 34) {
 
 // ------------------------------------------------------------------ 1. definición
 
-private class FinState(val rng: Random, val d: Float) {
+internal class FinState(val rng: Random, val d: Float) : MsgSource() {
     companion object { const val SHOTS = 5 }
     var clock = 0f
     var t = 0f
@@ -186,7 +215,6 @@ private class FinState(val rng: Random, val d: Float) {
     var lv = .5f
     var kx = .5f
     var total = 0f
-    var msg = ""
     var good = true
     var finished = false
     var reported = false
@@ -215,6 +243,8 @@ private class FinState(val rng: Random, val d: Float) {
             t += dt
             u = .5f + .62f * sin(w1 * t + ph1)
             v = .5f + .62f * sin(w2 * t + ph2)
+            // Si nadie patea, patea solo: el juego no queda esperando para siempre.
+            if (t > 7f) shoot()
         } else {
             phaseT += dt
             if (phaseT > 1f) {
@@ -285,28 +315,26 @@ private class FinState(val rng: Random, val d: Float) {
 @Composable
 private fun FinishingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { FinState(Random(seed), d) }
+    val fx = LocalFx.current
+    val watch = remember { SeqWatch() }
     var hud by remember { mutableStateOf("Tiro 1/${FinState.SHOTS}") }
-    var msg by remember { mutableStateOf("") }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         val h = "Tiro ${min(st.shot + 1, FinState.SHOTS)}/${FinState.SHOTS}"
         if (h != hud) hud = h
-        if (st.msg != msg) msg = st.msg
+        watch.react(fx, st.msgSeq, st.good, st.msg)
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Definición", hud, "Toca para patear cuando la mira esté sobre el círculo verde.") {
         Box(Modifier.fillMaxSize().onPress { _, _, _ -> st.shoot() }) {
             PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
-            Box(Modifier.align(Alignment.Center).padding(top = 140.dp)) {
-                Text(msg, style = T.Display.copy(fontSize = 46.sp, color = if (st.good) C.Lime else C.Red))
-            }
         }
     }
 }
 
 // ------------------------------------------------------------------ 2. pase
 
-private class PassState(val rng: Random, val d: Float) {
+internal class PassState(val rng: Random, val d: Float) : MsgSource() {
     companion object { const val ROUNDS = 10 }
     val px = floatArrayOf(.18f, .82f, .5f, .14f, .86f)
     val py = floatArrayOf(.3f, .3f, .17f, .58f, .58f)
@@ -320,7 +348,6 @@ private class PassState(val rng: Random, val d: Float) {
     var fb = -1
     var fbGood = true
     var total = 0f
-    var msg = ""
     var finished = false
     var reported = false
     val limit = 1.8f - 1.05f * d
@@ -421,28 +448,31 @@ private class PassState(val rng: Random, val d: Float) {
 @Composable
 private fun PassingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { PassState(Random(seed), d) }
+    val fx = LocalFx.current
+    val watch = remember { SeqWatch() }
     var hud by remember { mutableStateOf("Pase 1/${PassState.ROUNDS}") }
-    var msg by remember { mutableStateOf("") }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         val h = "Pase ${min(st.round + 1, PassState.ROUNDS)}/${PassState.ROUNDS}"
         if (h != hud) hud = h
-        if (st.msg != msg) msg = st.msg
+        watch.react(fx, st.msgSeq, st.fbGood, st.msg)
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Pase", hud, "Toca al compañero en verde. Evita a los marcados (naranja) y a los rivales sobre la línea.") {
         Box(Modifier.fillMaxSize().onPress { o, w, h -> st.tap(o.x / w, o.y / h) }) {
             PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
-            Box(Modifier.align(Alignment.Center)) { Text(msg, style = T.Display.copy(fontSize = 38.sp, color = if (st.fbGood) C.Lime else C.Red)) }
         }
     }
 }
 
 // ------------------------------------------------------------------ 3. regate
 
-private class Row3(val t: Float, val lanes: IntArray, val mover: Int) { var hit = false }
+internal class Row3(val t: Float, val lanes: IntArray, val mover: Int) {
+    var hit = false
+    var passed = false
+}
 
-private class DribState(val rng: Random, val d: Float) {
+internal class DribState(val rng: Random, val d: Float) {
     val lanes = if (d < .55f) 3 else 4
     val duration = 16f + 6f * d
     val travel = 1.8f - .8f * d
@@ -452,6 +482,9 @@ private class DribState(val rng: Random, val d: Float) {
     var lane = lanes / 2
     var px = lane.toFloat()
     var hits = 0
+
+    /** Filas que pasaron sin tocarte (para la racha). */
+    var cleared = 0
     var invuln = 0f
     var finished = false
     var reported = false
@@ -486,6 +519,10 @@ private class DribState(val rng: Random, val d: Float) {
                     r.hit = true; hits++; invuln = .8f
                     break
                 }
+            }
+            if (!r.passed && y > yp + .06f) {
+                r.passed = true
+                if (!r.hit) cleared++
             }
         }
         if (clock >= duration) finished = true
@@ -537,11 +574,17 @@ private class DribState(val rng: Random, val d: Float) {
 @Composable
 private fun DribblingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { DribState(Random(seed), d) }
+    val fx = LocalFx.current
     var hud by remember { mutableStateOf("Choques 0") }
+    val seen = remember { IntArray(2) }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         val h = "Choques ${st.hits}"
         if (h != hud) hud = h
+        // Cada fila esquivada suma a la racha; un choque la corta con sacudida.
+        val px = .05f + .9f * (st.px + .5f) / st.lanes
+        if (st.hits != seen[0]) { seen[0] = st.hits; fx?.hit(false, px, st.yp, "¡Choque!") }
+        if (st.cleared != seen[1]) { seen[1] = st.cleared; fx?.nice(px, st.yp) }
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Regate", hud, "Toca la mitad izquierda o derecha para cambiar de carril.") {
@@ -553,7 +596,7 @@ private fun DribblingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 
 // ------------------------------------------------------------------ 4. velocidad
 
-private class SprintState(val rng: Random, val d: Float) {
+internal class SprintState(val rng: Random, val d: Float) {
     val runTime = 5f
     val target = 14f + 14f * d
     var phase = 0
@@ -579,7 +622,11 @@ private class SprintState(val rng: Random, val d: Float) {
         flash = max(0f, flash - dt)
         when (phase) {
             0 -> { tt += dt; if (tt >= waitT) phase = 1 }
-            1 -> goT += dt
+            1 -> {
+                goT += dt
+                // Si nadie reacciona a la señal, arranca igual (sin puntos de reacción): el juego nunca se queda esperando.
+                if (goT > 2.5f) { react = goT; phase = 2; steps = 0; last = -1 }
+            }
             2 -> { runT += dt; if (runT >= runTime) { phase = 3; finished = true } }
         }
     }
@@ -611,14 +658,28 @@ private class SprintState(val rng: Random, val d: Float) {
 @Composable
 private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { SprintState(Random(seed), d) }
+    val fx = LocalFx.current
     var hud by remember { mutableStateOf("") }
     var big by remember { mutableStateOf("Preparados…") }
+    val seen = remember { IntArray(3) }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         val h = if (st.phase >= 2) "${st.steps} pasos · ${max(0f, st.runTime - st.runT).toInt() + 1}s" else ""
         if (h != hud) hud = h
         val b = when (st.phase) { 0 -> if (st.falseStart) "¡Te adelantaste!" else "Preparados…"; 1 -> "¡YA!"; else -> "" }
-        if (b != big) big = b
+        if (b != big) {
+            big = b
+            if (st.phase == 1 && fx != null) {
+                // La señal: destello y pitido para reaccionar a ella (se ve y se escucha).
+                fx.flash(Color.White, .3f)
+                GameAudio.play(Sfx.GO)
+            }
+        }
+        // Cada paso bien alternado suma a la racha (y el tono sube); repetir el mismo lado la corta.
+        if (st.steps != seen[0]) { seen[0] = st.steps; if (st.steps > 0) fx?.nice(.5f, .6f - .35f * (st.steps / st.target).coerceIn(0f, 1f)) }
+        if (st.stumbles != seen[1]) { seen[1] = st.stumbles; fx?.hit(false, .5f, .5f, "¡Trastabillas!") }
+        val fs = if (st.falseStart) 1 else 0
+        if (fs != seen[2]) { seen[2] = fs; fx?.hit(false, .5f, .4f, "¡Te adelantaste!") }
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Velocidad", hud, "Alterna IZQ y DER. Si repites el mismo lado, trastabillas.") {
@@ -646,7 +707,7 @@ private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 
 // ------------------------------------------------------------------ 5. marca
 
-private class DefState(val rng: Random, val d: Float) {
+internal class DefState(val rng: Random, val d: Float) : MsgSource() {
     companion object { const val ROUNDS = 6 }
     var round = 0
     var phase = 0
@@ -655,7 +716,6 @@ private class DefState(val rng: Random, val d: Float) {
     var phi = 0f
     var phi2 = 0f
     var gapT = 0f
-    var msg = ""
     var good = true
     var total = 0f
     var finished = false
@@ -723,33 +783,32 @@ private class DefState(val rng: Random, val d: Float) {
 @Composable
 private fun DefendingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { DefState(Random(seed), d) }
+    val fx = LocalFx.current
+    val watch = remember { SeqWatch() }
     var hud by remember { mutableStateOf("Duelo 1/${DefState.ROUNDS}") }
-    var msg by remember { mutableStateOf("") }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         val h = "Duelo ${min(st.round + 1, DefState.ROUNDS)}/${DefState.ROUNDS}"
         if (h != hud) hud = h
-        if (st.msg != msg) msg = st.msg
+        watch.react(fx, st.msgSeq, st.good, st.msg)
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Marca", hud, "Toca para quitar la pelota cuando el atacante cruce la zona verde.") {
         Box(Modifier.fillMaxSize().onPress { _, _, _ -> st.tap() }) {
             PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
-            Box(Modifier.align(Alignment.Center)) { Text(msg, style = T.Display.copy(fontSize = 38.sp, color = if (st.good) C.Lime else C.Red)) }
         }
     }
 }
 
 // ------------------------------------------------------------------ 6. gimnasio
 
-private class GymState(val rng: Random, val d: Float) {
+internal class GymState(val rng: Random, val d: Float) : MsgSource() {
     companion object { const val REPS = 12 }
     val beats = FloatArray(REPS)
     val result = FloatArray(REPS) { -1f }
     var clock = 0f
     var finished = false
     var reported = false
-    var msg = ""
     var good = true
     var lift = 0f
     val lead = 1.05f
@@ -825,26 +884,26 @@ private class GymState(val rng: Random, val d: Float) {
 @Composable
 private fun GymGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { GymState(Random(seed), d) }
+    val fx = LocalFx.current
+    val watch = remember { SeqWatch() }
     var hud by remember { mutableStateOf("Rep 0/${GymState.REPS}") }
-    var msg by remember { mutableStateOf("") }
     val frame = rememberFrame { dt ->
         st.tick(dt)
         val h = "Rep ${st.result.count { it >= 0f }}/${GymState.REPS}"
         if (h != hud) hud = h
-        if (st.msg != msg) msg = st.msg
+        watch.react(fx, st.msgSeq, st.good, st.msg)
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Gimnasio", hud, "Toca justo cuando el aro blanco llega al círculo verde.") {
         Box(Modifier.fillMaxSize().onPress { _, _, _ -> st.tap() }) {
             PixelDraw(Modifier.fillMaxSize(), frame) { st.draw(this) }
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 90.dp)) { Text(msg, style = T.Display.copy(fontSize = 34.sp, color = if (st.good) C.Lime else C.Red)) }
         }
     }
 }
 
 // ------------------------------------------------------------------ 7. video y táctica
 
-private class VideoState(val rng: Random, val d: Float) {
+internal class VideoState(val rng: Random, val d: Float) : MsgSource() {
     companion object { const val ROUNDS = 3 }
     val cols = if (d < .5f) 3 else 4
     val cells = cols * 3
@@ -858,6 +917,7 @@ private class VideoState(val rng: Random, val d: Float) {
     var hot = -1
     var fbCell = -1
     var fbGood = true
+    var good = true
     var fbT = 0f
     var total = 0f
     var finished = false
@@ -888,6 +948,9 @@ private class VideoState(val rng: Random, val d: Float) {
         phase = 3; pt = 0f; hot = -1
     }
 
+    /** Cuánto se espera la respuesta: más corta con secuencias cortas, pero nunca queda esperando para siempre. */
+    private fun answerTime() = 5f + 1.6f * seq.size
+
     fun tick(dt: Float) {
         if (finished) return
         fbT = max(0f, fbT - dt)
@@ -899,6 +962,11 @@ private class VideoState(val rng: Random, val d: Float) {
                 val i = (pt / step).toInt()
                 if (i >= seq.size) { phase = 2; pt = 0f; idx = 0; hot = -1; info = if (reversed) "Ahora, al revés" else "Repite la secuencia" }
                 else hot = if (pt - i * step < flash) seq[i] else -1
+            }
+            2 -> if (pt > answerTime()) {
+                good = false
+                msg = "Se acabó el tiempo"
+                endRound(idx)
             }
             3 -> if (pt > 1f) {
                 round++
@@ -917,10 +985,16 @@ private class VideoState(val rng: Random, val d: Float) {
         fbT = .3f
         if (cell == expected(idx)) {
             fbGood = true
+            good = true
             idx++
-            if (idx >= seq.size) endRound(seq.size)
+            if (idx >= seq.size) {
+                msg = "¡Secuencia perfecta!"
+                endRound(seq.size)
+            } else msg = "¡Bien!"
         } else {
             fbGood = false
+            good = false
+            msg = "Era otro jugador"
             endRound(idx)
         }
     }
@@ -951,6 +1025,8 @@ private class VideoState(val rng: Random, val d: Float) {
 @Composable
 private fun VideoGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val st = remember { VideoState(Random(seed), d) }
+    val fx = LocalFx.current
+    val watch = remember { SeqWatch() }
     var hud by remember { mutableStateOf("Ronda 1/${VideoState.ROUNDS}") }
     var info by remember { mutableStateOf("") }
     val frame = rememberFrame { dt ->
@@ -958,6 +1034,7 @@ private fun VideoGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
         val h = "Ronda ${min(st.round + 1, VideoState.ROUNDS)}/${VideoState.ROUNDS}"
         if (h != hud) hud = h
         if (st.info != info) info = st.info
+        watch.react(fx, st.msgSeq, st.good, st.msg)
         if (st.finished && !st.reported) { st.reported = true; onFinish(st.score) }
     }
     GameShell("Video y táctica", hud, "Repite el orden en que se iluminan los jugadores.") {
