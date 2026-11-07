@@ -113,15 +113,15 @@ private fun IntroView(vm: GameViewModel, title: String, main: Attr, d: Float, va
 private fun ResultView(vm: GameViewModel, title: String, grade: Grade) {
     val day = vm.lastDay
     val accent = gradeColor(grade)
-    // La nota entra con un rebote y se festeja: papelitos y sonido en la A, algo menos en la B, un golpe en la D.
-    val fx = rememberFx(withCountdown = false, seed = grade.ordinal.toLong())
-    val letter = remember(grade) { Animatable(2.6f) }
+    // La nota entra con un solo asentamiento suave y suena según la letra (sin papelitos, destellos ni sacudidas).
+    val fx = rememberFx(withCountdown = false, seed = grade.ordinal.toLong(), calm = true)
+    val letter = remember(grade) { Animatable(1.5f) }
     val fade = remember(grade) { Animatable(0f) }
     LaunchedEffect(grade) {
         launch { fade.animateTo(1f, tween(180)) }
         delay(120)
         fx.finale(grade.letter)
-        letter.animateTo(1f, spring(dampingRatio = .38f, stiffness = 260f))
+        letter.animateTo(1f, spring(dampingRatio = .8f, stiffness = 300f))
     }
     FxHost(fx, Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -4,7 +4,11 @@ import com.goalfromme.model.Attr
 import com.goalfromme.model.Career
 import kotlin.math.min
 
-enum class ShopCat(val label: String) { FAMA("Fama"), ENTRENAMIENTO("Entrenamiento"), SALUD("Salud y descanso") }
+/**
+ * Las secciones de la tienda: la pantalla muestra una por vez (con los botines aparte), así que un producto nuevo va
+ * a la sección que le toque y la lista no se alarga. Si una sección crece mucho, conviene partirla en dos.
+ */
+enum class ShopCat(val label: String) { FAMA("Fama"), ENTRENAMIENTO("Entrenamiento"), CLINICAS("Clínicas"), SALUD("Salud") }
 
 /** Un producto. `perSeason`: se puede volver a comprar cada temporada; si no, es para siempre. */
 data class ShopItem(
@@ -39,7 +43,7 @@ object Shop {
         out += ShopItem("gps", ShopCat.ENTRENAMIENTO, "Chalecos GPS y análisis", "Para siempre: todo entrenamiento rinde un 8% más.", price(c, 600.0), false)
         Attr.entries.forEach { a ->
             out += ShopItem(
-                "clinic_${a.name}", ShopCat.ENTRENAMIENTO, "Clínica intensiva de ${a.label.lowercase()}",
+                "clinic_${a.name}", ShopCat.CLINICAS, "Clínica intensiva de ${a.label.lowercase()}",
                 "Un curso de una semana: +0,6 de ${a.label.lowercase()}. Una vez por temporada.", price(c, 40.0 + 2.0 * c.player.attr(a)), true,
             )
         }
@@ -51,6 +55,13 @@ object Shop {
 
     fun owned(c: Career, item: ShopItem): Boolean =
         if (item.perSeason) c.shopSeason[item.id] == c.season else item.id in c.owned
+
+    /**
+     * Los productos de una sección, en dos listas: lo que todavía se puede comprar y lo que ya tienes (o ya compraste esta
+     * temporada). La pantalla muestra primero lo comprable y pliega el resto, así se acorta sola a medida que compras.
+     */
+    fun section(c: Career, cat: ShopCat): Pair<List<ShopItem>, List<ShopItem>> =
+        items(c).filter { it.cat == cat }.partition { !owned(c, it) }
 
     /** Devuelve la carrera tras comprar y un mensaje, o null si no se puede. */
     fun buy(c: Career, id: String): Pair<Career, String>? {

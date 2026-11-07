@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +52,9 @@ import com.goalfromme.model.Attr
 import com.goalfromme.model.Career
 import com.goalfromme.model.DiaryKind
 import com.goalfromme.model.OVERALL_WEIGHTS
+import com.goalfromme.model.PlayerState
+import com.goalfromme.model.Skill
+import com.goalfromme.model.Skills
 import com.goalfromme.model.Palette
 import com.goalfromme.model.TIER_NAMES
 import com.goalfromme.model.TableRow
@@ -416,137 +421,222 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
 
 // ---------------------------------------------------------------- JUGADOR
 
+/** Las secciones de la pestaña JUGADOR: se ve una por vez, así que sumar cosas nuevas no alarga la pantalla. */
+private enum class PlayerPage(val label: String) {
+    PROFILE("Perfil"), ATTRS("Atributos"), SKILLS("Habilidades"), TRAITS("Rasgos"), LOOK("Tu pinta"),
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PlayerTab(vm: GameViewModel, c: Career) {
     val p = c.player
-    var editing by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(PlayerPage.PROFILE) }
+    Column(Modifier.fillMaxSize()) {
+        // Los botones de sección quedan fijos arriba; solo se mueve el contenido de cada una.
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlayerPage.entries.forEach { pg ->
+                Box {
+                    SelectChip(pg.label, page == pg) { page = pg }
+                    // Hay un rasgo para elegir: el aviso va en la esquina del botón.
+                    if (pg == PlayerPage.TRAITS && p.traitPoints > 0) {
+                        Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(PxShape).background(C.Amber))
+                    }
+                }
+            }
+        }
+        // Cada sección arranca desde arriba.
+        key(page) {
+            when (page) {
+                PlayerPage.SKILLS -> SkillsPage(p)
+                else -> PageScroll {
+                    when (page) {
+                        PlayerPage.PROFILE -> ProfilePage(vm, c)
+                        PlayerPage.ATTRS -> AttributesPage(p)
+                        PlayerPage.TRAITS -> TraitsPage(vm, p)
+                        else -> LookPage(vm, c)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.PageScroll(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
-            .fillMaxSize()
+            .weight(1f)
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PlayerPortrait(
-                p.look.copy(armband = Captaincy.isCaptain(c)), Color(c.club.primary), Color(c.club.secondary), p.number,
-                Modifier
-                    .size(112.dp)
-                    .clip(PxShape)
-                    .background(C.Surface2),
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+    ) { content() }
+}
+
+@Composable
+private fun ProfilePage(vm: GameViewModel, c: Career) {
+    val p = c.player
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PlayerPortrait(
+            p.look.copy(armband = Captaincy.isCaptain(c)), Color(c.club.primary), Color(c.club.secondary), p.number,
+            Modifier
+                .size(112.dp)
+                .clip(PxShape)
+                .background(C.Surface2),
+        )
+        Hspace(14.dp)
+        Column(Modifier.weight(1f)) {
+            Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 36.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
+            Text(if (p.nickname.isNotBlank()) "${p.country} · \"${p.nickname}\"" else p.country, style = T.Small)
+            Vspace(6.dp)
+            Text("Media ${dec(p.overallExact, 1)}", style = T.Title.copy(color = C.Lime))
+            val next = (p.overall + 1)
+            Text("Siguiente: $next · confianza del DT ${c.trust.toInt()}", style = T.Small)
+            Text("Fama: ${Fame.title(c.reputation)} (${c.reputation.toInt()})", style = T.Small.copy(color = C.Amber))
+        }
+    }
+    Vspace(12.dp)
+    CaptainCard(c)
+    Vspace(16.dp)
+    SectionLabel("Estilo de juego")
+    Vspace(8.dp)
+    PlayStyleCard(c)
+    Vspace(16.dp)
+    SectionLabel("Contrato")
+    Vspace(8.dp)
+    ContractPanel(c)
+    Vspace(20.dp)
+    SecondaryButton("Ver el tutorial", Modifier.fillMaxWidth(), onClick = vm::openTutorial)
+    Vspace(8.dp)
+    var langOpen by remember { mutableStateOf(false) }
+    SecondaryButton("Ajustes", Modifier.fillMaxWidth()) { langOpen = true }
+    if (langOpen) SettingsDialog(vm) { langOpen = false }
+    Vspace(8.dp)
+    SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
+}
+
+@Composable
+private fun AttributesPage(p: PlayerState) {
+    val weights = OVERALL_WEIGHTS.getValue(p.position)
+    Attr.entries.sortedByDescending { weights[it] ?: 0f }.forEach { a ->
+        AttrRow(a, p.attr(a), (weights[a] ?: 0f) >= .14f)
+    }
+    Vspace(4.dp)
+    Text("El número chico es lo que ya llevas hacia el próximo punto. Los resaltados pesan más en tu media.", style = T.Small)
+}
+
+/**
+ * Las habilidades en una grilla de dos columnas (cada una ocupa una casilla chica) y el detalle de la elegida fijo abajo:
+ * aunque se sumen muchas, la lista casi no se recorre. Al entrar se ve la que está más cerca de desbloquearse.
+ */
+@Composable
+private fun ColumnScope.SkillsPage(p: PlayerState) {
+    val all = Skill.entries
+    var picked by remember { mutableStateOf<Skill?>(null) }
+    val shown = picked ?: Skills.next(p) ?: all.last()
+    PageScroll {
+        Text("Tienes ${all.count { Skills.isUnlocked(p, it) }} de ${all.size}", style = T.Small)
+        Vspace(8.dp)
+        all.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { sk -> SkillTile(sk, p, sk == shown, Modifier.weight(1f)) { picked = sk } }
+                if (pair.size == 1) Box(Modifier.weight(1f))
+            }
+        }
+    }
+    val ok = Skills.isUnlocked(p, shown)
+    Panel(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), padding = 12.dp) {
+        Column {
+            Text(shown.label + if (shown.passive) " · pasiva" else "", style = T.Title.copy(color = if (ok) C.Lime else C.Faint))
+            Text(
+                if (ok) shown.blurb else "Se desbloquea con ${shown.attr.label} ${shown.need}. Llevas ${p.attr(shown.attr).toInt()}.",
+                style = T.Small.copy(color = if (ok) C.Muted else C.Faint),
             )
-            Hspace(14.dp)
-            Column(Modifier.weight(1f)) {
-                Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 36.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
-                Text(if (p.nickname.isNotBlank()) "${p.country} · \"${p.nickname}\"" else p.country, style = T.Small)
-                Vspace(6.dp)
-                Text("Media ${dec(p.overallExact, 1)}", style = T.Title.copy(color = C.Lime))
-                val next = (p.overall + 1)
-                Text("Siguiente: $next · confianza del DT ${c.trust.toInt()}", style = T.Small)
-                Text("Fama: ${Fame.title(c.reputation)} (${c.reputation.toInt()})", style = T.Small.copy(color = C.Amber))
-            }
         }
-        Vspace(12.dp)
-        CaptainCard(c)
-        Vspace(16.dp)
-        SectionLabel("Estilo de juego")
-        Vspace(8.dp)
-        PlayStyleCard(c)
-        Vspace(16.dp)
-        SectionLabel("Contrato")
-        Vspace(8.dp)
-        ContractPanel(c)
-        Vspace(16.dp)
-        SectionLabel("Atributos")
-        Vspace(8.dp)
-        val weights = OVERALL_WEIGHTS.getValue(p.position)
-        Attr.entries.sortedByDescending { weights[it] ?: 0f }.forEach { a ->
-            AttrRow(a, p.attr(a), (weights[a] ?: 0f) >= .14f)
-        }
-        Vspace(4.dp)
-        Text("El número chico es lo que ya llevas hacia el próximo punto. Los resaltados pesan más en tu media.", style = T.Small)
+    }
+}
 
-        Vspace(20.dp)
-        SectionLabel("Habilidades")
-        Vspace(8.dp)
-        com.goalfromme.model.Skill.entries.forEach { sk ->
-            val have = p.attr(sk.attr)
-            val ok = have >= sk.need
-            Panel(Modifier.padding(bottom = 6.dp), padding = 10.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(sk.label + if (sk.passive) " · pasiva" else "", style = T.Title.copy(color = if (ok) C.Lime else C.Faint))
-                        Text(
-                            if (ok) sk.blurb else "Se desbloquea con ${sk.attr.label} ${sk.need}. Llevas ${have.toInt()}.",
-                            style = T.Small.copy(color = if (ok) C.Muted else C.Faint),
-                        )
-                    }
-                    Text(if (ok) "✓" else "${sk.need}", style = T.Title.copy(color = if (ok) C.Lime else C.Faint))
-                }
-            }
-        }
-        Vspace(20.dp)
-        SectionLabel("Rasgos")
-        Vspace(8.dp)
-        if (p.traits.isEmpty() && p.traitPoints == 0) {
-            Text("Ganarás tu primer rasgo al llegar a media ${p.nextTraitAt}.", style = T.Body.copy(color = C.Muted))
-        }
-        p.traits.forEach { t ->
-            Panel(Modifier.padding(bottom = 8.dp), padding = 12.dp) {
-                Column {
-                    Text(t.label, style = T.Title.copy(color = C.Lime))
-                    Text(t.blurb, style = T.Small)
-                }
-            }
-        }
-        if (p.traitPoints > 0) {
-            Text("Tienes ${p.traitPoints} rasgo${if (p.traitPoints > 1) "s" else ""} para elegir", style = T.Title.copy(color = C.Amber))
-            Vspace(8.dp)
-            Trait.entries.filter { it !in p.traits }.forEach { t ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                        .clip(PxShape)
-                        .background(C.Surface)
-                        .border(1.dp, C.Amber, PxShape)
-                        .tapClickable { vm.pickTrait(t) }
-                        .padding(12.dp),
-                ) {
-                    Text(t.label, style = T.Title)
-                    Text(t.blurb, style = T.Small)
-                }
-            }
-        } else if (p.traits.isNotEmpty() && p.nextTraitAt <= 85) {
-            Text("Siguiente rasgo: media ${p.nextTraitAt}.", style = T.Small)
-        }
-
-        Vspace(20.dp)
+@Composable
+private fun SkillTile(sk: Skill, p: PlayerState, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val ok = Skills.isUnlocked(p, sk)
+    Column(
+        modifier
+            .clip(PxShape)
+            .background(C.Surface)
+            .border(2.dp, if (selected) C.Lime else C.Surface2, PxShape)
+            .tapClickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(sk.label, style = T.Title.copy(fontSize = 23.sp, color = if (ok) C.Lime else C.Faint), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Tu pinta", Modifier.weight(1f))
-            SecondaryButton(if (editing) "Listo" else "Cambiar") { editing = !editing }
+            Text(if (ok) "✓" else "${sk.need}", style = T.Small.copy(color = if (ok) C.Lime else C.Faint))
+            Hspace(6.dp)
+            Text(sk.attr.label, style = T.Small.copy(color = C.Faint), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (editing) {
-            Vspace(10.dp)
-            LookEditor(p.look, c.club.primary, c.club.secondary) { vm.setLook(it) }
-            Vspace(16.dp)
-            SectionLabel("Número de camiseta")
-            Vspace(8.dp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(7, 8, 9, 10, 11, 14, 19, 21, 22, 30, 77, 99, p.number).distinct().forEach { n ->
-                    SelectChip("$n", n == p.number) { vm.setNumber(n) }
-                }
+    }
+}
+
+@Composable
+private fun TraitsPage(vm: GameViewModel, p: PlayerState) {
+    if (p.traits.isEmpty() && p.traitPoints == 0) {
+        Text("Ganarás tu primer rasgo al llegar a media ${p.nextTraitAt}.", style = T.Body.copy(color = C.Muted))
+    }
+    p.traits.forEach { t ->
+        Panel(Modifier.padding(bottom = 8.dp), padding = 12.dp) {
+            Column {
+                Text(t.label, style = T.Title.copy(color = C.Lime))
+                Text(t.blurb, style = T.Small)
             }
         }
-        Vspace(20.dp)
-        SecondaryButton("Ver el tutorial", Modifier.fillMaxWidth(), onClick = vm::openTutorial)
+    }
+    if (p.traitPoints > 0) {
+        Text("Tienes ${p.traitPoints} rasgo${if (p.traitPoints > 1) "s" else ""} para elegir", style = T.Title.copy(color = C.Amber))
         Vspace(8.dp)
-        var langOpen by remember { mutableStateOf(false) }
-        SecondaryButton("Ajustes", Modifier.fillMaxWidth()) { langOpen = true }
-        if (langOpen) SettingsDialog(vm) { langOpen = false }
-        Vspace(8.dp)
-        SecondaryButton("Volver al menú", Modifier.fillMaxWidth(), onClick = vm::goBackToTitle)
+        Trait.entries.filter { it !in p.traits }.forEach { t ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .clip(PxShape)
+                    .background(C.Surface)
+                    .border(1.dp, C.Amber, PxShape)
+                    .tapClickable { vm.pickTrait(t) }
+                    .padding(12.dp),
+            ) {
+                Text(t.label, style = T.Title)
+                Text(t.blurb, style = T.Small)
+            }
+        }
+    } else if (p.traits.isNotEmpty() && p.nextTraitAt <= 85) {
+        Text("Siguiente rasgo: media ${p.nextTraitAt}.", style = T.Small)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LookPage(vm: GameViewModel, c: Career) {
+    val p = c.player
+    // El retrato se ve acá mismo para ver el cambio al instante.
+    PlayerPortrait(
+        p.look.copy(armband = Captaincy.isCaptain(c)), Color(c.club.primary), Color(c.club.secondary), p.number,
+        Modifier
+            .size(112.dp)
+            .clip(PxShape)
+            .background(C.Surface2),
+    )
+    Vspace(12.dp)
+    LookEditor(p.look, c.club.primary, c.club.secondary) { vm.setLook(it) }
+    Vspace(16.dp)
+    SectionLabel("Número de camiseta")
+    Vspace(8.dp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(7, 8, 9, 10, 11, 14, 19, 21, 22, 30, 77, 99, p.number).distinct().forEach { n ->
+            SelectChip("$n", n == p.number) { vm.setNumber(n) }
+        }
     }
 }
 

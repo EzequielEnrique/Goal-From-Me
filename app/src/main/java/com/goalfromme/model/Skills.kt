@@ -23,4 +23,8 @@ object Skills {
     fun unlocked(p: PlayerState): List<Skill> = Skill.entries.filter { p.attr(it.attr) >= it.need }
 
     fun isUnlocked(p: PlayerState, s: Skill) = p.attr(s.attr) >= s.need
+
+    /** La habilidad todavía bloqueada a la que le faltan menos puntos de estadística (null si ya tienes todas). */
+    fun next(p: PlayerState): Skill? =
+        Skill.entries.filter { !isUnlocked(p, it) }.minByOrNull { it.need - p.attr(it.attr) }
 }

@@ -275,13 +275,77 @@ class TrainingFixesTest {
         for (g in listOf("A", "B", "C", "D")) newFx(false).finale(g)
     }
 
+    // ------------------------------------------------------------------ modo calmo del entrenamiento
+
+    private fun calmFx(countdown: Boolean = false) = Fx(null, countdown, 5L, calm = true).also { it.sound = { _, _, _ -> } }
+
+    @Test fun `en modo calmo la racha se cuenta pero no se anuncia ni se festeja`() {
+        val fx = calmFx()
+        // Un acierto suelta un chispazo chico, no una explosión que crece con la racha.
+        fx.hit(true, .5f, .5f, "¡Bien!")
+        assertTrue("un acierto soltó ${fx.sparks.size} partículas", fx.sparks.size <= 6)
+        repeat(11) { fx.hit(true, .5f, .5f, "¡Bien!") }
+        repeat(12) { fx.nice(.5f, .5f) }
+        assertEquals(24, fx.streak)
+        assertEquals(24, fx.bestStreak)
+        assertEquals(24, fx.hits)
+        assertFalse("hay cartel de racha", fx.pops.any { it.text.contains("RACHA", true) })
+        assertEquals(0f, fx.flashAlpha, 0f)
+        // Papelitos, destellos y sacudidas no existen en este modo, ni pidiéndolos directamente.
+        val sparksBefore = fx.sparks.size
+        fx.confetti(200)
+        fx.flash(com.goalfromme.ui.Gold, 1f)
+        fx.shake(1f)
+        assertEquals("el confeti no debería existir", sparksBefore, fx.sparks.size)
+        fx.tick(dt)
+        assertEquals(0f, fx.flashAlpha, 0f)
+        assertEquals(0f, fx.shakeX, 0f)
+        assertEquals(0f, fx.shakeY, 0f)
+    }
+
+    @Test fun `en modo calmo un fallo corta la racha sin cartel ni sacudida y hay pocos textos a la vez`() {
+        val fx = calmFx()
+        repeat(5) { fx.hit(true, .5f, .5f, "¡Bien!") }
+        fx.hit(false, .5f, .5f, "Fallaste")
+        assertEquals(0, fx.streak)
+        assertEquals(5, fx.bestStreak)
+        assertFalse(fx.pops.any { it.text.contains("cortada", true) })
+        assertEquals(0f, fx.flashAlpha, 0f)
+        assertTrue("hay ${fx.pops.size} textos a la vez", fx.pops.size <= 2)
+        // Los textos de acierto y fallo son chicos y quietos.
+        assertTrue(fx.pops.all { it.quiet && it.size <= 36 })
+    }
+
+    @Test fun `en modo calmo el final de la nota solo suena y la cuenta regresiva no hace fiesta`() {
+        for (g in listOf("A", "B", "C", "D")) {
+            val fx = calmFx()
+            fx.finale(g)
+            assertTrue("sin fiesta en la $g", fx.sparks.isEmpty() && fx.pops.isEmpty() && fx.flashAlpha == 0f)
+        }
+        val fx = calmFx(countdown = true)
+        var t = 0f
+        while (!fx.ready && t < 6f) { fx.tick(dt); t += dt }
+        assertTrue("arrancó a los $t s", t in 0.8f..1.3f)
+        assertTrue(fx.pops.any { it.text == "¡YA!" })
+        assertTrue("el ¡YA! no tira partículas", fx.sparks.isEmpty())
+        assertEquals(0f, fx.flashAlpha, 0f)
+    }
+
+    @Test fun `el modo completo de los gestos del partido sigue con su fiesta`() {
+        val fx = newFx(countdown = false)
+        assertFalse(fx.calm)
+        repeat(3) { fx.hit(true, .5f, .5f, "¡Bien!") }
+        assertTrue(fx.pops.any { it.text == "¡RACHA x3!" })
+        assertTrue(fx.flashAlpha > 0f)
+    }
+
     // ------------------------------------------------------------------ traducciones
 
     @Test fun `todo mensaje de los juegos y de los efectos esta traducido al ingles`() {
         val keys = listOf("src/main/assets/i18n/en.tsv", "app/src/main/assets/i18n/en.tsv").map(::File).first { it.exists() }
             .readLines().mapNotNull { l -> l.indexOf('\t').takeIf { it > 0 }?.let { l.substring(0, it) } }.toSet()
         val dir = listOf("src/main/java/com/goalfromme/ui", "app/src/main/java/com/goalfromme/ui").map(::File).first { it.exists() }
-        val shown = Regex("""\bmsg\s*=|\.pop\(|\bpop\(|\bhit\(|\binfo\s*=""")
+        val shown = Regex("""\bmsg\s*=|\.pop\(|\bpop\(|\bannounce\(|\bhit\(|\binfo\s*=""")
         val literal = Regex(""""([^"$\\]+)"""")
         val missing = sortedSetOf<String>()
         var checked = 0

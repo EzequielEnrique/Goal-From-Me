@@ -55,12 +55,13 @@ import kotlin.random.Random
 @Composable
 fun TrainingGame(activity: Activity, d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val v = TrainingVariants.pick(activity, seed)
-    // Todos los juegos comparten los efectos (partículas, racha, sacudida) y la cuenta regresiva 3-2-1-¡YA! del arranque.
-    val fx = rememberFx(seed = seed)
+    // Todos los juegos comparten los efectos y la cuenta regresiva 3-2-1-¡YA! del arranque. Van en modo calmo: sin rachas con
+    // cartel, papelitos, destellos ni sacudidas, para no cargar la pantalla mientras se juega.
+    val fx = rememberFx(seed = seed, calm = true)
     val scope = rememberCoroutineScope()
     val finish: (Float) -> Unit = { score ->
         // Un instante de silbato y "¡FIN!" antes de mostrar la nota: se disfruta el último toque.
-        fx.pop("¡FIN!", Gold, .5f, .42f, big = true, life = 1f)
+        fx.announce("¡FIN!")
         GameAudio.play(Sfx.WHISTLE_SHORT, .9f)
         scope.launch {
             delay(1000)

@@ -60,8 +60,8 @@ internal class Spark(
     var age = 0f
 }
 
-/** Un texto que salta, sube y se desvanece. */
-internal class Pop(val text: String, val color: Color, val x: Float, val y: Float, val big: Boolean, val life: Float)
+/** Un texto que sube y se desvanece. [size] va en sp; [quiet] = sin rebote (el modo calmo del entrenamiento). */
+internal class Pop(val text: String, val color: Color, val x: Float, val y: Float, val size: Int, val life: Float, val quiet: Boolean)
 
 /** Último punto tocado, para que los efectos salgan de donde se tocó (juegos de un solo dedo). */
 internal object LastTap {
@@ -105,7 +105,12 @@ internal class SeqWatch {
 internal val Gold = Color(0xFFFFD84A)
 internal val Spice = Color(0xFFFF7A1A)
 
-internal class Fx(private val view: android.view.View?, withCountdown: Boolean = true, seed: Long = 7L) {
+/**
+ * [calm]: el modo del entrenamiento. Los minijuegos se juegan con la vista en lo que pasa, así que acá no hay fiesta: nada de
+ * rachas con cartel, papelitos, destellos de color ni sacudidas. Quedan el chispazo chico y el texto corto de cada acierto o
+ * fallo (verde o rojo, nada más), los sonidos y la vibración. Los gestos del partido usan el modo completo.
+ */
+internal class Fx(private val view: android.view.View?, withCountdown: Boolean = true, seed: Long = 7L, val calm: Boolean = false) {
     private val rnd = Random(seed)
     val sparks = ArrayList<Spark>(320)
     val pops = mutableStateListOf<Pop>()
@@ -166,13 +171,13 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
             if (beat != lastBeat) {
                 lastBeat = beat
                 if (beat == 0) {
-                    pop("¡YA!", Gold, .5f, .45f, big = true, life = 1f)
+                    announce("¡YA!", .45f)
                     sfx(Sfx.GO)
                     flash(Color.White, .35f)
-                    burst(.5f, .45f, Gold, 26, 1.0f, .016f)
-                    view?.let { Haptics.big(it) }
+                    if (!calm) burst(.5f, .45f, Gold, 26, 1.0f, .016f)
+                    view?.let { if (calm) Haptics.tick(it) else Haptics.big(it) }
                 } else {
-                    pop("$beat", Color.White, .5f, .45f, big = true, life = BEAT + .1f)
+                    popSized("$beat", Color.White, .5f, .45f, 62, BEAT + .1f)
                     sfx(Sfx.BEEP, rate = 1f + (3 - beat) * .12f)
                     view?.let { Haptics.tick(it) }
                 }
@@ -216,6 +221,7 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 
     /** Lluvia de papelitos desde arriba (rachas, notas altas). */
     fun confetti(count: Int = 70) {
+        if (calm) return
         val colors = listOf(C.Lime, Gold, Spice, C.Sky, Color.White, Color(0xFFFF5A8A))
         repeat(count) {
             if (sparks.size >= 300) return
@@ -224,17 +230,28 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
     }
 
     fun shake(power: Float) {
+        if (calm) return
         shakePower = max(shakePower, power.coerceIn(0f, 1f))
     }
 
     fun flash(color: Color, alpha: Float) {
+        if (calm) return
         flashColor = color
         flashAlpha = max(flashAlpha, alpha)
     }
 
-    fun pop(text: String, color: Color, x: Float = .5f, y: Float = .4f, big: Boolean = false, life: Float = .95f) {
-        if (pops.size > 5) pops.removeAt(0)
-        pops += Pop(text, color, x.coerceIn(.18f, .82f), y.coerceIn(.14f, .82f), big, life)
+    /** Un texto que salta. En modo calmo es más chico, sin rebote, y no se juntan más de dos a la vez. */
+    fun pop(text: String, color: Color, x: Float = .5f, y: Float = .4f, big: Boolean = false, life: Float = .95f) =
+        popSized(text, color, x, y, if (big) 62 else if (calm) 26 else 34, life)
+
+    private fun popSized(text: String, color: Color, x: Float, y: Float, size: Int, life: Float) {
+        if (pops.size >= (if (calm) 2 else 6)) pops.removeAt(0)
+        pops += Pop(text, color, x.coerceIn(.18f, .82f), y.coerceIn(.14f, .82f), size, life, calm)
+    }
+
+    /** Un aviso del juego (¡YA!, ¡FIN!): grande y dorado en la fiesta; blanco, de tamaño medio y quieto en el entrenamiento. */
+    fun announce(text: String, y: Float = .42f) {
+        if (calm) popSized(text, Color.White, .5f, y, 36, 1f) else popSized(text, Gold, .5f, y, 62, 1f)
     }
 
     // ------------------------------------------------------------------ lo que se siente al jugar
@@ -244,6 +261,7 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
      * dispara más partículas, y cada tres hay premio (papelitos y "¡RACHA!").
      */
     fun hit(good: Boolean, x: Float, y: Float, text: String) {
+        if (calm) { calmHit(good, x, y, text); return }
         if (good) {
             hits++
             streak++
@@ -275,13 +293,41 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
     }
 
     /**
+     * Un acierto o un fallo en el entrenamiento: un chispazo chico, un texto corto (verde si salió bien, rojo si no), el sonido
+     * y la vibración. La racha se sigue contando (el tono del acierto sube con ella) pero no se anuncia ni se festeja.
+     */
+    private fun calmHit(good: Boolean, x: Float, y: Float, text: String) {
+        if (good) {
+            hits++
+            streak++
+            bestStreak = max(bestStreak, streak)
+            val clean = text.contains("ÁNGULO", true) || text.contains("perfect", true) || text.contains("limpio", true)
+            burst(x, y, C.Lime, 6, .4f, .01f, life = .5f)
+            sfx(if (clean) Sfx.PERFECT else Sfx.GOOD, rate = 1f + .03f * min(streak, 10))
+            view?.let { Haptics.good(it) }
+            pop(text, C.Lime, x, y - .06f)
+        } else {
+            misses++
+            streak = 0
+            burst(x, y, Bad, 6, .4f, .01f, life = .5f)
+            sfx(Sfx.BAD)
+            view?.let { Haptics.bad(it) }
+            pop(text, Bad, x, y - .06f)
+        }
+    }
+
+    /**
      * Un acierto chico y frecuente (una fila esquivada, un paso bien dado): un chispazo y un "tic" que sube de tono, sin texto.
-     * Cada cinco hay premio.
+     * Cada cinco hay premio (en el entrenamiento, solo el tic).
      */
     fun nice(x: Float, y: Float) {
         hits++
         streak++
         bestStreak = max(bestStreak, streak)
+        if (calm) {
+            sfx(Sfx.TAP, .7f, 1f + .03f * min(streak, 16))
+            return
+        }
         burst(x, y, C.Lime, 5, .35f, .009f, life = .5f)
         sfx(Sfx.TAP, .8f, 1f + .03f * min(streak, 16))
         if (streak >= 5 && streak % 5 == 0) {
@@ -295,6 +341,16 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 
     /** Final del juego según la nota: fiesta en la A, festejo en la B, silencio en la D. */
     fun finale(letter: String) {
+        if (calm) {
+            // Solo el sonido y la vibración: la nota ya se ve enorme en la pantalla.
+            when (letter) {
+                "A" -> { sfx(Sfx.PERFECT); view?.let { Haptics.good(it) } }
+                "B" -> { sfx(Sfx.GOOD); view?.let { Haptics.good(it) } }
+                "C" -> sfx(Sfx.TAP, rate = .8f)
+                else -> { sfx(Sfx.BAD, .8f); view?.let { Haptics.bad(it) } }
+            }
+            return
+        }
         when (letter) {
             "A" -> {
                 confetti(140)
@@ -331,9 +387,9 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 internal val LocalFx = staticCompositionLocalOf<Fx?> { null }
 
 @Composable
-internal fun rememberFx(withCountdown: Boolean = true, seed: Long = 7L): Fx {
+internal fun rememberFx(withCountdown: Boolean = true, seed: Long = 7L, calm: Boolean = false): Fx {
     val view = LocalView.current
-    return remember { Fx(view, withCountdown, seed) }
+    return remember { Fx(view, withCountdown, seed, calm) }
 }
 
 /**
@@ -399,7 +455,7 @@ private fun PopView(fx: Fx, p: Pop, w: Int, h: Int) {
         t.animateTo(1f, tween((p.life * 1000).toInt(), easing = LinearEasing))
         fx.pops.remove(p)
     }
-    val fontSize = if (p.big) 62.sp else 34.sp
+    val fontSize = p.size.sp
     Text(
         p.text,
         style = T.Display.copy(fontSize = fontSize, color = p.color, lineHeight = fontSize),
@@ -410,12 +466,13 @@ private fun PopView(fx: Fx, p: Pop, w: Int, h: Int) {
             }
             .graphicsLayer {
                 val k = t.value
-                // Entra con un rebote (se pasa de tamaño y vuelve), sube un poco y se desvanece al final.
-                val pop = if (k < .18f) .4f + 0.95f * (k / .18f) else if (k < .32f) 1.35f - .35f * ((k - .18f) / .14f) else 1f
+                // Entra con un rebote (se pasa de tamaño y vuelve), sube un poco y se desvanece al final. El modo calmo no rebota:
+                // aparece quieto y se va apagando.
+                val pop = if (p.quiet) 1f else if (k < .18f) .4f + 0.95f * (k / .18f) else if (k < .32f) 1.35f - .35f * ((k - .18f) / .14f) else 1f
                 scaleX = pop
                 scaleY = pop
-                translationY = -k * (if (p.big) 26f else 60f)
-                alpha = 1f - ((k - .65f) / .35f).coerceIn(0f, 1f)
+                translationY = -k * (if (p.size >= 50) 26f else if (p.quiet) 28f else 60f)
+                alpha = 1f - ((k - (if (p.quiet) .45f else .65f)) / (if (p.quiet) .55f else .35f)).coerceIn(0f, 1f)
             },
     )
 }

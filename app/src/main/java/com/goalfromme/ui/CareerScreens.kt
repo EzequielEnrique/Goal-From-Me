@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -293,80 +296,118 @@ fun OffersCard(vm: GameViewModel, c: Career) {
 
 // ------------------------------------------------------------------ tienda
 
+/**
+ * La tienda muestra una sección por vez (Fama, Entrenamiento, Clínicas, Salud y Botines). Los botones de sección quedan
+ * fijos arriba y solo la lista se mueve: aunque se sumen productos, nunca hay que recorrer toda la tienda.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShopTab(vm: GameViewModel, c: Career) {
+    // null = los botines (que no son productos comunes: se compran y se visten).
+    var page by remember { mutableStateOf<ShopCat?>(ShopCat.FAMA) }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ShopCat.entries.forEach { cat -> SelectChip(cat.label, page == cat) { page = cat } }
+                SelectChip("Botines", page == null) { page = null }
+            }
+            // La confirmación de la última compra queda a la vista aunque la lista esté scrolleada.
+            vm.message?.takeIf { it.startsWith("Compraste") }?.let {
+                Vspace(8.dp)
+                Text(it, style = T.Small.copy(color = C.Lime))
+            }
+        }
+        // Al cambiar de sección la lista vuelve a empezar desde arriba.
+        key(page) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                val cat = page
+                if (cat == null) BootsSection(vm, c) else ShopSection(vm, c, cat)
+                Vspace(14.dp)
+                Text("Tienes ${moneyText(c.money)}. Cobras el sueldo una vez por mes (12 pagos por temporada) y primas por partido.", style = T.Small)
+            }
+        }
+    }
+}
+
+/** Una sección de productos: primero lo que se puede comprar y, plegado aparte, lo que ya tienes. */
+@Composable
+private fun ShopSection(vm: GameViewModel, c: Career, cat: ShopCat) {
+    val (available, mine) = Shop.section(c, cat)
+    var showMine by remember(cat) { mutableStateOf(false) }
+    if (available.isEmpty()) {
+        Text("Ya tienes todo lo de esta sección.", style = T.Body.copy(color = C.Lime))
+    }
+    available.forEach { item -> ShopRow(item, have = false, can = c.money >= item.price) { vm.buyItem(item.id) } }
+    if (mine.isNotEmpty()) {
+        Vspace(6.dp)
+        Row(
+            Modifier.fillMaxWidth().clip(PxShape).tapClickable { showMine = !showMine }.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Ya comprado · ${mine.size}", style = T.Label, modifier = Modifier.weight(1f))
+            Text(if (showMine) "Ocultar" else "Ver", style = T.Body.copy(color = C.Lime))
+        }
+        if (showMine) mine.forEach { item -> ShopRow(item, have = true, can = false) {} }
+    }
+}
+
+@Composable
+private fun ShopRow(item: com.goalfromme.engine.ShopItem, have: Boolean, can: Boolean, onBuy: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp)
+            .clip(PxShape)
+            .background(C.Surface)
+            .border(1.dp, if (can) C.Line else C.Surface2, PxShape)
+            .tapClickable(enabled = can, onClick = onBuy)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = T.Title.copy(color = if (have) C.Lime else C.Text))
+            Text(item.blurb, style = T.Small)
+        }
+        Hspace(8.dp)
+        Text(
+            when {
+                have && item.perSeason -> "Esta temporada"
+                have -> "Tuyo"
+                else -> moneyText(item.price)
+            },
+            style = T.Body.copy(color = if (have) C.Lime else if (can) C.Text else C.Faint),
+        )
+    }
+}
+
+@Composable
+private fun BootsSection(vm: GameViewModel, c: Career) {
     val p = c.player
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("TIENDA", style = T.Display.copy(fontSize = 34.sp))
-        Text("Tienes ${moneyText(c.money)}. Cobras el sueldo una vez por mes (12 pagos por temporada) y primas por partido.", style = T.Small)
-        vm.message?.takeIf { it.startsWith("Compraste") }?.let {
-            Vspace(8.dp)
-            Panel { Text(it, style = T.Body.copy(color = C.Lime)) }
-        }
-        val items = Shop.items(c)
-        ShopCat.entries.forEach { cat ->
-            Vspace(18.dp)
-            SectionLabel(cat.label)
-            Vspace(8.dp)
-            items.filter { it.cat == cat }.forEach { item ->
-                val have = Shop.owned(c, item)
-                val can = !have && c.money >= item.price
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                        .clip(PxShape)
-                        .background(C.Surface)
-                        .border(1.dp, if (can) C.Line else C.Surface2, PxShape)
-                        .tapClickable(enabled = can) { vm.buyItem(item.id) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.name, style = T.Title.copy(color = if (have) C.Lime else C.Text))
-                        Text(item.blurb, style = T.Small)
-                    }
-                    Hspace(8.dp)
-                    Text(
-                        when {
-                            have && item.perSeason -> "Esta temporada"
-                            have -> "Tuyo"
-                            else -> moneyText(item.price)
-                        },
-                        style = T.Body.copy(color = if (have) C.Lime else if (can) C.Text else C.Faint),
-                    )
-                }
-            }
-        }
-        Vspace(18.dp)
-        SectionLabel("Botines")
-        Vspace(8.dp)
-        Palette.boots.forEachIndexed { i, b ->
-            val owned = i in p.ownedBoots
-            val equipped = p.look.boots == i
-            val canBuy = c.money >= b.price
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .clip(PxShape)
-                    .background(C.Surface)
-                    .tapClickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.width(38.dp).height(18.dp).clip(PxShape).background(androidx.compose.ui.graphics.Color(b.color)).border(1.dp, C.Line, PxShape))
-                Hspace(12.dp)
-                Text(b.name, style = T.Body, modifier = Modifier.weight(1f))
-                Text(
-                    when {
-                        equipped -> "Puestos"
-                        owned -> "Usar"
-                        else -> moneyText(b.price)
-                    },
-                    style = T.Body.copy(color = if (equipped) C.Lime else if (owned || canBuy) C.Text else C.Faint),
-                )
-            }
+    Palette.boots.forEachIndexed { i, b ->
+        val owned = i in p.ownedBoots
+        val equipped = p.look.boots == i
+        val canBuy = c.money >= b.price
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp)
+                .clip(PxShape)
+                .background(C.Surface)
+                .tapClickable(enabled = owned || canBuy) { vm.buyOrEquipBoots(i) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(38.dp).height(18.dp).clip(PxShape).background(androidx.compose.ui.graphics.Color(b.color)).border(1.dp, C.Line, PxShape))
+            Hspace(12.dp)
+            Text(b.name, style = T.Body, modifier = Modifier.weight(1f))
+            Text(
+                when {
+                    equipped -> "Puestos"
+                    owned -> "Usar"
+                    else -> moneyText(b.price)
+                },
+                style = T.Body.copy(color = if (equipped) C.Lime else if (owned || canBuy) C.Text else C.Faint),
+            )
         }
     }
 }

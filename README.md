@@ -28,7 +28,7 @@ bien hecho mejora la jugada y uno mal hecho la empeora (ver «Gestos en las juga
 - **Tablero**: durante el partido ves a los 22 jugadores moverse (líneas que suben y bajan, pases, presión, remates).
   Cuando llega una ocasión, todos corren a donde esa jugada empieza y recién ahí se corta a la cinemática, que arranca
   con los mismos puestos. Al terminar, el tablero sigue desde donde quedó la jugada.
-- **Habilidades**: al llegar a cierta estadística se desbloquean movimientos especiales (pestaña Jugador): pisada y
+- **Habilidades**: al llegar a cierta estadística se desbloquean movimientos especiales (pestaña Jugador > Habilidades: una grilla de casillas chicas; al tocar una se ve su detalle abajo): pisada y
   elástico/caño (regate 50/58/70), taco y rabona (pase 52/70), vaselina, volea y chilena (definición 54/62/70),
   palomita (físico 60), barrida limpia (marca 54) y dos pasivas (cambio de ritmo, pase quirúrgico). Salen solos en las
   jugadas, con su animación, y suman a la nota. Están en `model/Skills.kt`.
@@ -93,12 +93,13 @@ gestos; para salir peor parado hay que hacerlo mal de verdad.
 | Gimnasio | Tocar al ritmo de cada repetición | Ritmo más rápido e irregular |
 | Video y táctica | Repetir la secuencia que se ilumina en la pizarra | Más jugadores, secuencias largas, una ronda al revés |
 
-**Cómo se sienten** (`ui/Fx.kt`, los mismos efectos en los 21 juegos): empiezan con una cuenta regresiva corta **3-2-1-¡YA!** (poco más de un
-segundo; el reloj y los toques esperan, y un toque la salta); cada acierto y cada fallo disparan partículas de pixel, un texto que salta, sonido y vibración; los aciertos seguidos
-forman una **racha** (suena más agudo, salen más partículas y, cada tres, «¡RACHA xN!» con papelitos); un fallo la corta con sacudida y
-destello. Al terminar suena el silbato y «¡FIN!», y la nota entra con rebote: papelitos y fanfarria en la A, festejo en la B, un golpe en
-la D. Con dos dedos cuentan todos los toques (los juegos de tocar rápido ya no pierden toques) y el botón atrás no cierra la app en pleno
-juego.
+**Cómo se sienten** (`ui/Fx.kt` en **modo calmo**, los mismos efectos en los 21 juegos): empiezan con una cuenta regresiva corta **3-2-1-¡YA!** (poco más de un
+segundo; el reloj y los toques esperan, y un toque la salta); cada acierto y cada fallo dan un chispazo chico, un texto corto (verde si salió bien, rojo si no), sonido y vibración.
+Para no cargar la pantalla mientras se juega, el entrenamiento **no** tiene carteles de racha, papelitos, destellos de color ni sacudidas: la racha se
+sigue contando y el acierto suena más agudo cuanto más seguido, pero no se anuncia. Al terminar suena el silbato y «¡FIN!», y la nota entra con un
+solo asentamiento suave y su sonido (sin fiesta). Con dos dedos cuentan todos los toques (los juegos de tocar rápido ya no pierden toques) y el
+botón atrás no cierra la app en pleno juego. La versión completa (rachas, papelitos, destellos, sacudidas) sigue en los gestos del partido y en la
+tarjeta de resultado de cada jugada: `Fx(calm = false)`.
 
 La dificultad sale de la estadística principal que se entrena (`trainingDifficulty` en `ui/TrainingScreen.kt`).
 La nota multiplica lo que sube la estadística: **A ×1,35 · B ×1,1 · C ×0,8 · D ×0,5**. También se puede
@@ -354,7 +355,8 @@ Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL O
 - **Estadísticas iniciales**: bajas (28–37) y una que sobresale; con poca probabilidad, dos o tres.
 - **Contratos**: sueldo mensual (5 pagos por temporada), duración, prima por firmar, primas por partido/gol/asistencia, rol prometido, condiciones de renovación (partidos y nota mínima), cláusula de rescisión y cláusula de cesión. Se pueden leer antes de firmar. Al vencer, el club ofrece renovar (con aumento si cumpliste) o una prórroga corta; si no firmas nada queda una prórroga de un año.
 - **Préstamos**: un club grande con cláusula de cesión puede mandarte a préstamo si no juegas. Aceptar: un año en otro club y vuelves. Rechazar: pierdes confianza.
-- **Tienda**: fama (sesión de fotos, campaña, community manager, representante, documental), entrenamiento (entrenadores personales, chalecos GPS, clínicas por atributo), salud (nutricionista, fisioterapeuta) y botines. Lo caro depende de la categoría en que juegas.
+- **Tienda**: fama (sesión de fotos, campaña, community manager, representante, documental), entrenamiento (entrenadores personales, chalecos GPS), clínicas (una por atributo), salud (nutricionista, fisioterapeuta) y botines. Lo caro depende de la categoría en que juegas. La pantalla muestra **una sección por vez** con los botones fijos arriba (solo se mueve la lista) y pliega lo ya comprado en «Ya comprado · N»; un producto nuevo va en la sección que le toque (`ShopCat`) y, si una pasa de 10 productos, `ShopAndSkillsTest` avisa que conviene partirla.
+- **Pestaña Jugador por secciones**: Perfil (retrato, capitanía, estilo, contrato y botones), Atributos, Habilidades, Rasgos (con un punto cuando hay uno para elegir) y Tu pinta; una por vez, con los botones fijos arriba.
 - **Copas** (solo con club real, formato simplificado: llave de 4 fases, un partido por fase, miércoles, penales si hay empate): copa local de cada país y copa continental según la posición de liga (Libertadores/Sudamericana, Champions/Europa League, Concacaf, AFC). Argentina y México tienen Apertura y Clausura (fechas 1–9 y 10–18) además de la tabla anual.
 - Código: `engine/Contracts.kt`, `engine/Shop.kt`, `engine/Competitions.kt`, `model/PlayStyle.kt`, `ui/CareerScreens.kt`. Depuración: `--es mode hub --ei tab 1`.
 - **Dos partidas**: la pantalla de inicio tiene dos ranuras independientes (cada una con su jugador); se puede continuar, empezar otra historia encima o borrar. La ranura 1 usa el archivo de siempre.
