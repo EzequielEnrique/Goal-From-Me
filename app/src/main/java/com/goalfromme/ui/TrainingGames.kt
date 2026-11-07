@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,8 +40,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.engine.Activity
+import com.goalfromme.model.Appearance
+import com.goalfromme.scene.Pose
 import com.goalfromme.ui.pixel.PixelDraw
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -53,8 +57,16 @@ import kotlin.random.Random
  * más rápido, más chico y con más trampas el juego.
  */
 @Composable
-fun TrainingGame(activity: Activity, d: Float, seed: Long, onFinish: (Float) -> Unit) {
+fun TrainingGame(
+    activity: Activity, d: Float, seed: Long,
+    look: Appearance = Appearance(), primary: Long = 0xFFD9F24A, secondary: Long = 0xFF07130E,
+    onFinish: (Float) -> Unit,
+) {
     val v = TrainingVariants.pick(activity, seed)
+    // El jugador que creaste, con la camiseta de su club, es el que aparece en todos los juegos.
+    val art = remember(look, primary, secondary) { MiniArt(look, primary, secondary, seed) }
+    miniArt = art
+    DisposableEffect(art) { onDispose { if (miniArt === art) miniArt = null } }
     // Todos los juegos comparten los efectos y la cuenta regresiva 3-2-1-¡YA! del arranque. Van en modo calmo: sin rachas con
     // cartel, papelitos, destellos ni sacudidas, para no cargar la pantalla mientras se juega.
     val fx = rememberFx(seed = seed, calm = true)
@@ -119,6 +131,7 @@ internal fun rememberFrame(onTick: (Float) -> Unit): IntState {
             withFrameNanos { n ->
                 val dt = ((n - last) / 1_000_000_000f).coerceAtMost(.05f)
                 last = n
+                miniArt?.tick(dt)
                 // Durante la cuenta regresiva el juego espera: se ve el escenario pero el reloj no corre.
                 if (fx == null || fx.ready) cb.value(dt)
                 frame.intValue++
@@ -150,29 +163,8 @@ internal fun GameShell(title: String, hud: String, hint: String, content: @Compo
 
 internal fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
-internal val Turf = Color(0xFF14391F)
-internal val TurfLight = Color(0xFF1B4A29)
 internal val Bad = Color(0xFFFF5A4F)
 internal val Good = Color(0xFFC6FF3D)
-
-internal fun DrawScope.turf() {
-    drawRect(Turf)
-    val n = 8
-    for (i in 0 until n step 2) drawRect(TurfLight, Offset(0f, size.height * i / n), Size(size.width, size.height / n))
-}
-
-internal fun DrawScope.ball(c: Offset, r: Float) {
-    drawCircle(Color(0x55000000), r, Offset(c.x + r * .25f, c.y + r * .45f))
-    drawCircle(Color.White, r, c)
-    drawCircle(Color(0xFF222222), r * .38f, c)
-}
-
-internal fun DrawScope.player(c: Offset, r: Float, body: Color, ring: Color? = null) {
-    drawCircle(Color(0x55000000), r, Offset(c.x + r * .2f, c.y + r * .35f))
-    drawCircle(body, r, c)
-    drawCircle(Color(0xFFE8BC98), r * .5f, Offset(c.x, c.y - r * .1f))
-    if (ring != null) drawCircle(ring, r * 1.25f, c, style = Stroke(r * .18f))
-}
 
 private fun Modifier.onPress(block: (Offset, Float, Float) -> Unit): Modifier =
     pointerInput(Unit) {
@@ -200,7 +192,7 @@ internal fun CenterText(text: String, color: Color = C.Text, size: Int = 34) {
 // ------------------------------------------------------------------ 1. definición
 
 internal class FinState(val rng: Random, val d: Float) : MsgSource() {
-    companion object { const val SHOTS = 5 }
+    companion object { const val SHOTS = 6 }
     var clock = 0f
     var t = 0f
     var shot = 0
@@ -219,10 +211,10 @@ internal class FinState(val rng: Random, val d: Float) : MsgSource() {
     var good = true
     var finished = false
     var reported = false
-    val r = .10f - .045f * d
-    val w1 = 1.5f + 2.3f * d
-    val w2 = 1.1f + 2.0f * d
-    val keeper = d > .3f
+    val r = .095f - .04f * d
+    val w1 = 1.9f + 1.9f * d
+    val w2 = 1.5f + 1.6f * d
+    val keeper = d > .12f
     val score get() = total / SHOTS
     private val aspect = .4f
 
@@ -239,7 +231,7 @@ internal class FinState(val rng: Random, val d: Float) : MsgSource() {
     fun tick(dt: Float) {
         if (finished) return
         clock += dt
-        kx = .5f + .36f * sin(clock * (.9f + 1.6f * d))
+        kx = .5f + .36f * sin(clock * (1.1f + 1.7f * d))
         if (phase == 0) {
             t += dt
             u = .5f + .62f * sin(w1 * t + ph1)
@@ -263,7 +255,7 @@ internal class FinState(val rng: Random, val d: Float) : MsgSource() {
         lv = v
         val dist = hypot(u - tu, (v - tv) * aspect)
         val inGoal = u in 0f..1f && v in 0f..1f
-        val saved = keeper && inGoal && abs(u - kx) < .09f && v > .3f && dist > r * .6f
+        val saved = keeper && inGoal && abs(u - kx) < .10f && v > .3f && dist > r * .6f
         val pts = when {
             !inGoal -> { msg = "¡Afuera!"; good = false; 0f }
             saved -> { msg = "¡Atajó el arquero!"; good = false; .12f }
@@ -274,28 +266,25 @@ internal class FinState(val rng: Random, val d: Float) : MsgSource() {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        turf()
         val gw = size.width * .88f
         val gh = gw * aspect
         val gx = size.width * .06f
         val gy = size.height * .1f
-        drawRect(Color(0x33FFFFFF), Offset(gx, gy), Size(gw, gh))
-        for (i in 1 until 14) drawLine(Color(0x22FFFFFF), Offset(gx + gw * i / 14, gy), Offset(gx + gw * i / 14, gy + gh), 1.5f)
-        for (i in 1 until 5) drawLine(Color(0x22FFFFFF), Offset(gx, gy + gh * i / 5), Offset(gx + gw, gy + gh * i / 5), 1.5f)
-        drawRect(Color.White, Offset(gx, gy), Size(gw, gh), style = Stroke(size.width * .012f))
+        // El arco visto desde atrás del que patea, con la tribuna, las vallas y el área.
+        goalView(gx / size.width, gy / size.height, gw / size.width, gh / size.height)
         if (keeper) {
-            val kw = gw * .18f
-            val kh = gh * .72f
-            val kcx = gx + kx * gw
-            drawRoundRect(Color(0xFFFFB020), Offset(kcx - kw / 2, gy + gh - kh), Size(kw, kh), CornerRadius(kw / 3))
-            drawCircle(Color(0xFFE8BC98), kw * .26f, Offset(kcx, gy + gh - kh - kw * .12f))
+            // El arquero se desliza de palo a palo, mirando al que patea.
+            athlete(7, Who.KEEPER, Offset(gx + kx * gw, gy + gh), height = gh * .74f, heading = Facing.DOWN, moving = true, pace = 1.2f)
         }
         if (phase == 0 || phaseT < .35f) {
             drawCircle(Good.copy(alpha = .28f), r * gw, Offset(gx + tu * gw, gy + tv * gh))
             drawCircle(Good, r * gw, Offset(gx + tu * gw, gy + tv * gh), style = Stroke(size.width * .008f))
         }
-        val home = Offset(size.width / 2, size.height * .86f)
-        val rb = size.width * .035f
+        val home = Offset(size.width / 2, size.height * .84f)
+        val rb = size.width * .03f
+        // Tu jugador, de espaldas, listo para patear: la pelota está un paso adelante.
+        athlete(0, Who.ME, Offset(size.width * .43f, size.height * .985f), height = size.width * .34f, heading = Facing.UP,
+            pose = if (phase == 1 && phaseT < .6f) Pose.KICK else Pose.IDLE, poseT = phaseT)
         if (phase == 0) {
             val cx = gx + u * gw
             val cy = gy + v * gh
@@ -303,12 +292,12 @@ internal class FinState(val rng: Random, val d: Float) : MsgSource() {
             drawCircle(Color.White, cr, Offset(cx, cy), style = Stroke(3f))
             drawLine(Color.White, Offset(cx - cr * 1.4f, cy), Offset(cx + cr * 1.4f, cy), 3f)
             drawLine(Color.White, Offset(cx, cy - cr * 1.4f), Offset(cx, cy + cr * 1.4f), 3f)
-            ball(home, rb)
+            pixelBall(home, rb)
         } else {
             val k = (phaseT / .35f).coerceIn(0f, 1f)
             val px = lerp(home.x, gx + lu * gw, k)
             val py = lerp(home.y, gy + lv * gh, k) - sin(k * 3.14f) * size.height * .05f
-            ball(Offset(px, py), rb * lerp(1f, .55f, k))
+            pixelBall(Offset(px, py), rb * lerp(1f, .55f, k), spin = phaseT * 14f)
         }
     }
 }
@@ -336,7 +325,7 @@ private fun FinishingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 // ------------------------------------------------------------------ 2. pase
 
 internal class PassState(val rng: Random, val d: Float) : MsgSource() {
-    companion object { const val ROUNDS = 10 }
+    companion object { const val ROUNDS = 12 }
     val px = floatArrayOf(.18f, .82f, .5f, .14f, .86f)
     val py = floatArrayOf(.3f, .3f, .17f, .58f, .58f)
     var clock = 0f
@@ -351,23 +340,23 @@ internal class PassState(val rng: Random, val d: Float) : MsgSource() {
     var total = 0f
     var finished = false
     var reported = false
-    val limit = 1.8f - 1.05f * d
+    val limit = 1.5f - .8f * d
     val score get() = total / ROUNDS
 
     init { next() }
 
-    private fun nodeX(i: Int) = px[i] + (if (d > .25f) .03f * sin(clock * (.8f + d) + i * 1.7f) else 0f)
-    private fun nodeY(i: Int) = py[i] + (if (d > .25f) .02f * sin(clock * (.7f + d) + i * 2.3f) else 0f)
-    fun foeX(i: Int) = .5f + .38f * sin(clock * (.7f + .7f * d) + i * 2.6f)
+    private fun nodeX(i: Int) = px[i] + (if (d > .1f) .03f * sin(clock * (.8f + d) + i * 1.7f) else 0f)
+    private fun nodeY(i: Int) = py[i] + (if (d > .1f) .02f * sin(clock * (.7f + d) + i * 2.3f) else 0f)
+    fun foeX(i: Int) = .5f + .38f * sin(clock * (.9f + .9f * d) + i * 2.6f)
     fun foeY(i: Int) = .46f + i * .1f
-    val foes = if (d > .3f) (if (d > .65f) 3 else 2) else 0
+    val foes = if (d > .1f) (if (d > .5f) 3 else 2) else 1
     fun nx(i: Int) = nodeX(i)
     fun ny(i: Int) = nodeY(i)
 
     private fun next() {
         if (round >= ROUNDS) { finished = true; return }
         target = rng.nextInt(5)
-        marked = if (d > .5f && rng.nextFloat() < .45f) (target + 1 + rng.nextInt(4)) % 5 else -1
+        marked = if (d > .25f && rng.nextFloat() < .5f) (target + 1 + rng.nextInt(4)) % 5 else -1
         elapsed = 0f
         live = true
         fb = -1
@@ -416,15 +405,19 @@ internal class PassState(val rng: Random, val d: Float) : MsgSource() {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        turf()
+        // El círculo central de la cancha del partido, visto desde arriba.
+        pitchGround(0f, 52.5f, 9f)
         val w = size.width
         val h = size.height
-        val r = w * .055f
+        val sh = w * .15f
+        val feetDy = sh * .42f
+        val me = Offset(w * .5f, h * .9f)
         // La línea de pase hacia el objetivo.
-        if (live) drawLine(Good.copy(alpha = .3f), Offset(w * .5f, h * .88f), Offset(nodeX(target) * w, nodeY(target) * h), w * .01f)
+        if (live) drawLine(Good.copy(alpha = .35f), Offset(me.x, me.y - sh * .3f), Offset(nodeX(target) * w, nodeY(target) * h), w * .008f)
+        // Los rivales cruzan de lado a lado marcando la línea.
         for (i in 0 until foes) {
-            val c = Offset(foeX(i) * w, foeY(i) * h)
-            player(c, r * .9f, Color(0xFFD03030))
+            val right = cos(clock * (.9f + .9f * d) + i * 2.6f) > 0f
+            athlete(10 + i, Who.RIVAL, Offset(foeX(i) * w, foeY(i) * h + feetDy), height = sh, heading = if (right) Facing.RIGHT else Facing.LEFT, moving = true)
         }
         for (i in 0 until 5) {
             val c = Offset(nodeX(i) * w, nodeY(i) * h)
@@ -434,15 +427,23 @@ internal class PassState(val rng: Random, val d: Float) : MsgSource() {
                 live && i == marked -> Color(0xFFFFB020)
                 else -> null
             }
-            player(c, r, Color(0xFF3B82D6), ring)
+            athlete(i, Who.MATE, Offset(c.x, c.y + feetDy), height = sh, heading = Facing.DOWN, ring = ring)
             if (live && i == target) {
                 val k = (1f - elapsed / limit).coerceIn(0f, 1f)
-                drawCircle(Good, r * (1.3f + 1.4f * k), c, style = Stroke(w * .008f))
+                caret(c.x, c.y - sh * .75f - 9f, Good)
+                drawCircle(Good, sh * (.5f + .9f * k), Offset(c.x, c.y + feetDy), style = Stroke(w * .006f))
             }
-            if (live && i == marked) drawLine(Color(0xFFFFB020), c - Offset(r, r), c + Offset(r, r), w * .008f)
+            if (live && i == marked) caret(c.x, c.y - sh * .75f - 9f, Color(0xFFFFB020))
         }
-        player(Offset(w * .5f, h * .88f), r, Color(0xFF3B82D6))
-        ball(Offset(w * .5f, h * .88f - r * 1.4f), r * .4f)
+        // Tú, de espaldas, con la pelota en los pies; al tocar, patea hacia el compañero elegido.
+        val since = .6f - gap
+        val kicking = !live && fb >= 0 && since in 0f..0.45f
+        athlete(0, Who.ME, me, height = sh * 1.1f, heading = Facing.UP, pose = if (kicking) Pose.KICK else Pose.IDLE, poseT = since.coerceAtLeast(0f))
+        val bp = if (kicking && fb >= 0) {
+            val k = (since / .3f).coerceIn(0f, 1f)
+            Offset(lerp(me.x, nodeX(fb) * w, k), lerp(me.y, nodeY(fb) * h + feetDy, k))
+        } else Offset(me.x + w * .035f, me.y - sh * .06f)
+        pixelBall(bp, w * .018f, spin = clock * 8f)
     }
 }
 
@@ -474,10 +475,10 @@ internal class Row3(val t: Float, val lanes: IntArray, val mover: Int) {
 }
 
 internal class DribState(val rng: Random, val d: Float) {
-    val lanes = if (d < .55f) 3 else 4
-    val duration = 16f + 6f * d
-    val travel = 1.8f - .8f * d
-    val gap = 1.25f - .6f * d
+    val lanes = if (d < .5f) 4 else 5
+    val duration = 20f + 8f * d
+    val travel = 1.5f - .65f * d
+    val gap = 1.05f - .45f * d
     val rows = ArrayList<Row3>()
     var clock = 0f
     var lane = lanes / 2
@@ -490,14 +491,14 @@ internal class DribState(val rng: Random, val d: Float) {
     var finished = false
     var reported = false
     val yp = .8f
-    val score get() = (1f - hits * .2f).coerceIn(0f, 1f)
+    val score get() = (1f - hits * .18f).coerceIn(0f, 1f)
 
     init {
         var tt = .6f
         while (tt < duration) {
-            val k = if (d < .35f) 1 else if (rng.nextFloat() < d * .8f) min(2, lanes - 1) + (if (lanes == 4 && d > .8f && rng.nextFloat() < .3f) 1 else 0) else 1
+            val k = if (d < .15f) 1 else if (rng.nextFloat() < .3f + d * .55f) 2 else 1
             val set = (0 until lanes).shuffled(rng).take(k).toIntArray()
-            val mover = if (k == 1 && d > .5f && rng.nextFloat() < .45f) (if (rng.nextBoolean()) 1 else -1) else 0
+            val mover = if (k == 1 && d > .25f && rng.nextFloat() < .5f) (if (rng.nextBoolean()) 1 else -1) else 0
             rows += Row3(tt, set, if (mover != 0 && (set[0] + mover) in 0 until lanes) mover else 0)
             tt += gap * (.85f + rng.nextFloat() * .4f)
         }
@@ -534,37 +535,31 @@ internal class DribState(val rng: Random, val d: Float) {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        turf()
         val w = size.width
         val h = size.height
         val lw = w * .9f / lanes
         val x0 = w * .05f
-        for (i in 0..lanes) drawLine(Color(0x44FFFFFF), Offset(x0 + lw * i, 0f), Offset(x0 + lw * i, h), 3f)
-        val scroll = (clock * 420f) % 120f
-        var yy = -120f + scroll
-        while (yy < h) { drawLine(Color(0x22FFFFFF), Offset(x0, yy), Offset(x0 + lw * lanes, yy), 2f); yy += 120f }
+        // El césped avanza igual que los obstáculos: se corre hacia arriba.
+        grassScroll(clock * h / travel)
+        for (i in 0..lanes) drawLine(Color(0x55FFFFFF), Offset(x0 + lw * i, 0f), Offset(x0 + lw * i, h), 1.5f)
+        val sh = min(lw * 1.05f, w * .17f)
         for (r in rows) {
             val y = (clock - r.t) / travel
             if (y < -.1f || y > 1.15f) continue
             for (l in r.lanes) {
                 val cx = x0 + lw * (laneX(r, l, y) + .5f)
                 val cy = y * h
-                if (r.mover != 0) player(Offset(cx, cy), lw * .3f, Color(0xFFD03030))
-                else {
-                    val c = lw * .26f
-                    drawPath(
-                        androidx.compose.ui.graphics.Path().apply {
-                            moveTo(cx, cy - c); lineTo(cx + c, cy + c * .8f); lineTo(cx - c, cy + c * .8f); close()
-                        },
-                        Color(0xFFFF7A1A),
-                    )
-                }
+                if (r.mover != 0) {
+                    // Un rival que te sale al cruce: viene corriendo de frente y se desplaza de carril.
+                    athlete(30 + l, Who.RIVAL, Offset(cx, cy + sh * .45f), height = sh, heading = Facing.DOWN, moving = true)
+                } else cone(Offset(cx, cy + sh * .3f), sh * .5f)
             }
         }
+        // Tú, corriendo de espaldas hacia arriba con la pelota pegada al pie.
         val pc = Offset(x0 + lw * (px + .5f), yp * h)
         if (invuln <= 0f || ((invuln * 10f).toInt() % 2 == 0)) {
-            player(pc, lw * .3f, Color(0xFF3B82D6))
-            ball(Offset(pc.x, pc.y - lw * .42f), lw * .12f)
+            athlete(0, Who.ME, Offset(pc.x, pc.y + sh * .45f), height = sh * 1.05f, heading = Facing.UP, moving = true, pace = 1.3f)
+            pixelBall(Offset(pc.x + sh * .12f, pc.y - sh * .55f), sh * .09f, spin = clock * 10f)
         }
         // Avance.
         drawRect(Color(0x55000000), Offset(0f, h - 8f), Size(w, 8f))
@@ -598,8 +593,8 @@ private fun DribblingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 // ------------------------------------------------------------------ 4. velocidad
 
 internal class SprintState(val rng: Random, val d: Float) {
-    val runTime = 5f
-    val target = 14f + 14f * d
+    val runTime = 5.5f
+    val target = 17f + 17f * d
     var phase = 0
     var tt = 0f
     val waitT = 1.2f + rng.nextFloat() * 1.4f
@@ -641,18 +636,29 @@ internal class SprintState(val rng: Random, val d: Float) {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        turf()
         val w = size.width
         val h = size.height
+        // La pista de atletismo vista desde atrás: las marcas pasan hacia abajo con cada paso.
+        trackBackView()
         val off = (steps * 36f) % 90f
         var yy = -90f + off
-        while (yy < h) { drawLine(Color(0x22FFFFFF), Offset(0f, yy), Offset(w, yy), 3f); yy += 90f }
+        while (yy < h) { drawLine(Color(0x33FFFFFF), Offset(w * .12f, yy), Offset(w * .88f, yy), 2f); yy += 90f }
         val k = (steps / target).coerceIn(0f, 1f)
-        val cy = h * (.8f - .55f * k)
-        player(Offset(w / 2, cy), w * .07f, Color(0xFF3B82D6))
-        drawRect(Color(0x44FFFFFF), Offset(w * .93f, h * .1f), Size(w * .02f, h * .7f))
-        drawCircle(Good, w * .02f, Offset(w * .94f, h * (.8f - .7f * k)))
-        if (flash > 0f) drawRect(Bad.copy(alpha = flash * 1.2f), Offset.Zero, size)
+        // La meta, con su cinta a cuadros, queda arriba: ahí termina la carrera.
+        val finishY = h * .3f
+        val sq = max(3f, w * .03f)
+        var fx = w * .12f
+        var n = 0
+        while (fx < w * .88f) { drawRect(if (n % 2 == 0) Color.White else Color(0xFF15171A), Offset(fx, finishY - sq), Size(min(sq, w * .88f - fx), sq)); drawRect(if (n % 2 == 0) Color(0xFF15171A) else Color.White, Offset(fx, finishY), Size(min(sq, w * .88f - fx), sq)); fx += sq; n++ }
+        val feet = h * (.9f - .6f * k)
+        val pose = when {
+            phase < 2 || flash > 0f -> Pose.CROUCH
+            else -> Pose.IDLE
+        }
+        athlete(0, Who.ME, Offset(w / 2, feet), height = w * .22f, heading = Facing.UP, pose = pose, moving = phase == 2 && flash <= 0f, pace = 1.7f)
+        // Avance al costado.
+        drawRect(Color(0x55000000), Offset(w * .93f, h * .1f), Size(w * .02f, h * .72f))
+        drawRect(Good, Offset(w * .93f, h * (.82f - .72f * k)), Size(w * .02f, h * .72f * k))
     }
 }
 
@@ -709,7 +715,7 @@ private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 // ------------------------------------------------------------------ 5. marca
 
 internal class DefState(val rng: Random, val d: Float) : MsgSource() {
-    companion object { const val ROUNDS = 6 }
+    companion object { const val ROUNDS = 8 }
     var round = 0
     var phase = 0
     var t = 0f
@@ -722,10 +728,10 @@ internal class DefState(val rng: Random, val d: Float) : MsgSource() {
     var finished = false
     var reported = false
     val limit = 5f
-    val zoneW = .26f - .13f * d
+    val zoneW = .21f - .11f * d
     val score get() = total / ROUNDS
     val x get() = .5f + .4f * sin(ph)
-    val zoneC get() = .5f + (if (d > .55f) .12f * sin(t * .9f + phi2) else 0f)
+    val zoneC get() = .5f + (if (d > .3f) .14f * sin(t * 1.1f + phi2) else 0f)
 
     init { start() }
 
@@ -741,7 +747,7 @@ internal class DefState(val rng: Random, val d: Float) : MsgSource() {
         if (finished) return
         if (phase == 0) {
             t += dt
-            val w = (1.6f + 1.8f * d) * (1f + .7f * d * sin(1.9f * t + phi))
+            val w = (2.0f + 2.1f * d) * (1f + .75f * d * sin(1.9f * t + phi))
             ph += w * dt
             if (t >= limit) end("Se te escapó", false, 0f)
         } else {
@@ -765,17 +771,32 @@ internal class DefState(val rng: Random, val d: Float) : MsgSource() {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        turf()
+        pitchGround(0f, 52.5f, 9f)
         val w = size.width
         val h = size.height
         val zc = zoneC * w
         val zw = zoneW * w
-        drawRect(Good.copy(alpha = .16f), Offset(zc - zw / 2, h * .22f), Size(zw, h * .6f))
-        drawRect(Good, Offset(zc - zw / 2, h * .22f), Size(zw, h * .6f), style = Stroke(3f))
-        player(Offset(zc, h * .74f), w * .06f, Color(0xFF3B82D6))
+        val sh = w * .2f
+        drawRect(Good.copy(alpha = .14f), Offset(zc - zw / 2, h * .22f), Size(zw, h * .6f))
+        drawRect(Good, Offset(zc - zw / 2, h * .22f), Size(zw, h * .6f), style = Stroke(2f))
         val ax = x * w
-        player(Offset(ax, h * .38f), w * .06f, Color(0xFFD03030))
-        ball(Offset(ax + sin(ph * 2f) * w * .035f, h * .38f + w * .07f), w * .022f)
+        val tackled = phase == 1 && good
+        // El atacante hace amagues de lado a lado con la pelota; si lo cruzas bien, queda en el piso.
+        val right = cos(ph) > 0f
+        athlete(
+            1, Who.RIVAL, Offset(ax, h * .42f), height = sh, heading = if (phase == 1) Facing.DOWN else if (right) Facing.RIGHT else Facing.LEFT,
+            pose = if (tackled) Pose.FALLEN else Pose.IDLE, moving = phase == 0, pace = 1.4f,
+        )
+        if (!tackled) pixelBall(Offset(ax + (if (right) 1f else -1f) * sh * .3f, h * .42f - sh * .04f), w * .016f, spin = ph * 3f)
+        // Tú, esperando el momento; al acertar, te tiras a barrer; si llegas tarde, quedas mal parado.
+        val since = (.8f - gapT).coerceAtLeast(0f)
+        val myPose = when {
+            phase == 1 && good -> Pose.SLIDE
+            phase == 1 -> Pose.CROUCH
+            else -> Pose.IDLE
+        }
+        athlete(0, Who.ME, Offset(zc, h * .8f), height = sh * 1.1f, heading = Facing.UP, pose = myPose, poseT = since)
+        if (tackled) pixelBall(Offset(zc + sh * .35f, h * .8f - sh * .5f + since * sh * .6f), w * .016f, spin = since * 20f)
         drawRect(Color(0x55000000), Offset(0f, h - 8f), Size(w, 8f))
         drawRect(Color(0xFFFFB020), Offset(0f, h - 8f), Size(w * ((limit - t) / limit).coerceIn(0f, 1f), 8f))
     }
@@ -804,7 +825,7 @@ private fun DefendingGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 // ------------------------------------------------------------------ 6. gimnasio
 
 internal class GymState(val rng: Random, val d: Float) : MsgSource() {
-    companion object { const val REPS = 12 }
+    companion object { const val REPS = 14 }
     val beats = FloatArray(REPS)
     val result = FloatArray(REPS) { -1f }
     var clock = 0f
@@ -813,16 +834,16 @@ internal class GymState(val rng: Random, val d: Float) : MsgSource() {
     var good = true
     var lift = 0f
     val lead = 1.05f
-    val perfect = .10f - .045f * d
-    val okWin = .24f - .08f * d
+    val perfect = .085f - .04f * d
+    val okWin = .20f - .07f * d
     val score get() = result.sum() / REPS
 
     init {
         var tt = 1.6f
-        val iv = 1.15f - .5f * d
+        val iv = .95f - .42f * d
         for (i in 0 until REPS) {
             beats[i] = tt
-            val f = if (d > .5f) listOf(1f, 1.35f, .8f)[rng.nextInt(3)] else 1f
+            val f = if (d > .3f) listOf(1f, 1.4f, .75f)[rng.nextInt(3)] else 1f
             tt += iv * f
         }
     }
@@ -852,28 +873,38 @@ internal class GymState(val rng: Random, val d: Float) : MsgSource() {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        drawRect(Color(0xFF101A14))
+        gymView()
         val w = size.width
         val h = size.height
-        val c = Offset(w / 2, h * .62f)
-        val r = w * .13f
+        // El aro que se cierra marca el ritmo, arriba del atleta.
+        val c = Offset(w / 2, h * .27f)
+        val r = w * .11f
         drawCircle(Good.copy(alpha = .15f), r, c)
         drawCircle(Good, r, c, style = Stroke(w * .01f))
         var shown = 0
+        var untilNext = 9f
         for (i in 0 until REPS) {
             if (result[i] >= 0f) continue
+            if (untilNext == 9f) untilNext = beats[i] - clock
             val k = 1f - (beats[i] - clock) / lead
             if (k < 0f) break
-            val rr = r + (w * .42f - r) * (1f - k.coerceIn(0f, 1f))
+            val rr = r + (w * .40f - r) * (1f - k.coerceIn(0f, 1f))
             drawCircle(Color.White.copy(alpha = .35f + .65f * k.coerceIn(0f, 1f)), rr.coerceAtLeast(r * .6f), c, style = Stroke(w * .012f))
             if (++shown >= 2) break
         }
-        // Barra con discos: sube con cada repetición.
-        val by = h * .22f - lift * h * .1f
-        drawLine(Color(0xFFBBBBBB), Offset(w * .2f, by), Offset(w * .8f, by), w * .012f)
-        for (sx in listOf(.26f, .74f)) {
-            drawRoundRect(Color(0xFF444C48), Offset(w * sx - w * .03f, by - w * .09f), Size(w * .06f, w * .18f), CornerRadius(8f))
-            drawRoundRect(Color(0xFF2B312E), Offset(w * sx - w * .03f + (if (sx < .5f) -w * .05f else w * .06f), by - w * .06f), Size(w * .04f, w * .12f), CornerRadius(8f))
+        // Sentadilla con press: se agacha antes del golpe, se para y levanta la barra cuando se toca a tiempo.
+        val up = lift > .15f
+        val sh = w * .42f
+        val feet = Offset(w / 2, h * .9f)
+        athlete(0, Who.ME, feet, height = sh, heading = Facing.DOWN, pose = if (up) Pose.CELEBRATE else if (untilNext < .45f) Pose.CROUCH else Pose.IDLE)
+        val dip = if (!up && untilNext < .45f) sh * .17f else 0f
+        val by = if (up) feet.y - sh * 1.12f - lift * 3f else feet.y - sh * .78f + dip
+        drawRect(Color(0xFFD5DAE0), Offset(w * .2f, by), Size(w * .6f, 2f))
+        for (sx in listOf(.2f, .8f)) {
+            val px = w * sx
+            drawRect(Color(0xFF2B312E), Offset(px - (if (sx < .5f) 4f else 1f), by - 13f), Size(5f, 28f))
+            drawRect(Color(0xFF444C48), Offset(px - (if (sx < .5f) 4f else 1f) + (if (sx < .5f) -5f else 5f), by - 9f), Size(4f, 20f))
+            drawRect(Color(0xFF6B7480), Offset(px - (if (sx < .5f) 4f else 1f), by - 13f), Size(1f, 28f))
         }
         // Progreso.
         val done = result.count { it >= 0f }
@@ -905,10 +936,10 @@ private fun GymGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
 // ------------------------------------------------------------------ 7. video y táctica
 
 internal class VideoState(val rng: Random, val d: Float) : MsgSource() {
-    companion object { const val ROUNDS = 3 }
-    val cols = if (d < .5f) 3 else 4
+    companion object { const val ROUNDS = 4 }
+    val cols = if (d < .3f) 3 else 4
     val cells = cols * 3
-    val flash = .65f - .3f * d
+    val flash = .52f - .25f * d
     var round = 0
     var seq = IntArray(0)
     var reversed = false
@@ -929,7 +960,7 @@ internal class VideoState(val rng: Random, val d: Float) : MsgSource() {
     init { begin() }
 
     private fun begin() {
-        val n = 3 + round + (d * 3f).toInt()
+        val n = min(9, 4 + round + (d * 3f).toInt())
         var prev = -1
         seq = IntArray(n) {
             var c: Int
@@ -937,7 +968,7 @@ internal class VideoState(val rng: Random, val d: Float) : MsgSource() {
             prev = c
             c
         }
-        reversed = d > .6f && round == ROUNDS - 1
+        reversed = (d > .3f && round == ROUNDS - 1) || (d > .7f && round == ROUNDS - 2)
         info = if (reversed) "¡EN ORDEN INVERSO!" else "Memoriza el orden"
         phase = 0; pt = 0f; idx = 0; hot = -1
     }
@@ -1001,24 +1032,23 @@ internal class VideoState(val rng: Random, val d: Float) : MsgSource() {
     }
 
     fun draw(s: DrawScope) = with(s) {
-        turf()
+        // La pizarra de la sala de video: los jugadores se iluminan de a uno.
+        boardView()
         val w = size.width
         val h = size.height
-        drawRect(Color(0x66FFFFFF), Offset(w * .04f, h * .06f), Size(w * .92f, h * .88f), style = Stroke(3f))
-        drawLine(Color(0x44FFFFFF), Offset(w * .04f, h * .5f), Offset(w * .96f, h * .5f), 3f)
-        drawCircle(Color(0x44FFFFFF), w * .12f, Offset(w / 2, h * .5f), style = Stroke(3f))
+        val sh = min(w * .14f, h * .8f / 3f * .6f)
         for (c in 0 until cells) {
             val cx = w * (.08f + .84f * ((c % cols) + .5f) / cols)
             val cy = h * (.1f + .8f * ((c / cols) + .5f) / 3f)
             val lit = c == hot
             val fb = fbT > 0f && c == fbCell
-            val col = when {
+            val ring = when {
                 lit -> Good
                 fb -> if (fbGood) Good else Bad
-                else -> Color(0xFF3B82D6)
+                else -> null
             }
-            if (lit || fb) drawCircle(col.copy(alpha = .3f), w * .1f, Offset(cx, cy))
-            player(Offset(cx, cy), w * .05f, col)
+            athlete(c, Who.MATE, Offset(cx, cy + sh * .45f), height = sh, heading = Facing.DOWN, pose = if (lit) Pose.CELEBRATE else Pose.IDLE, ring = ring)
+            if (lit) caret(cx, cy - sh * .6f - 9f, Good)
         }
     }
 }

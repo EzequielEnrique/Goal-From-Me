@@ -85,13 +85,23 @@ gestos; para salir peor parado hay que hacerlo mal de verdad.
 
 | Entrenamiento | Minijuego | Qué se vuelve más difícil |
 | --- | --- | --- |
-| Definición | Patear cuando la mira cruza el círculo verde | Mira más rápida, círculo más chico, aparece un arquero |
-| Pase | Tocar al compañero iluminado antes de que se cierre el aro | Menos tiempo, compañeros marcados, rivales que cortan la línea |
-| Regate | Esquivar conos y rivales cambiando de carril | Más carriles y velocidad, marcadores que se mueven |
-| Velocidad | Reaccionar a la señal y alternar IZQ/DER | Más pasos necesarios en el mismo tiempo |
-| Marca | Quitar la pelota cuando el atacante cruza la zona | Zona más chica y móvil, atacante que cambia de ritmo |
-| Gimnasio | Tocar al ritmo de cada repetición | Ritmo más rápido e irregular |
-| Video y táctica | Repetir la secuencia que se ilumina en la pizarra | Más jugadores, secuencias largas, una ronda al revés |
+| Definición | Patear cuando la mira cruza el círculo verde (6 tiros) | Mira más rápida, círculo más chico, arquero desde el nivel bajo |
+| Pase | Tocar al compañero iluminado antes de que se cierre el aro (12 pases) | Menos tiempo, compañeros marcados, rivales (hasta 3) que cortan la línea |
+| Regate | Esquivar conos y rivales cambiando de carril | 4 a 5 carriles, más velocidad, filas con dos obstáculos, marcadores que se mueven |
+| Velocidad | Reaccionar a la señal y alternar IZQ/DER | Hasta 34 pasos en 5,5 segundos |
+| Marca | Quitar la pelota cuando el atacante cruza la zona (8 duelos) | Zona más chica y móvil, atacante que cambia de ritmo |
+| Gimnasio | Tocar al ritmo de cada repetición (14 reps) | Ritmo más rápido e irregular |
+| Video y táctica | Repetir la secuencia que se ilumina en la pizarra (4 rondas) | Secuencias de hasta 9, más jugadores, dos rondas al revés |
+
+**Cómo se ven** (`ui/MiniArt.kt`): en los 21 juegos el que juega es **el jugador que creaste** (su pelo, su piel, sus botines y la camiseta de su club),
+con las mismas poses que en las jugadas (correr, patear, saltar, agacharse, barrer, estirarse) y compañeros y rivales con camiseta. Los escenarios son de verdad:
+el arco visto desde atrás del que patea, con tribuna, vallas publicitarias, red y área (Definición, Penales, Blancos); la cancha del partido vista desde arriba, con
+su círculo central (pases, marca, cadena, mira); el césped que corre al ritmo del regate y los conos de entrenamiento; la pista de atletismo con vallas
+(Vallas, Arranques) y de frente (Velocidad); el gimnasio con barra y discos (Gimnasio, Pulso, Tabata); y la pizarra de la sala de video (Video, Libre, ¿Qué cambió?).
+Los jugadores y el césped salen del mismo motor del partido (`PixelSprites`, `PixelStage`); los escenarios fijos se pintan una vez en un bitmap y después solo se copian.
+
+**Más difícil**: los juegos se subieron de nivel (más rondas, ventanas más cortas, rivales y trampas desde antes, objetivos más rápidos) y `TrainingHardTest` cuida
+que no se pasen de vueltas: un robot que juega perfecto tiene que llegar a la A en todos los niveles de cada juego, y uno que juega flojo o a lo loco no.
 
 **Cómo se sienten** (`ui/Fx.kt` en **modo calmo**, los mismos efectos en los 21 juegos): empiezan con una cuenta regresiva corta **3-2-1-¡YA!** (poco más de un
 segundo; el reloj y los toques esperan, y un toque la salta); cada acierto y cada fallo dan un chispazo chico, un texto corto (verde si salió bien, rojo si no), sonido y vibración.

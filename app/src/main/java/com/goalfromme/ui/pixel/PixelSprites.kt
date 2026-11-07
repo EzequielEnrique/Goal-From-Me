@@ -37,6 +37,9 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         val sleeves: Boolean = false, val armband: Boolean = false, val lowSocks: Boolean = false,
     )
 
+    /** El óvalo y la flecha que marcan al jugador que controlas en el partido. Los minijuegos lo apagan: ahí ya se sabe cuál eres. */
+    var showMarker = true
+
     private val kits = HashMap<Actor, Kit>()
     private val skins = Palette.skins.map { it.toInt() or (0xFF shl 24) }
     private val hairs = Palette.hairColors.map { it.toInt() or (0xFF shl 24) }
@@ -252,7 +255,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
         val run = sin(2f * PI.toFloat() * a.stride)
         val seed = (a.spec.looks % 7) * .9f
 
-        if (me) marker(c, p, a, ground, clock)
+        if (me && showMarker) marker(c, p, a, ground, clock)
 
         when (pose) {
             Pose.DIVE -> {
@@ -306,7 +309,7 @@ class PixelSprites(private val env: SceneEnv, private val myLook: Appearance) {
                 } else standing(a, kit, view, pose, moving, run, clock, seed, hd)
             }
         }
-        if (me && pose != Pose.CELEBRATE) arrow(c, a, fy, clock)
+        if (me && showMarker && pose != Pose.CELEBRATE) arrow(c, a, fy, clock)
     }
 
     private fun marker(c: Canvas, p: Proj, a: Actor, ground: Int, clock: Float) {

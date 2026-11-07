@@ -68,7 +68,7 @@ fun TrainingScreen(vm: GameViewModel) {
         when {
             grade != null -> ResultView(vm, a.label, grade)
             !started -> IntroView(vm, a.label, main, d, variant) { started = true }
-            else -> TrainingGame(a, d, seed) { vm.finishTraining(it) }
+            else -> TrainingGame(a, d, seed, c.player.look, c.club.primary, c.club.secondary) { vm.finishTraining(it) }
         }
     }
 }

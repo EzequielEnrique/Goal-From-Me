@@ -74,8 +74,8 @@ class TrainingFixesTest {
 
     @Test fun `vallas - saltar en el momento justo las pasa todas y saltar sin parar no`() {
         for (d in listOf(0f, .5f, 1f)) {
-            val speed = .5f + .35f * d
-            val air = .55f - .1f * d
+            val speed = HurdlesGame.speedOf(d)
+            val air = HurdlesGame.airOf(d)
             val perfect = hurdles(d) { g, _, _ ->
                 // Salta cuando la valla más cercana llegará a mitad del salto.
                 val i = g.xs.indexOfFirst { it > .25f - .04f }
