@@ -6,13 +6,6 @@
     <!-- Avisos opcionales (recompensa diaria y misiones). Vienen apagados: el permiso se pide recién cuando el jugador los activa en Ajustes. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Para encontrar el motor de voz del teléfono (el relator) en Android 11 o más nuevo. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-    </queries>
-
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

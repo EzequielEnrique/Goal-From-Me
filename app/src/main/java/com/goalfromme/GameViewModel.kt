@@ -256,7 +256,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         c = withAchievements
         if (got.isNotEmpty()) achievementQueue = achievementQueue + got
         career = c
-        com.goalfromme.audio.Relator.setLeague(c.realWorld)
         store.save(c)
         slots = slots.toMutableList().also { it[activeSlot] = c }
         PlayGames.sync(c)

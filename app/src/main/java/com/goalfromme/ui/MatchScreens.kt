@@ -46,12 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.GameViewModel
 import com.goalfromme.audio.GameAudio
-import com.goalfromme.audio.Relator
 import com.goalfromme.audio.Sfx
-import com.goalfromme.i18n.I18n
-import com.goalfromme.i18n.Lang
 import com.goalfromme.engine.FeedItem
-import com.goalfromme.engine.FeedKind
 import com.goalfromme.engine.MatchEngine
 import com.goalfromme.engine.MyPlay
 import com.goalfromme.model.Club
@@ -144,11 +140,6 @@ private fun InfoLine(a: String, b: String) {
 
 // ---------------------------------------------------------------- partido en vivo
 
-/** Lo último del relato que el relator ya leyó. */
-private class FeedNarration {
-    var last: FeedItem? = null
-}
-
 private data class LiveState(val clock: String, val home: Int, val away: Int, val onPitch: Boolean, val rating: Float)
 
 @Composable
@@ -168,65 +159,20 @@ fun MatchScreen(vm: GameViewModel) {
     var halftime by remember { mutableStateOf<String?>(null) }
     var ended by remember { mutableStateOf(e.ended) }
     val board = remember(e) { BoardSim(e) }
-    // Relato: lo último que ya se dijo, y un gol del motor que espera a verse en el tablero para gritarse.
-    val narr = remember(e) { FeedNarration() }
-    var pendingGoal by remember(e) { mutableStateOf<FeedItem?>(null) }
 
     // Los sonidos del tablero: el pase suena bajito (y solo a velocidad normal); el resto, siempre.
     SideEffect {
         board.onSound = { s ->
             if (s != Sfx.PASS) GameAudio.play(s) else if (speed == 1) GameAudio.play(Sfx.PASS, .6f)
         }
-        board.onGoalCelebration = { team ->
-            Relator.goal(mine = team == 0)
-            pendingGoal?.let { Relator.say(it.text, flush = false) }
-            pendingGoal = null
-        }
     }
 
     // Pitazo inicial.
     LaunchedEffect(e) { GameAudio.play(Sfx.WHISTLE_SHORT) }
 
-    // El relator cuenta lo que va apareciendo en el relato (de más viejo a más nuevo).
-    LaunchedEffect(version) {
-        val fresh = ArrayList<FeedItem>()
-        for (item in e.feed) {
-            if (item === narr.last || fresh.size >= 6) break
-            fresh += item
-        }
-        if (fresh.isEmpty()) return@LaunchedEffect
-        narr.last = e.feed.first()
-        for (item in fresh.asReversed()) {
-            when (item.kind) {
-                FeedKind.INFO -> Unit
-                // Los goles del partido se gritan cuando la pelota entra en el tablero.
-                FeedKind.GOAL_MINE, FeedKind.GOAL_OPP -> pendingGoal = item
-                FeedKind.WHISTLE, FeedKind.CARD -> Relator.say(item.text, flush = true)
-                FeedKind.MY_BIG -> Relator.say(item.text, flush = false, excited = true)
-                else -> if (speed == 1) Relator.say(item.text, flush = false)
-            }
-        }
-    }
-    // Si el tablero no llegó a festejar ese gol, se dice igual.
-    LaunchedEffect(pendingGoal) {
-        val g = pendingGoal ?: return@LaunchedEffect
-        delay(9000)
-        if (pendingGoal === g) {
-            Relator.say(g.text, flush = false, excited = true)
-            pendingGoal = null
-        }
-    }
-
     // Final del partido: el tablero frena, el árbitro pita y se pausa.
     LaunchedEffect(ended) {
-        if (!ended) return@LaunchedEffect
-        board.fullTime()
-        delay(3600)
-        val es = I18n.lang == Lang.ES
-        Relator.say(
-            (if (es) "Final del partido. " else "Full time. ") + "${e.home.name} ${e.homeGoals}, ${e.away.name} ${e.awayGoals}.",
-            flush = false,
-        )
+        if (ended) board.fullTime()
     }
 
     LaunchedEffect(e, occasion, flashing, halftime, ended, speed) {
@@ -255,7 +201,6 @@ fun MatchScreen(vm: GameViewModel) {
     LaunchedEffect(flashing) {
         val pending = flashing ?: return@LaunchedEffect
         GameAudio.play(Sfx.CHANCE)
-        Relator.chance()
         // El tablero pone a todos donde la jugada empieza; recién ahí se corta a la cinemática.
         var waited = 0
         while (!board.ready && waited < 7000) {
@@ -271,8 +216,6 @@ fun MatchScreen(vm: GameViewModel) {
     if (spec != null) {
         SceneScreen(spec) { result ->
             e.applyScene(result)
-            // Lo que esa jugada dejó en el relato ya lo contó la cinemática.
-            narr.last = e.feed.firstOrNull()
             board.afterScene(result.outcome, spec.type.defensive)
             version++
             occasion = null
@@ -364,16 +307,6 @@ private fun RatingStrip(name: String, live: LiveState, speed: Int, onSpeed: (Int
                 overflow = TextOverflow.Ellipsis,
             )
             Text("Nota ${dec(live.rating.coerceIn(3f, 10f))}", style = T.Small)
-        }
-        Box(
-            Modifier
-                .padding(start = 6.dp)
-                .clip(PxShape)
-                .background(if (GameAudio.narratorOn) C.Lime else C.Surface2)
-                .tapClickable { GameAudio.changeNarrator(!GameAudio.narratorOn) }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-        ) {
-            Text("VOZ", style = T.Body.copy(color = if (GameAudio.narratorOn) C.Bg else C.Muted))
         }
         listOf(1, 2, 4).forEach { s ->
             Box(

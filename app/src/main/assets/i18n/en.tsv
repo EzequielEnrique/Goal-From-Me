@@ -1555,12 +1555,7 @@ Ajustes	Settings
 Sonido	Sound
 Música	Music
 Efectos	Effects
-VOZ	VOICE
-Relator: activado	Narrator: on
-Relator: apagado	Narrator: off
-Voz del relator	Narrator voice
-Elige el idioma de todo el juego. También cambia el idioma del relator.	Choose the language of the whole game. It also changes the narrator's language.
-La voz es la del sistema de tu teléfono; el relator cuenta las jugadas y grita los goles.	The voice is your phone's system voice; the narrator calls the plays and shouts the goals.
+Elige el idioma de todo el juego.	Choose the language of the whole game.
 Silencio, por favor	Shh, quiet please
 Mecer al bebé	Rock the baby
 Corazón	Heart
@@ -1609,7 +1604,6 @@ En total hubo {0} pases, {1} cesiones y {2} retiros destacados entre todos los c
 Primera Nacional	Primera Nacional
 Primera B Metropolitana	Primera B Metropolitana
 Federal A	Federal A
-Hay música, efectos y un relator con voz que cuenta las jugadas y grita los goles (en el idioma del juego). Desde el engranaje del menú o la barra del partido puedes bajar el volumen o apagar el relator sin perder la música.	There is music, sound effects and a voiced commentator who calls the plays and shouts the goals (in the game's language). From the gear in the menu or the match bar you can lower the volume or turn the commentator off without losing the music.
 Festejos y cinta de capitán	Celebrations and captain's armband
 En JUGADOR > Tu pinta eliges tu festejo entre 13 (baile, voltereta, deslizarte de rodillas, besar el escudo…) y lo pruebas en vivo. Lo ves en la jugada cada vez que metes un gol.	In PLAYER > Your look you pick your celebration from 13 (dance, flip, knee slide, kiss the badge…) and try it live. You see it in the play every time you score.
 La cinta de capitán no se elige: te la da el club cuando te ganas el vestuario. Piden partidos en el club, confianza del DT, edad, una media a la altura del plantel y buena nota reciente. En JUGADOR ves qué te falta.	The captain's armband can't be picked: the club gives it to you when you win over the dressing room. They ask for matches at the club, the coach's trust, age, a rating on par with the squad and good recent form. In PLAYER you see what's missing.
@@ -1618,17 +1612,7 @@ Clubes y jugadores reales	Real clubs and players
 Al fichar por un club real, los planteles son de verdad: nombres y posiciones actuales en 14 ligas. Lo que se estima es el nivel de cada jugador. En las demás ligas los jugadores son inventados.	When you sign for a real club, the squads are the real ones: current names and positions in 14 leagues. What is estimated is each player's level. In the other leagues the players are made up.
 En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.	In Argentina you can start in the Liga Profesional, the Primera Nacional, the Primera B Metropolitana or the Federal A. Down there you go up and down; you reach the top flight by transfer, through offers.
 Cada vez que empiezas una carrera nueva se bajan los planteles actuales por Internet (puedes apagarlo en Ajustes; sin conexión se usan los que trae el juego). Después cambian solos: cada temporada hay pases, cesiones y retiros, y el diario cuenta lo más llamativo.	Every time you start a new career the current squads are downloaded over the Internet (you can turn it off in Settings; without a connection the ones bundled with the game are used). After that they change on their own: every season there are transfers, loans and retirements, and the diary tells the most striking ones.
-Hay música, efectos y un relator con voz que cuenta las jugadas y grita los goles (en el idioma del juego). Cada liga tiene el suyo, con su tono y sus muletillas, y en Ajustes eliges la voz. Puedes bajar el volumen o apagar el relator sin perder la música. En el relato de la pantalla solo se resalta lo que hace tu personaje.	There is music, sound effects and a voiced commentator who calls the plays and shouts the goals (in the game's language). Every league has its own, with its own tone and catchphrases, and in Settings you pick the voice. You can lower the volume or turn the commentator off without losing the music. In the on-screen commentary only what your character does is highlighted.
-Relator de tu liga: {0}	Your league's commentator: {0}
-Cada liga tiene el suyo, con su tono y sus muletillas. Elige la voz que más te guste (el teléfono no dice cuáles son de hombre):	Every league has its own, with its own tone and catchphrases. Pick the voice you like best (the phone doesn't say which ones are male):
-Voz: automática	Voice: automatic
-Voz {0} · {1}	Voice {0} · {1}
-Voz {0} · {1} · red	Voice {0} · {1} · network
-Voz neuronal (Google Cloud): sí	Neural voice (Google Cloud): yes
-Voz neuronal (Google Cloud): no	Neural voice (Google Cloud): no
-Clave de API de Google Cloud	Google Cloud API key
-Una voz de hombre mucho más natural, distinta en cada liga. Hace falta tu propia clave de Google Cloud Text-to-Speech (tiene cuota gratis mensual); queda guardada solo en tu teléfono. Cada frase que baja se guarda: la segunda vez no usa Internet. Si falla, vuelve a la voz del teléfono.	A much more natural male voice, different in every league. You need your own Google Cloud Text-to-Speech key (it has a free monthly quota); it is stored only on your phone. Every phrase it downloads is saved: the second time it doesn't use the Internet. If it fails, it goes back to the phone's voice.
-Sin la voz neuronal, el relator usa la voz del sistema de tu teléfono: cuenta las jugadas con pausas y entonación, y grita los goles.	Without the neural voice, the commentator uses your phone's system voice: it calls the plays with pauses and intonation, and shouts the goals.
+Hay música, efectos y el ambiente del estadio durante el partido. En Ajustes puedes bajar el volumen de la música y de los efectos. En el relato de la pantalla solo se resalta lo que hace tu personaje.	There is music, sound effects and the stadium atmosphere during the match. In Settings you can lower the volume of the music and the effects. In the on-screen commentary only what your character does is highlighted.
 METAS	GOALS
 Cobra tu premio de cada día, cumple misiones y consigue logros.	Collect your prize every day, complete missions and earn achievements.
 Recompensa diaria	Daily reward

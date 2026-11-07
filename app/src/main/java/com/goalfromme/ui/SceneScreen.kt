@@ -35,8 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.audio.GameAudio
-import com.goalfromme.audio.Mood
-import com.goalfromme.audio.Relator
 import com.goalfromme.audio.Sfx
 import com.goalfromme.scene.Grade
 import com.goalfromme.scene.Interaction
@@ -124,23 +122,12 @@ fun SceneScreen(
                     goalHit = true
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 }
-                // Cómo termina la jugada: hinchada, palo, atajada... y el grito del relator.
+                // Cómo termina la jugada: hinchada, palo, atajada...
                 if (!outcomeHeard && o != null) {
                     outcomeHeard = true
                     playOutcome(o)
                 }
-                if (sim.caption != caption) {
-                    caption = sim.caption
-                    if (sim.phase == SceneSim.Phase.PLAY || sim.phase == SceneSim.Phase.OUTCOME) {
-                        // Mientras se juega, más emoción cuanto más peligro; al terminar, vibra si salió bien y se lamenta si no.
-                        val mood = when {
-                            sim.phase == SceneSim.Phase.PLAY -> if (sim.crowdExcite > .5f) Mood.EXCITED else Mood.NORMAL
-                            o?.good == true -> Mood.EXCITED
-                            else -> Mood.GROAN
-                        }
-                        Relator.say(caption, mood = mood)
-                    }
-                }
+                if (sim.caption != caption) caption = sim.caption
             }
         }
         if (!outcomeHeard) {
@@ -254,7 +241,7 @@ fun SceneScreen(
                         modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp),
                     )
                 }
-                // Relato (mientras se pide un gesto manda el gesto; el relator sigue hablando igual).
+                // Relato (mientras se pide un gesto manda el gesto).
                 if ((phase == SceneSim.Phase.PLAY || phase == SceneSim.Phase.OUTCOME) && askNow == null && runNow == null) {
                     Text(
                         caption,
@@ -282,17 +269,11 @@ fun SceneScreen(
     }
 }
 
-/** El sonido con que termina una jugada (y el grito del relator si fue gol). */
+/** El sonido con que termina una jugada. */
 private fun playOutcome(o: SceneOutcome) {
     when (o) {
-        SceneOutcome.GOAL, SceneOutcome.ASSIST -> {
-            GameAudio.play(Sfx.GOAL)
-            Relator.goal(mine = true)
-        }
-        SceneOutcome.CONCEDED -> {
-            GameAudio.play(Sfx.GROAN)
-            Relator.goal(mine = false)
-        }
+        SceneOutcome.GOAL, SceneOutcome.ASSIST -> GameAudio.play(Sfx.GOAL)
+        SceneOutcome.CONCEDED -> GameAudio.play(Sfx.GROAN)
         SceneOutcome.POST -> GameAudio.play(Sfx.POST)
         SceneOutcome.SAVED, SceneOutcome.BLOCKED, SceneOutcome.KEEPER_RESCUE -> GameAudio.play(Sfx.SAVE)
         SceneOutcome.MISSED, SceneOutcome.RIVAL_MISSED -> GameAudio.play(Sfx.GROAN, .6f)

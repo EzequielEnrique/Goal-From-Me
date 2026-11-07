@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.goalfromme.R
 
@@ -49,7 +48,7 @@ enum class Bed { MENU, STADIUM, NONE }
 
 /**
  * Todo el sonido del juego: efectos, música del menú, ambiente de estadio y los volúmenes que elige el jugador
- * (se guardan solos). La voz del relator está en [Relator].
+ * (se guardan solos). El partido no tiene relato con voz: el relato es solo texto.
  */
 object GameAudio {
     private const val PREFS = "settings"
@@ -58,10 +57,6 @@ object GameAudio {
     var musicVol by mutableFloatStateOf(.7f)
         private set
     var sfxVol by mutableFloatStateOf(.9f)
-        private set
-    var narratorVol by mutableFloatStateOf(1f)
-        private set
-    var narratorOn by mutableStateOf(true)
         private set
 
     private var app: Context? = null
@@ -73,9 +68,6 @@ object GameAudio {
     private var foreground = true
     private val main = Handler(Looper.getMainLooper())
 
-    /** Cuando el relator habla, la música baja para que se entienda. */
-    private var duck = 1f
-
     fun init(context: Context) {
         if (app != null) return
         val c = context.applicationContext
@@ -83,8 +75,7 @@ object GameAudio {
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         musicVol = p.getFloat("music", .7f)
         sfxVol = p.getFloat("sfx", .9f)
-        narratorVol = p.getFloat("voiceVol", 1f)
-        narratorOn = p.getBoolean("voice", true)
+        dropRelatorLeftovers(c, p)
 
         pool = SoundPool.Builder()
             .setMaxStreams(6)
@@ -100,8 +91,17 @@ object GameAudio {
             }
         music = Loop(c, R.raw.music_menu, 1f)
         stadium = Loop(c, R.raw.amb_stadium, .55f)
-        Relator.init(c)
         tick()
+    }
+
+    /**
+     * El relator con voz ya no existe: se borra lo que dejó en el teléfono (sus ajustes, la clave de Google Cloud que el
+     * jugador pudiera haber pegado y las frases bajadas en la caché). Es seguro repetirlo: si no hay nada, no hace nada.
+     */
+    private fun dropRelatorLeftovers(c: Context, p: android.content.SharedPreferences) {
+        val old = listOf("voice", "voiceVol", "voiceName", "cloudOn", "cloudKey")
+        if (old.any { p.contains(it) }) p.edit().apply { old.forEach { remove(it) } }.apply()
+        Thread { runCatching { java.io.File(c.cacheDir, "relator").deleteRecursively() } }.start()
     }
 
     private fun rawOf(s: Sfx) = when (s) {
@@ -142,17 +142,6 @@ object GameAudio {
         save("sfx", sfxVol)
     }
 
-    fun changeNarratorVol(v: Float) {
-        narratorVol = v.coerceIn(0f, 1f)
-        save("voiceVol", narratorVol)
-    }
-
-    fun changeNarrator(on: Boolean) {
-        narratorOn = on
-        app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putBoolean("voice", on)?.apply()
-        if (!on) Relator.stop()
-    }
-
     // ------------------------------------------------------------ efectos
 
     /** [rate] cambia el tono y la velocidad (0,5 a 2): sirve para que un mismo efecto suba con la racha. */
@@ -176,21 +165,14 @@ object GameAudio {
     /** Pausar al salir de la app y seguir al volver. */
     fun setForeground(on: Boolean) {
         foreground = on
-        if (!on) Relator.stop()
-        tick()
-    }
-
-    /** Lo llama el relator: true mientras habla. */
-    internal fun duck(on: Boolean) {
-        duck = if (on) .35f else 1f
         tick()
     }
 
     private fun tick() {
         val m = music ?: return
         val st = stadium ?: return
-        m.target = if (foreground && bed == Bed.MENU) musicVol * duck else 0f
-        st.target = if (foreground && bed == Bed.STADIUM) musicVol * duck else 0f
+        m.target = if (foreground && bed == Bed.MENU) musicVol else 0f
+        st.target = if (foreground && bed == Bed.STADIUM) musicVol else 0f
         main.removeCallbacks(stepper)
         stepper.run()
     }

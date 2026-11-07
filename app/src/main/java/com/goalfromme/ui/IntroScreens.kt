@@ -62,7 +62,7 @@ private val TUTORIAL = listOf(
             "Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y la juegas tú con los dedos: pegarle a tiempo, dar la fuerza justa al pase, dibujar la gambeta, tocar rápido para correr. Tus estadísticas hacen las zonas más anchas y los trazos más fáciles.",
             "No hay dos partidos iguales: el clima, el rival, el marcador y tu situación cambian lo que te toca vivir.",
             "Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional).",
-            "Hay música, efectos y un relator con voz que cuenta las jugadas y grita los goles (en el idioma del juego). Cada liga tiene el suyo, con su tono y sus muletillas, y en Ajustes eliges la voz. Puedes bajar el volumen o apagar el relator sin perder la música. En el relato de la pantalla solo se resalta lo que hace tu personaje.",
+            "Hay música, efectos y el ambiente del estadio durante el partido. En Ajustes puedes bajar el volumen de la música y de los efectos. En el relato de la pantalla solo se resalta lo que hace tu personaje.",
         ),
     ),
     TutorialPage(

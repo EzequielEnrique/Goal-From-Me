@@ -116,8 +116,6 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
 
     /** Sonidos del tablero (pase, remate, atajada, gol). La pantalla decide cuáles suenan. */
     var onSound: (Sfx) -> Unit = {}
-    /** Cuando empieza el festejo de un gol del tablero (0 = el mío). */
-    var onGoalCelebration: (team: Int) -> Unit = {}
 
     var bx = L / 2f
         private set
@@ -518,7 +516,6 @@ class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
                             // Gol: la pelota se queda en la red y todos lo festejan.
                             bvx = 0f; bvy = 0f; mode = Mode.CELEBRATE; modeT = 0f
                             onSound(Sfx.GOAL)
-                            onGoalCelebration(shotTeam)
                             val s = scorer ?: passFrom
                             val mates = teamPlayers(shotTeam).filter { !it.gk && it !== s }.sortedBy { dist(it, s?.x ?: bx, s?.y ?: by) }
                             for ((i, m) in mates.take(4).withIndex()) {

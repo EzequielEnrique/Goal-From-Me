@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.goalfromme.GameViewModel
 import com.goalfromme.audio.GameAudio
-import com.goalfromme.audio.Relator
 import com.goalfromme.data.NetPrefs
 import com.goalfromme.i18n.I18n
 import com.goalfromme.i18n.Lang
@@ -76,7 +75,7 @@ fun GearButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Ajustes: idioma (cambiarlo traduce todos los textos, con una barra de carga) y sonido (música, efectos y relator). */
+/** Ajustes: idioma (cambiarlo traduce todos los textos, con una barra de carga) y sonido (música y efectos). */
 @Composable
 fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
     AlertDialog(
@@ -88,7 +87,7 @@ fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 SectionLabel("Idioma")
                 Vspace(4.dp)
-                Text("Elige el idioma de todo el juego. También cambia el idioma del relator.", style = T.Small)
+                Text("Elige el idioma de todo el juego.", style = T.Small)
                 Vspace(8.dp)
                 Lang.entries.forEach { l ->
                     SelectChip(l.label, I18n.lang == l, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
@@ -103,48 +102,6 @@ fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
                 VolumeRow("Efectos", GameAudio.sfxVol) {
                     GameAudio.changeSfx(it)
                 }
-                Vspace(6.dp)
-                SelectChip(
-                    if (GameAudio.narratorOn) "Relator: activado" else "Relator: apagado",
-                    GameAudio.narratorOn,
-                    Modifier.fillMaxWidth(),
-                ) { GameAudio.changeNarrator(!GameAudio.narratorOn) }
-                if (GameAudio.narratorOn) {
-                    VolumeRow("Voz del relator", GameAudio.narratorVol, GameAudio::changeNarratorVol)
-                    Vspace(6.dp)
-                    Text("Relator de tu liga: ${Relator.profile.name}", style = T.Body)
-                    Text("Cada liga tiene el suyo, con su tono y sus muletillas. Elige la voz que más te guste (el teléfono no dice cuáles son de hombre):", style = T.Small)
-                    Vspace(6.dp)
-                    val choices = remember(I18n.lang) { Relator.voiceChoices() }
-                    SelectChip("Voz: automática", Relator.voiceName.isEmpty(), Modifier.fillMaxWidth().padding(bottom = 6.dp)) { Relator.changeVoice("") }
-                    choices.take(10).forEach { v ->
-                        SelectChip(v.label, Relator.voiceName == v.name, Modifier.fillMaxWidth().padding(bottom = 6.dp)) { Relator.changeVoice(v.name) }
-                    }
-                    Vspace(6.dp)
-                    SelectChip(
-                        if (Relator.cloudOn) "Voz neuronal (Google Cloud): sí" else "Voz neuronal (Google Cloud): no",
-                        Relator.cloudOn,
-                        Modifier.fillMaxWidth(),
-                    ) { Relator.changeCloudOn(!Relator.cloudOn) }
-                    if (Relator.cloudOn) {
-                        Vspace(6.dp)
-                        androidx.compose.material3.OutlinedTextField(
-                            value = Relator.cloudKey,
-                            onValueChange = Relator::changeCloudKey,
-                            label = { Text("Clave de API de Google Cloud") },
-                            singleLine = true,
-                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = PxShape,
-                        )
-                        Text(
-                            "Una voz de hombre mucho más natural, distinta en cada liga. Hace falta tu propia clave de Google Cloud Text-to-Speech (tiene cuota gratis mensual); queda guardada solo en tu teléfono. Cada frase que baja se guarda: la segunda vez no usa Internet. Si falla, vuelve a la voz del teléfono.",
-                            style = T.Small,
-                        )
-                    }
-                }
-                Vspace(6.dp)
-                Text("Sin la voz neuronal, el relator usa la voz del sistema de tu teléfono: cuenta las jugadas con pausas y entonación, y grita los goles.", style = T.Small)
                 Vspace(10.dp)
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 SectionLabel("Planteles reales")
