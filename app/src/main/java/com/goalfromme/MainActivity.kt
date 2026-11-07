@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
                             Screen.PostMatch -> PostMatchScreen(vm)
                             Screen.Training -> TrainingScreen(vm)
                             Screen.Press -> PressScreen(vm)
+                            Screen.News -> com.goalfromme.ui.NewsScreen(vm)
                         }
                     }
                     vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }

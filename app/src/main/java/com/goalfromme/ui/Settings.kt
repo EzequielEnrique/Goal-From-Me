@@ -156,6 +156,15 @@ fun SettingsDialog(vm: GameViewModel, onClose: () -> Unit) {
                 ) { NetPrefs.changeSquadsOnline(ctx, !NetPrefs.squadsOnline) }
                 Text("Al empezar una carrera nueva se bajan los planteles actuales de los clubes. Sin Internet (o con esto en no) se usan los que trae el juego.", style = T.Small)
                 Vspace(10.dp)
+                SectionLabel("Noticias")
+                Vspace(4.dp)
+                SelectChip(
+                    if (NetPrefs.newsOnline) "Actualizar por Internet: sí" else "Actualizar por Internet: no",
+                    NetPrefs.newsOnline,
+                    Modifier.fillMaxWidth(),
+                ) { NetPrefs.changeNewsOnline(ctx, !NetPrefs.newsOnline) }
+                Text("Las noticias de fútbol (fichajes y vida de los futbolistas) se bajan de sitios de noticias. Con esto en no solo se ven las últimas que se guardaron.", style = T.Small)
+                Vspace(10.dp)
                 NotificationSettings(vm)
             }
         },

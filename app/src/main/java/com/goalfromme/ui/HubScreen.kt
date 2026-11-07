@@ -194,6 +194,8 @@ private fun TodayTab(vm: GameViewModel, c: Career) {
             Meter("Ánimo", p.morale, C.Amber, Modifier.weight(1f))
         }
         Vspace(14.dp)
+        NewsPromoCard(vm)
+        Vspace(14.dp)
 
         if (vm.newSkills.isNotEmpty()) {
             SkillUnlockCard(vm.newSkills, vm::dismissSkills)

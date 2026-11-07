@@ -91,6 +91,22 @@ Todo se guarda en la partida (`Career.achievements`, `Career.counters`, `Career.
 [`docs/logros.md`](docs/logros.md). Cuando existan, se pegan los ids en `PlayGames.PLAY_IDS` (`data/PlayGames.kt`) y se conecta el
 SDK escribiendo un `AchievementSink`; el juego ya llama a `PlayGames.sync` cada vez que cambia la partida. Hoy no hace nada.
 
+### Noticias del fútbol
+
+Una tarjeta en la pestaña **HOY** muestra el último titular con su foto y lleva a la pantalla **Noticias** (`ui/NewsScreen.kt`): notas con
+foto, medio y hora de los últimos fichajes y novedades de los futbolistas, con un filtro «Fichajes». Tocar una nota abre el sitio del medio.
+
+- **Fuentes** (`data/NewsFeed.kt`, lista `SOURCES`): feeds RSS públicos. En español, Mundo Deportivo (fichajes y fútbol), Marca y Olé; en inglés,
+  Sky Sports (Transfer Centre y fútbol), BBC Sport y The Guardian. Se usa el idioma elegido en el juego. Si un medio cambia o cierra su feed,
+  esa fuente deja de aparecer y las demás siguen; para sumar o quitar medios se edita la lista.
+- De cada nota se muestra solo lo que el feed publica para eso (titular, resumen corto y foto de portada) con el nombre del medio y el enlace.
+  Las fotos se cargan con Coil y, donde el medio lo permite, se pide una versión más liviana (BBC y Sky Sports).
+- **Fichajes**: los feeds de mercado de pases cuentan todos; en los demás se detectan por palabras (`looksLikeTransfer`).
+- **Sin conexión**: la última tanda queda guardada (`news_<idioma>.json`) y no se vuelve a pedir antes de 15 minutos salvo con «Actualizar».
+  En Ajustes se pueden apagar las noticias por Internet.
+- Prueba con Internet de verdad (apagada por defecto): `NEWS_LIVE=1 ./gradlew :app:testDebugUnitTest --tests "*NewsTest.liveFeedsStillParse"`
+  deja en `app/build/news-live-report.txt` cuántas notas y fotos trajo cada fuente.
+
 ### Notificaciones (opcionales)
 
 En **Ajustes > Notificaciones** hay dos interruptores, **Recompensa diaria** y **Misiones**, y **los dos vienen apagados**. En Android 13 o
