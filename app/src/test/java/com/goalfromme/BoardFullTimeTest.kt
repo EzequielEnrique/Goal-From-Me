@@ -9,7 +9,7 @@ import com.goalfromme.model.Appearance
 import com.goalfromme.model.Foot
 import com.goalfromme.model.Position
 import com.goalfromme.scene.SceneSim
-import com.goalfromme.ui.BoardSim
+import com.goalfromme.ui.match.BoardSim
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

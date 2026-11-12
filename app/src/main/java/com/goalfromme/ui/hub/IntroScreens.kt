@@ -1,4 +1,6 @@
-package com.goalfromme.ui
+package com.goalfromme.ui.hub
+
+import com.goalfromme.ui.*
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background

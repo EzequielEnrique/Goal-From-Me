@@ -1,4 +1,4 @@
-package com.goalfromme.engine
+package com.goalfromme.world
 
 /**
  * Más ligas reales (mismo formato que en [RealWorld]: Nombre | Sigla | Ciudad | Estadio | Color 1 | Color 2 | Nivel | Estilo).

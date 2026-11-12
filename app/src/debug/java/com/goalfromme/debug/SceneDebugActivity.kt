@@ -26,7 +26,12 @@ import com.goalfromme.scene.SceneType
 import com.goalfromme.scene.TimeOfDay
 import com.goalfromme.scene.Weather
 import com.goalfromme.ui.GoalTheme
-import com.goalfromme.ui.SceneScreen
+import com.goalfromme.ui.match.SceneScreen
+import com.goalfromme.ui.match.MatchScreen
+import com.goalfromme.ui.hub.HubScreen
+import com.goalfromme.ui.hub.ClubPicker
+import com.goalfromme.ui.training.TrainingGame
+import com.goalfromme.ui.training.TrainingVariants
 
 /**
  * Herramienta de revisión (solo debug): abre una jugada concreta sin pasar por una carrera.
@@ -71,7 +76,7 @@ class SceneDebugActivity : ComponentActivity() {
             )
             c = c.copy(day = 6, trust = 90f, player = c.player.copy(attrs = Attr.entries.associateWith { lvl }, form = 80f, morale = 80f))
             vm.debugMatch(c)
-            setContent { GoalTheme { com.goalfromme.ui.MatchScreen(vm) } }
+            setContent { GoalTheme { MatchScreen(vm) } }
             return
         }
         if (i.getStringExtra("mode") == "hub") {
@@ -90,7 +95,7 @@ class SceneDebugActivity : ComponentActivity() {
             vm.debugHub(c, i.getIntExtra("tab", 1))
             val intro = i.getIntExtra("intro", -1)
             if (intro >= 0) vm.debugIntro(intro)
-            setContent { GoalTheme { if (intro >= 0) com.goalfromme.ui.IntroScreen(vm) else com.goalfromme.ui.HubScreen(vm) } }
+            setContent { GoalTheme { if (intro >= 0) com.goalfromme.ui.hub.IntroScreen(vm) else HubScreen(vm) } }
             return
         }
         if (i.getStringExtra("mode") == "clubs") {
@@ -101,8 +106,8 @@ class SceneDebugActivity : ComponentActivity() {
                         androidx.compose.ui.Modifier.fillMaxSize().safeDrawingPadding().background(com.goalfromme.ui.C.Bg)
                             .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
                     ) {
-                        val l = com.goalfromme.engine.RealWorld.league(league)
-                        com.goalfromme.ui.ClubPicker(true, l.continent, l.key, l.clubs.first().name, 3, {}, {}, {}, {}, {})
+                        val l = com.goalfromme.world.RealWorld.league(league)
+                        ClubPicker(true, l.continent, l.key, l.clubs.first().name, 3, {}, {}, {}, {}, {})
                     }
                 }
             }
@@ -114,13 +119,13 @@ class SceneDebugActivity : ComponentActivity() {
             // "variant" fuerza qué ejercicio de la actividad se abre (busca una semilla que lo sortee).
             val want = i.getIntExtra("variant", -1)
             val seed0 = i.getIntExtra("seed", 1).toLong()
-            val seed = if (want < 0) seed0 else (seed0..seed0 + 2000L).first { com.goalfromme.ui.TrainingVariants.pick(act, it) == want }
+            val seed = if (want < 0) seed0 else (seed0..seed0 + 2000L).first { TrainingVariants.pick(act, it) == want }
             setContent {
                 GoalTheme {
                     androidx.compose.foundation.layout.Box(
                         androidx.compose.ui.Modifier.fillMaxSize().safeDrawingPadding().background(com.goalfromme.ui.C.Bg),
                     ) {
-                        com.goalfromme.ui.TrainingGame(act, com.goalfromme.ui.trainingDifficulty(lvl), seed) {
+                        TrainingGame(act, com.goalfromme.ui.training.trainingDifficulty(lvl), seed) {
                             android.util.Log.i("TRAIN", "score=$it grade=${com.goalfromme.engine.Grade.of(it)}")
                         }
                     }

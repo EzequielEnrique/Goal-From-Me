@@ -1,10 +1,10 @@
 package com.goalfromme.data
 
 import android.content.Context
-import com.goalfromme.engine.RawPlayer
-import com.goalfromme.engine.RawSquad
-import com.goalfromme.engine.RealSquads
-import com.goalfromme.engine.RealWorld
+import com.goalfromme.world.RawPlayer
+import com.goalfromme.world.RawSquad
+import com.goalfromme.world.RealSquads
+import com.goalfromme.world.RealWorld
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -46,9 +46,9 @@ class SquadCatalog(private val context: Context) {
         runCatching { cacheFile.writeText(encodeCache(squads)) }
     }
 
-    /** Foto + caché: para cada club, lo más reciente. */
-    fun merged(): Map<String, RawSquad> {
-        val all = HashMap(snapshot())
+    /** Foto + caché: para cada club, lo más reciente. Se le puede pasar la foto si ya se leyó, para no leerla dos veces. */
+    fun merged(snapshot: Map<String, RawSquad> = snapshot()): Map<String, RawSquad> {
+        val all = HashMap(snapshot)
         for ((k, v) in cache()) if (all[k]?.let { v.atMillis >= it.atMillis } != false) all[k] = v
         return all
     }

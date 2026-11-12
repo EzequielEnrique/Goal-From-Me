@@ -1,7 +1,7 @@
 package com.goalfromme.data
 
-import com.goalfromme.engine.RawPlayer
-import com.goalfromme.engine.RawSquad
+import com.goalfromme.world.RawPlayer
+import com.goalfromme.world.RawSquad
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

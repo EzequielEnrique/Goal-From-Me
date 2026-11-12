@@ -4,7 +4,7 @@ import com.goalfromme.engine.Activity
 import com.goalfromme.engine.CareerEngine
 import com.goalfromme.engine.Intensity
 import com.goalfromme.engine.NewPlayerInput
-import com.goalfromme.engine.RealWorld
+import com.goalfromme.world.RealWorld
 import com.goalfromme.engine.WorldGen
 import com.goalfromme.model.Appearance
 import com.goalfromme.model.Attr

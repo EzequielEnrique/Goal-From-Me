@@ -1,6 +1,7 @@
 package com.goalfromme.engine
 
 import com.goalfromme.model.Career
+import com.goalfromme.world.RealSquads
 import com.goalfromme.model.Club
 import com.goalfromme.model.DiaryEntry
 import com.goalfromme.model.DiaryKind

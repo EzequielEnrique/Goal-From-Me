@@ -8,7 +8,7 @@ Hace dos cosas:
   1. Escribe app/src/main/assets/squads/<LIGA>.json: una foto de los planteles (nombre, posición, nacimiento) de cada
      club de las ligas que Promiedos cubre. Es lo que usa el juego sin conexión; con conexión, al empezar una carrera,
      la app vuelve a bajar los planteles y pisa esta foto.
-  2. Escribe app/src/main/java/com/goalfromme/engine/RealWorldArLower.kt: los clubes de la Primera Nacional,
+  2. Escribe app/src/main/java/com/goalfromme/world/RealWorldArLower.kt: los clubes de la Primera Nacional,
      Primera B Metropolitana y Federal A (nombre, ciudad, estadio, colores y nivel).
 
 Las páginas se guardan en --cache para no pedirlas dos veces. Se pide de a una por vez y con pausa.
@@ -26,7 +26,7 @@ import unicodedata
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 ASSETS = os.path.join(ROOT, "app", "src", "main", "assets", "squads")
-ENGINE = os.path.join(ROOT, "app", "src", "main", "java", "com", "goalfromme", "engine")
+WORLD = os.path.join(ROOT, "app", "src", "main", "java", "com", "goalfromme", "world")
 BASE = "https://www.promiedos.com.ar"
 UA = "GoalFromMe-snapshot/1.0 (juego sin fines de lucro; contacto: el autor del juego)"
 
@@ -174,7 +174,7 @@ def our_clubs():
     """Lee los bloques de texto de RealWorld.kt y RealWorldMore.kt: {clave: [nombre, ...]}."""
     out = {}
     for fn in ("RealWorld.kt", "RealWorldMore.kt"):
-        src = open(os.path.join(ENGINE, fn), encoding="utf-8").read()
+        src = open(os.path.join(WORLD, fn), encoding="utf-8").read()
         for m in re.finditer(r'(?:private |internal )?(?:const )?val (\w+) = """\n(.*?)"""', src, re.S):
             out[m.group(1)] = [l.split("|")[0].strip() for l in m.group(2).strip().splitlines() if "|" in l]
     return out
@@ -216,7 +216,7 @@ def match_names(key, ours, theirs):
 
 def block_file(key):
     for fn in ("RealWorld.kt", "RealWorldMore.kt"):
-        path = os.path.join(ENGINE, fn)
+        path = os.path.join(WORLD, fn)
         if re.search(r'const val %s = """' % key, open(path, encoding="utf-8").read()):
             return path
     return None
@@ -361,7 +361,7 @@ def main():
         print(report[-1], flush=True)
 
     if lines_kt and len(lines_kt) == len(AR_LOWER):
-        kt = ['package com.goalfromme.engine', '',
+        kt = ['package com.goalfromme.world', '',
               '/** Generado por tools/fetch_promiedos.py: clubes de las divisiones de abajo del fútbol argentino (fuente: Promiedos). */',
               'internal object RealWorldArLower {']
         for key, title, tier, rows in lines_kt:
@@ -371,7 +371,7 @@ def main():
             kt.append('"""')
             kt.append('')
         kt.append('}')
-        open(os.path.join(ENGINE, "RealWorldArLower.kt"), "w", encoding="utf-8").write("\n".join(kt) + "\n")
+        open(os.path.join(WORLD, "RealWorldArLower.kt"), "w", encoding="utf-8").write("\n".join(kt) + "\n")
         print("escrito RealWorldArLower.kt")
     print("\n".join(report))
 

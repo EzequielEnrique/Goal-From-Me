@@ -22,7 +22,7 @@ bien hecho mejora la jugada y uno mal hecho la empeora (ver «Gestos en las juga
 - **Clubes reales**: al crear el jugador puedes empezar de abajo (clubes ficticios) o fichar por un club real de
   primera división: eliges continente, liga y club, con su camiseta, ciudad y estadio. Hay 10 ligas: Liga Profesional
   (Argentina), Brasileirão, Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Primeira Liga, Liga MX y Saudi Pro
-  League. Los datos están en `engine/RealWorld.kt` (plantillas 2025/26; los niveles son aproximados y se editan ahí).
+  League. Los datos están en `world/RealWorld.kt` (plantillas 2025/26; los niveles son aproximados y se editan ahí).
   Los planteles son reales (ver «Planteles reales»), salvo en 8 ligas donde no hay fuente gratuita. En una liga real nadie sube ni baja de la primera; las ofertas llegan de clubes
   de esa liga.
 - **Tablero**: durante el partido ves a los 22 jugadores moverse (líneas que suben y bajan, pases, presión, remates).
@@ -114,7 +114,7 @@ solo asentamiento suave y su sonido (sin fiesta). Con dos dedos cuentan todos lo
 botón atrás no cierra la app en pleno juego. La versión completa (rachas, papelitos, destellos, sacudidas) sigue en los gestos del partido y en la
 tarjeta de resultado de cada jugada: `Fx(calm = false)`.
 
-La dificultad sale de la estadística principal que se entrena (`trainingDifficulty` en `ui/TrainingScreen.kt`).
+La dificultad sale de la estadística principal que se entrena (`trainingDifficulty` en `ui/training/TrainingScreen.kt`).
 La nota multiplica lo que sube la estadística: **A ×1,35 · B ×1,1 · C ×0,8 · D ×0,5**. También se puede
 «simular» la sesión (nota C). Descansar no tiene minijuego.
 
@@ -243,7 +243,7 @@ Se puede editar el código con Visual Studio Code, pero para compilar usa `./gra
   (en la creación aparece el selector «División»). Abajo se asciende el primero y desciende el último, y desde la Primera
   Nacional a la Liga Profesional se llega por pase, como en las otras ligas reales. «Primera B» y «Primera B Metro» son la misma
   división. Un par de clubes de Federal A quedaron afuera para que el calendario sea de cantidad par.
-- **Planteles reales** (`engine/RealSquads.kt`): los nombres y las posiciones de los jugadores de 14 ligas (Argentina y sus tres
+- **Planteles reales** (`world/RealSquads.kt`): los nombres y las posiciones de los jugadores de 14 ligas (Argentina y sus tres
   divisiones, Brasil, Inglaterra, España, Alemania, Italia, Francia, Portugal, México, Colombia, Chile, Uruguay, Paraguay y EE. UU.)
   vienen de Promiedos. Ecuador, Perú, Países Bajos, Turquía, Bélgica, Escocia, Japón y Arabia Saudita siguen con jugadores
   inventados: no hay fuente gratuita con planteles completos. El **nivel** de cada jugador se estima a partir de la fuerza de su club,
@@ -265,22 +265,35 @@ Se puede editar el código con Visual Studio Code, pero para compilar usa `./gra
 
 ```
 app/src/main/java/com/goalfromme/
-  model/       Datos de la carrera, el jugador y los clubes; Skills (habilidades)
-  engine/      Progression (entrenamiento y notas), CareerEngine (calendario, mercado, días),
-               MatchEngine (partido minuto a minuto), Press (rueda de prensa y fama), WorldGen,
-               RealWorld (ligas y clubes reales)
-  ai/          AiDirector (qué jugada y cuándo) y Narrator (relato)
+  GameViewModel.kt  El único estado de la app: pantalla actual, carrera, partido en curso, barra de carga
+  model/       Datos que se guardan: Career (toda la partida), jugador, clubes, ligas, contratos, copas; Skills y PlayStyle
+  engine/      Reglas del juego (Kotlin puro, sin Android): CareerEngine (días, mercado, temporadas), MatchEngine (partido
+               minuto a minuto), Progression (entrenamiento y notas), WorldGen (crear el mundo), Competitions (copas),
+               Contracts, Economy, Shop, Press (rueda de prensa), Captaincy, SquadMarket (el mercado de los demás),
+               Achievements, Rewards y Metrics (metas, premios diarios y estadísticas)
+  world/       Ligas y clubes reales (RealWorld, RealWorldMore, RealWorldArLower) y RealSquads (de Promiedos a jugadores)
+  ai/          AiDirector (qué partido y qué jugada, cuándo) y Narrator (frases del relato)
   scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec;
-               Interaction: los gestos de la persona en las jugadas (timing, mantener, trazar, machacar, apuntar) y TouchTuning
-  ui/          Pantallas: Hub, TrainingScreen + TrainingGames (minijuegos), PressScreen, MatchScreens (con el tablero en Board.kt), SceneScreen
-               (con TouchLayer, que dibuja los gestos y recibe los dedos), Fx (efectos compartidos: partículas, racha, cuenta regresiva);
-               Theme.kt define el estilo retro (paleta, fuentes pixel, esquinas escalonadas, barras segmentadas)
+               Interaction: los gestos de la persona en las jugadas (timing, mantener, trazar, machacar, apuntar)
+  data/        SaveStore (guardado automático), SquadCatalog (foto de la app + caché) y SquadFeed (planteles desde Promiedos),
+               NewsFeed y NewsRepository (noticias), PlayGames
+  notify/      Notifier, Reminders y ReminderWorker: avisos y recordatorios
+  audio/       GameAudio (música y efectos) y Haptics (vibración)
+  i18n/        I18n: traducción al mostrar el texto
+  ui/          Theme.kt (paleta, fuentes pixel, botones), I18nText.kt (Text que traduce solo), LoadingOverlay, Fx (efectos
+               compartidos), TouchLayer (dibuja los gestos y recibe los dedos), NewsScreen, GoalsScreen, MiniArt
+  ui/hub/      Inicio y creación (TitleCreation), intro y tutorial (IntroScreens), menú (HubScreen), contratos/ofertas/
+               tienda/copas (CareerScreens), ajustes (Settings), firma de contratos (SigningScene)
+  ui/match/    Previa, partido en vivo y resumen (MatchScreens), el tablero (Board), la cinemática (SceneScreen),
+               la rueda de prensa (PressScreen)
+  ui/training/ TrainingScreen + TrainingGames y TrainingMini* (los minijuegos)
   ui/pixel/    Render pixel-art cenital: PixelStage (cancha, arcos, tribunas, clima y hora), PixelSprites (jugadores
                y pelota hechos de rectángulos), PixelScene (cámara y orquestación), PixelCanvas/PixelDraw (lienzo
                de baja resolución que se agranda sin suavizar)
-  data/        Guardado automático; SquadFeed (planteles desde Promiedos) y SquadCatalog (foto de la app + caché)
 app/src/debug/ Herramientas de revisión visual (solo en builds debug)
 app/src/test/  Pruebas unitarias
+docs/          ARQUITECTURA.md: cómo funciona cada parte y por dónde pasa cada flujo (crear partida, un día, un partido)
+tools/         Scripts de Python: planteles de Promiedos, sonidos, icono
 ```
 
 ### Las jugadas (cinemáticas)
@@ -372,16 +385,16 @@ Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL O
 - **Tienda**: fama (sesión de fotos, campaña, community manager, representante, documental), entrenamiento (entrenadores personales, chalecos GPS), clínicas (una por atributo), salud (nutricionista, fisioterapeuta) y botines. **Los precios son sueldos mensuales**, no dólares fijos: lo que es **para siempre** cuesta de 8 a 24 sueldos (media temporada a dos), así que sigue siendo caro cuando subes de categoría. Casi todo eso también se **alquila** por 28 días (una temporada, el representante) a uno o dos sueldos, con un efecto algo más fuerte que la compra pero que vence; comprarlo para siempre reemplaza al alquiler, y renovar suma días hasta el doble (`Shop.rent`, `Career.rented`). Las compras de una vez (fotos, campaña, clínicas) se repiten cada temporada por uno a cuatro sueldos. La pantalla muestra **una sección por vez** con los botones fijos arriba (solo se mueve la lista) y pliega lo ya comprado en «Ya comprado · N»; un producto nuevo va en la sección que le toque (`ShopCat`) y, si una pasa de 10 productos, `ShopAndSkillsTest` avisa que conviene partirla.
 - **Pestaña Jugador por secciones**: Perfil (retrato, capitanía, estilo, contrato y botones), Atributos, Habilidades, Rasgos (con un punto cuando hay uno para elegir) y Tu pinta; una por vez, con los botones fijos arriba.
 - **Copas** (solo con club real, formato simplificado: llave de 4 fases, un partido por fase, miércoles, penales si hay empate): copa local de cada país y copa continental según la posición de liga (Libertadores/Sudamericana, Champions/Europa League, Concacaf, AFC). Argentina y México tienen Apertura y Clausura (fechas 1–9 y 10–18) además de la tabla anual.
-- Código: `engine/Contracts.kt`, `engine/Shop.kt`, `engine/Competitions.kt`, `model/PlayStyle.kt`, `ui/CareerScreens.kt`. Depuración: `--es mode hub --ei tab 1`.
+- Código: `engine/Contracts.kt`, `engine/Shop.kt`, `engine/Competitions.kt`, `model/PlayStyle.kt`, `ui/hub/CareerScreens.kt`. Depuración: `--es mode hub --ei tab 1`.
 - **Dos partidas**: la pantalla de inicio tiene dos ranuras independientes (cada una con su jugador); se puede continuar, empezar otra historia encima o borrar. La ranura 1 usa el archivo de siempre.
 - **Apodo del relator**: al crear el jugador hay un campo opcional; vacío, el relator dice el apellido. Si sigue vacío, a partir de la temporada 4 el público te pone un apodo según tu estilo de juego (`PlayStyle.nicknames`).
-- **Minijuegos**: cada entrenamiento tiene 3 ejercicios y el de cada día se sortea (`TrainingVariants`). Los nuevos están en `ui/TrainingMini*.kt` (base `Mini`, coordenadas normalizadas, dificultad `d`); `MiniGamesTest` los juega "a ciegas" para comprobar que terminan con puntaje válido. Probar uno: `--es mode train --es act PASSING --ei variant 1 --ei level 70`.
-- **Ligas** (22): Argentina, Brasil, Colombia, Chile, Uruguay, Ecuador, Paraguay, Perú (Sudamérica); Inglaterra, España, Alemania, Italia, Francia, Portugal, Países Bajos, Turquía, Bélgica, Escocia (Europa); México y MLS (Norteamérica); Arabia Saudita y Japón (Asia). Datos en `engine/RealWorld.kt`, `engine/RealWorldMore.kt` y `engine/RealWorldArLower.kt` (niveles aproximados; los clubes de las ligas que cubre Promiedos están al día con la temporada actual). La lista de clubes al crear el jugador va en orden alfabético.
+- **Minijuegos**: cada entrenamiento tiene 3 ejercicios y el de cada día se sortea (`TrainingVariants`). Los nuevos están en `ui/training/TrainingMini*.kt` (base `Mini`, coordenadas normalizadas, dificultad `d`); `MiniGamesTest` los juega "a ciegas" para comprobar que terminan con puntaje válido. Probar uno: `--es mode train --es act PASSING --ei variant 1 --ei level 70`.
+- **Ligas** (22): Argentina, Brasil, Colombia, Chile, Uruguay, Ecuador, Paraguay, Perú (Sudamérica); Inglaterra, España, Alemania, Italia, Francia, Portugal, Países Bajos, Turquía, Bélgica, Escocia (Europa); México y MLS (Norteamérica); Arabia Saudita y Japón (Asia). Datos en `world/RealWorld.kt`, `world/RealWorldMore.kt` y `world/RealWorldArLower.kt` (niveles aproximados; los clubes de las ligas que cubre Promiedos están al día con la temporada actual). La lista de clubes al crear el jugador va en orden alfabético.
 - **Copas** (`engine/Competitions.kt`): copa local de cada país (5 fases, martes); continentales con fase de grupos de 6 fechas y llave (Libertadores, Sudamericana, Champions, Europa League, Conference League, AFC Champions League Elite; miércoles o jueves); Concacaf Champions Cup y Leagues Cup para México y MLS. Clasificas por tu puesto de la temporada anterior, y el campeón de la copa local entra a otra continental si no jugaba una. Apertura/Clausura en Argentina, México, Colombia, Paraguay y Perú.
 - **Dinero en dólares** (`engine/Economy.kt`): el sueldo sale de tu media, la liga (Inglaterra y Arabia pagan más que Paraguay) y el tamaño interno del club; los precios de la tienda valen sueldos mensuales, mientras que los premios diarios y las misiones crecen con la raíz de lo que cobras (`Economy.priceScale`).
-- **Inicio**: al crear un jugador se ve primero una ficha con sus estadísticas, luego se pregunta si se quiere el tutorial (`ui/IntroScreens.kt`); se puede volver a abrir desde la pestaña Jugador.
+- **Inicio**: al crear un jugador se ve primero una ficha con sus estadísticas, luego se pregunta si se quiere el tutorial (`ui/hub/IntroScreens.kt`); se puede volver a abrir desde la pestaña Jugador.
 - **Sueldo mensual**: 12 pagos por temporada (una temporada del juego equivale a un año).
-- **Firma**: al firmar un contrato (fichaje, renovación o cesión) se ve una escena con el contrato, la lapicera trazando la firma del jugador y un sello "FIRMADO" (`ui/SigningScene.kt`).
+- **Firma**: al firmar un contrato (fichaje, renovación o cesión) se ve una escena con el contrato, la lapicera trazando la firma del jugador y un sello "FIRMADO" (`ui/hub/SigningScene.kt`).
 - **Mercado de invierno** (después de la fecha 9): tu club puede rescindirte el contrato (si rindes muy mal y no tienes la confianza del DT; cobras una indemnización y debes elegir club), cederte a préstamo hasta fin de temporada, o llegan ofertas por buen rendimiento. Cada oferta muestra cómo está ese club hoy (puesto en su liga y copas). Al fichar en pleno torneo se cierra la fila de estadísticas del club anterior y las copas del nuevo se simulan hasta hoy.
 - **Escala de calidad global**: el nivel de cada club está en una única escala para todas las ligas, así que el mejor club de una liga chica puede ser chico frente a clubes de otras ligas en copas continentales. El "tamaño" interno (prestigio) es solo relativo a la propia liga y afecta sueldo, fama y confianza.
 - **Personalización**: 5 peinados nuevos (afro, trenzas, cola de caballo, rastas, calvo), barba/bigote/perilla, vincha, muñequeras (izquierda, derecha o las dos), mangas largas, medias bajas y color de los accesorios. Se ven en el retrato y en las jugadas de los partidos (`ui/pixel/PixelSprites.kt`). Se cambian al crear el jugador y después en la pestaña Jugador.

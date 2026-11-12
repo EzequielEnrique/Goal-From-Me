@@ -21,15 +21,15 @@ import com.goalfromme.audio.GameAudio
 import com.goalfromme.notify.Notifier
 import com.goalfromme.notify.NotifyPrefs
 import com.goalfromme.ui.C
-import com.goalfromme.ui.CreationScreen
+import com.goalfromme.ui.hub.CreationScreen
 import com.goalfromme.ui.GoalTheme
-import com.goalfromme.ui.HubScreen
-import com.goalfromme.ui.MatchScreen
-import com.goalfromme.ui.PostMatchScreen
-import com.goalfromme.ui.PreMatchScreen
-import com.goalfromme.ui.TitleScreen
-import com.goalfromme.ui.PressScreen
-import com.goalfromme.ui.TrainingScreen
+import com.goalfromme.ui.hub.HubScreen
+import com.goalfromme.ui.match.MatchScreen
+import com.goalfromme.ui.match.PostMatchScreen
+import com.goalfromme.ui.match.PreMatchScreen
+import com.goalfromme.ui.hub.TitleScreen
+import com.goalfromme.ui.match.PressScreen
+import com.goalfromme.ui.training.TrainingScreen
 
 class MainActivity : ComponentActivity() {
     private val vm: GameViewModel by viewModels()
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                         when (screen) {
                             Screen.Title -> TitleScreen(vm)
                             Screen.Creation -> CreationScreen(vm)
-                            Screen.Intro -> com.goalfromme.ui.IntroScreen(vm)
+                            Screen.Intro -> com.goalfromme.ui.hub.IntroScreen(vm)
                             Screen.Hub -> HubScreen(vm)
                             Screen.PreMatch -> PreMatchScreen(vm)
                             Screen.Match -> MatchScreen(vm)

@@ -1,6 +1,8 @@
 package com.goalfromme.engine
 
 import com.goalfromme.model.Attr
+import com.goalfromme.world.RealLeague
+import com.goalfromme.world.RealWorld
 import com.goalfromme.model.Appearance
 import com.goalfromme.model.Career
 import com.goalfromme.model.Club

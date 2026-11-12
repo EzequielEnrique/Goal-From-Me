@@ -320,7 +320,7 @@ class CareerSystemsTest {
 
     @Test
     fun qualityIsOneGlobalScaleAcrossLeagues() {
-        fun top(key: String) = com.goalfromme.engine.RealWorld.league(key).clubs.maxOf { it.quality }
+        fun top(key: String) = com.goalfromme.world.RealWorld.league(key).clubs.maxOf { it.quality }
         // El mejor club de una liga chica es chico comparado con los de las grandes ligas.
         assertTrue(top("CO") < top("AR") && top("AR") < top("EN") && top("PY") < top("PT"))
         // En una copa continental el rival de otra liga entra con su nivel real, no con el de "su liga".

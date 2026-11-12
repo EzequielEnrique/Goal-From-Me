@@ -1,4 +1,6 @@
-package com.goalfromme.ui
+package com.goalfromme.ui.training
+
+import com.goalfromme.ui.*
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

@@ -19,7 +19,7 @@ import com.goalfromme.data.PlayGames
 import com.goalfromme.engine.Achievement
 import com.goalfromme.engine.Achievements
 import com.goalfromme.engine.Metrics
-import com.goalfromme.engine.RealSquads
+import com.goalfromme.world.RealSquads
 import com.goalfromme.engine.Rewards
 import com.goalfromme.notify.Notifier
 import com.goalfromme.notify.Snapshot
@@ -68,6 +68,21 @@ sealed interface Screen {
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     var loading by mutableStateOf<LoadingState?>(null)
         private set
+
+    /** Última vez que una acción hizo avanzar la historia (un día, un partido): un segundo toque pegado al primero no la repite. */
+    private var lastStepAt = 0L
+
+    /** true si esta acción llega demasiado pegada a la anterior (doble toque accidental sobre el mismo botón). */
+    private fun tooSoon(): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastStepAt < STEP_DEBOUNCE_MS) return true
+        lastStepAt = now
+        return false
+    }
+
+    private companion object {
+        const val STEP_DEBOUNCE_MS = 400L
+    }
 
     /**
      * Hace un trabajo pesado en segundo plano mostrando una barra de carga (al menos [minMs] milisegundos, para que se lea
@@ -327,6 +342,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startCareer(input: NewPlayerInput) {
+        if (loading != null) return
         val app = getApplication<Application>()
         val title = "Creando tu mundo"
         val steps = listOf("Armando las ligas…", "Generando los clubes y los planteles…", "Sorteando tus estadísticas…", "Preparando el calendario y las copas…")
@@ -369,7 +385,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun realSquads(app: Application, career: Career, onProgress: (Int, Int) -> Unit): Career {
         val catalog = SquadCatalog(app)
-        var known = catalog.merged()
+        val snapshot = catalog.snapshot()
+        var known = catalog.merged(snapshot)
         val clubs = career.clubs.filter { it.country.isNotEmpty() }
         val mine = career.club
         val order = clubs.sortedWith(compareBy({ it.id != mine.id }, { it.tier != mine.tier }, { -it.tier }))
@@ -377,7 +394,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         var updated = 0
         if (NetPrefs.squadsOnline) {
             val r = SquadSync.refresh(known, wanted, { path -> PromiedosFeed.download(path) }, onProgress = onProgress)
-            catalog.saveCache(r.squads.values.filter { it.atMillis > System.currentTimeMillis() - 24L * 3600_000 })
+            // Queda en caché todo lo que es más nuevo que la foto de la app (no solo lo de hoy): sin Internet, la próxima carrera usa lo último que se bajó.
+            catalog.saveCache(r.squads.values.filter { it.atMillis > (snapshot[it.key]?.atMillis ?: 0L) })
             known = r.squads
             updated = r.updated
         }
@@ -395,6 +413,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun doActivity(activity: Activity, intensity: Intensity) {
         val c = career ?: return
+        if (tooSoon()) return
         val day = CareerEngine.doActivity(c, activity, intensity)
         lastDay = day
         message = null
@@ -473,6 +492,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun recoverDay() {
         val c = career ?: return
+        if (tooSoon()) return
         val day = CareerEngine.recoverDay(c)
         lastDay = day
         message = null
@@ -481,6 +501,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resolveEvent(optionA: Boolean) {
         val c = career ?: return
+        if (c.pendingEvent == null || tooSoon()) return
         val (next, text) = CareerEngine.resolveEvent(c, optionA)
         message = text
         lastDay = null
@@ -509,6 +530,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun goToMatch() {
         val c = career ?: return
         if (!CareerEngine.canPlayToday(c)) {
+            if (tooSoon()) return
             val (next, text) = CareerEngine.skipMatch(c)
             message = text
             lastDay = null
@@ -531,6 +553,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun endMatch() {
+        // Solo una vez por partido: el botón sigue en pantalla un instante después del primer toque.
+        if (screen != Screen.Match) return
         val c = career ?: return
         val e = engine ?: return
         val rep = e.finishReport()
@@ -571,6 +595,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun declineOffers() {
         val c = career ?: return
+        if (c.pendingOffers.isEmpty()) return
         update(CareerEngine.declineOffers(c))
     }
 

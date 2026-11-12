@@ -1,4 +1,6 @@
-package com.goalfromme.ui
+package com.goalfromme.ui.hub
+
+import com.goalfromme.ui.*
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -62,7 +64,7 @@ import com.goalfromme.scene.ActorSpec
 import com.goalfromme.scene.Ball
 import com.goalfromme.scene.Pose
 import com.goalfromme.scene.Side
-import com.goalfromme.engine.RealWorld
+import com.goalfromme.world.RealWorld
 import com.goalfromme.model.Club
 import com.goalfromme.model.ClubStyle
 import com.goalfromme.ui.pixel.PixelCam

@@ -7,10 +7,10 @@ import com.goalfromme.engine.Activity
 import com.goalfromme.engine.CareerEngine
 import com.goalfromme.engine.Intensity
 import com.goalfromme.engine.NewPlayerInput
-import com.goalfromme.engine.RawPlayer
-import com.goalfromme.engine.RawSquad
-import com.goalfromme.engine.RealSquads
-import com.goalfromme.engine.RealWorld
+import com.goalfromme.world.RawPlayer
+import com.goalfromme.world.RawSquad
+import com.goalfromme.world.RealSquads
+import com.goalfromme.world.RealWorld
 import com.goalfromme.engine.Roster
 import com.goalfromme.engine.WorldGen
 import com.goalfromme.model.Appearance

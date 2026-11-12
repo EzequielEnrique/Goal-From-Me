@@ -1,4 +1,6 @@
-package com.goalfromme.ui
+package com.goalfromme.ui.match
+
+import com.goalfromme.ui.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -850,6 +853,8 @@ private fun DrawScope.drawBoard(b: BoardSim, mineColor: Color, theirColor: Color
 @Composable
 fun LiveBoard(board: BoardSim, speed: Int, modifier: Modifier = Modifier) {
     val frame = remember { mutableIntStateOf(0) }
+    // El bucle arranca una sola vez por partido: lee la velocidad actual, no la que había al empezar.
+    val speedNow by rememberUpdatedState(speed)
     LaunchedEffect(board) {
         var last = withFrameNanos { it }
         // Cuando el árbitro pita el final, el tablero queda quieto: no hace falta seguir dibujando.
@@ -857,7 +862,7 @@ fun LiveBoard(board: BoardSim, speed: Int, modifier: Modifier = Modifier) {
             withFrameNanos { now ->
                 val dt = ((now - last) / 1_000_000_000f).coerceAtMost(.05f)
                 last = now
-                board.update(dt * (1.4f + .35f * speed))
+                board.update(dt * (1.4f + .35f * speedNow))
                 frame.intValue++
             }
         }

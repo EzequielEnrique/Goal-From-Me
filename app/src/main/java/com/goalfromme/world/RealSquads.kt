@@ -1,4 +1,4 @@
-package com.goalfromme.engine
+package com.goalfromme.world
 
 import com.goalfromme.model.Club
 import com.goalfromme.model.SquadMember

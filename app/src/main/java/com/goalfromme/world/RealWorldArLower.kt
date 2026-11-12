@@ -1,4 +1,4 @@
-package com.goalfromme.engine
+package com.goalfromme.world
 
 /** Generado por tools/fetch_promiedos.py: clubes de las divisiones de abajo del fútbol argentino (fuente: Promiedos). */
 internal object RealWorldArLower {

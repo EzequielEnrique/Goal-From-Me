@@ -1,4 +1,6 @@
-package com.goalfromme.ui
+package com.goalfromme.ui.match
+
+import com.goalfromme.ui.*
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -81,6 +83,8 @@ fun SceneScreen(
     var showResult by remember { mutableStateOf(false) }
     var goalHit by remember { mutableStateOf(false) }
     var outcomeHeard by remember { mutableStateOf(false) }
+    // El resultado entra al partido una sola vez, aunque se toque dos veces o el temporizador coincida con el toque.
+    var finished by remember(spec) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     // Los gestos que pide la jugada: el que la congela, el de la carrera y el último resuelto (para mostrar cómo salió).
     var askNow by remember { mutableStateOf<Interaction?>(null) }
@@ -264,7 +268,14 @@ fun SceneScreen(
         }
 
         if (showResult) {
-            sim.result?.let { ResultCard(spec, it) { onFinished(it) } }
+            sim.result?.let { r ->
+                ResultCard(spec, r) {
+                    if (!finished) {
+                        finished = true
+                        onFinished(r)
+                    }
+                }
+            }
         }
     }
 }

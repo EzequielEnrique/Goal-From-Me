@@ -1,0 +1,196 @@
+# Cómo está hecho Goal From Me
+
+Guía corta para entender el proyecto sin leer todo el código. Para jugar y compilar, ver el [README](../README.md).
+
+## 1. Las piezas, en una pantalla
+
+```
+                 ┌──────────────────────────────────────────┐
+                 │  ui/   pantallas (Jetpack Compose)        │
+                 │   hub/  inicio, creación, menú, tienda…   │
+                 │   match/ partido, tablero, cinemática     │
+                 │   training/ minijuegos de entrenamiento   │
+                 │   pixel/ dibujo pixel-art                 │
+                 └───────────────▲──────────────────────────┘
+                                 │ lee estado / llama acciones
+                 ┌───────────────┴──────────────────────────┐
+                 │  GameViewModel  (un solo objeto de estado)│
+                 │   qué pantalla se ve, la carrera actual,  │
+                 │   el partido en curso, la barra de carga  │
+                 └───┬───────────────┬───────────────┬──────┘
+                     │               │               │
+        ┌────────────▼───┐   ┌───────▼───────┐   ┌───▼────────────┐
+        │ engine/        │   │ data/         │   │ audio/         │
+        │ reglas del     │   │ guardado y    │   │ música, efectos│
+        │ juego (puras)  │   │ planteles     │   │ y relator (TTS)│
+        └───┬────────────┘   └───────────────┘   └────────────────┘
+            │ usa
+   ┌────────▼────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
+   │ model/  datos   │  │ ai/      │  │ scene/   │  │ world/   │
+   │ (Career, Club…) │  │ director │  │ jugadas  │  │ ligas    │
+   │                 │  │ y relato │  │ físicas  │  │ reales   │
+   └─────────────────┘  └──────────┘  └──────────┘  └──────────┘
+```
+
+Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `scene/`, y es código puro de Kotlin**
+(sin Android). Por eso se puede probar con tests de JVM. Las pantallas solo muestran y llaman a acciones del
+`GameViewModel`.
+
+## 2. Qué hay en cada carpeta
+
+| Carpeta (`app/src/main/java/com/goalfromme/`) | Qué es | Archivos clave |
+| --- | --- | --- |
+| `model/` | Los datos que se guardan: la carrera, el jugador, los clubes, la liga, los contratos, las copas. Son `data class` serializables; no tienen lógica. | `Models.kt` (todo lo grande), `Squad.kt` (un jugador de un plantel), `Skills.kt`, `PlayStyle.kt` |
+| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt` |
+| `world/` | Datos del mundo real: las 22 ligas con sus clubes (nombre, ciudad, estadio, colores, nivel) y cómo convertir un plantel de Promiedos en jugadores del juego. | `RealWorld.kt`, `RealWorldMore.kt`, `RealWorldArLower.kt` (generado), `RealSquads.kt` |
+| `ai/` | El "director" por reglas: elige el arco narrativo de cada partido, cuándo hay ocasiones y cómo se arma cada jugada. Y el narrador que escribe las frases del relato. | `AiDirector.kt`, `Narrator.kt` |
+| `scene/` | La simulación física de una jugada (cinemática): pases, remates, atajadas, con paso fijo. | `SceneSim.kt`, `SceneSpec.kt` (la descripción de una jugada y su resultado) |
+| `data/` | Lo que toca disco o red: guardar la partida, leer los planteles de la app y bajarlos de Internet, y las noticias. | `SaveStore.kt`, `SquadCatalog.kt`, `SquadFeed.kt`, `NewsRepository.kt` |
+| `audio/` | Música, efectos y vibración. | `GameAudio.kt`, `Haptics.kt` |
+| `notify/` | Avisos y recordatorios de la app. | `Notifier.kt`, `Reminders.kt`, `ReminderWorker.kt` |
+| `i18n/` | Traducción al mostrar: el código está en español y `assets/i18n/en.tsv` tiene el inglés. | `I18n.kt` |
+| `ui/` | Estilo y widgets comunes (colores, fuentes pixel, botones, `Text` que traduce solo). | `Theme.kt`, `I18nText.kt`, `LoadingOverlay.kt` |
+| `ui/hub/` | Inicio (las dos partidas), creación del jugador, intro/tutorial, menú principal con sus pestañas, contratos, tienda, ajustes. | `TitleCreation.kt`, `IntroScreens.kt`, `HubScreen.kt`, `CareerScreens.kt`, `Settings.kt`, `SigningScene.kt` |
+| `ui/match/` | Previa, partido en vivo (con el tablero de 22 jugadores), la cinemática de cada jugada, el resumen y la rueda de prensa. | `MatchScreens.kt`, `Board.kt`, `SceneScreen.kt`, `PressScreen.kt` |
+| `ui/training/` | La pantalla de entrenamiento y los 21 minijuegos (3 por actividad). | `TrainingScreen.kt`, `TrainingGames.kt`, `TrainingMini*.kt` |
+| `ui/pixel/` | El lienzo de baja resolución y los sprites (jugadores hechos de rectángulos, cancha, tribunas, clima). | `PixelScene.kt`, `PixelSprites.kt`, `PixelStage.kt`, `PixelDraw.kt` |
+
+Fuera de `app/`:
+
+| Ruta | Qué es |
+| --- | --- |
+| `app/src/main/assets/squads/*.json` | La "foto" de los planteles reales que trae la app (un archivo por liga). |
+| `app/src/main/assets/i18n/en.tsv` | Traducciones `español<TAB>inglés`. |
+| `app/src/main/res/raw/*.wav` | Sonidos y música, generados con `tools/make_sounds.py`. |
+| `app/src/debug/` | `SceneDebugActivity`: abre una jugada, un minijuego o un partido sin pasar por una carrera. Solo en builds debug. |
+| `app/src/test/` | Tests de JVM (balance, guardado, copas, minijuegos, i18n…). |
+| `tools/` | Scripts de Python: bajar planteles de Promiedos, generar sonidos, generar el icono. |
+| `docs/` | Esta guía. |
+
+## 3. El estado: una sola `Career`
+
+Toda la partida es **un solo objeto inmutable**, `Career` (`model/Models.kt`): el jugador, los clubes, las ligas con
+sus tablas y fixtures, el contrato, las copas, el diario, la memoria del director de IA… Nada se modifica "en el
+lugar": cada acción recibe la `Career` actual y devuelve una copia con los cambios (`c.copy(...)`).
+
+Eso tiene dos consecuencias prácticas:
+
+- **Guardar es trivial**: se serializa ese objeto a JSON (`data/SaveStore.kt`) después de cada acción. Hay dos ranuras,
+  `career.json` y `career2.json`, en el almacenamiento privado de la app.
+- **Nada depende del azar del momento**: cada decisión usa `Random(seed xor día xor sal)`. La misma carrera y el mismo
+  día dan siempre el mismo resultado, lo que hace reproducibles los tests.
+
+El `GameViewModel` guarda la `Career` en una variable observable; cuando cambia, Compose vuelve a dibujar.
+
+## 4. Flujos principales
+
+### 4.1 Crear una partida nueva
+
+Pantalla `ui/hub/TitleCreation.kt` → `GameViewModel.startCareer(input)`.
+
+1. **El mundo** (`engine/WorldGen.newCareer`), en un hilo aparte mientras se ve la barra de carga:
+   - Si elegiste "empezar de abajo": inventa 4 divisiones de 10 clubes con nombres, ciudades y colores al azar.
+   - Si elegiste un club real: toma la liga de `world/RealWorld.kt` (clubes, ciudades, estadios, colores, nivel),
+     crea 3 divisiones inventadas debajo (o, en Argentina, las reales de `RealWorldArLower.kt`) y suma los
+     "clubes invitados" de otras ligas que serán rivales en las copas continentales (`Competitions.guestClubs`).
+   - Sortea tus estadísticas iniciales (todas bajas, a veces una destaca) y un techo oculto.
+   - Arma el calendario de 18 fechas por división (`roundRobin`), el primer contrato (`Contracts.initial`) y las
+     copas de la temporada si el club es real (`Competitions.setup`).
+2. **Los planteles reales** (`GameViewModel.realSquads`), solo si hay clubes reales:
+   - `data/SquadCatalog` lee la foto que trae la app (`assets/squads/*.json`) y la caché del teléfono
+     (`squads_cache.json`), y se queda con lo más nuevo de cada club.
+   - Si "Actualizar por Internet" está activado, `data/SquadFeed` (`SquadSync.refresh`) baja de Promiedos los
+     clubes cuya copia tiene más de 6 horas: primero tu club y tu liga, de a 6 en paralelo, con tope de 25 s.
+     Lo que llega reemplaza la copia y se guarda en la caché.
+   - `world/RealSquads.assign` convierte cada plantel crudo (nombre, posición, nacimiento) en `SquadMember`
+     del juego: el nivel se estima con la fuerza del club, la línea y la edad. Si un plantel no sirve (menos de
+     14 jugadores o sin arquero) ese club sigue con jugadores inventados (`Roster.of` los genera a partir de la
+     semilla del club).
+3. Se guarda la `Career`, se muestra la ficha del jugador y el tutorial (`ui/hub/IntroScreens.kt`) y después el menú.
+
+### 4.2 Un día normal (entrenar o descansar)
+
+Pestaña HOY (`ui/hub/HubScreen.kt`) → `startTraining` abre el minijuego (`ui/training/`) → al terminar,
+`finishTraining(score)` convierte el puntaje en nota A–D (`Grade.of`) → `CareerEngine.doActivity`:
+
+1. `Progression.train` calcula cuánto sube la estadística principal y la secundaria. Multiplica muchos factores
+   chicos: intensidad, nota, edad, cuán alta ya está la estadística, el techo oculto, cuántas veces repetiste lo
+   mismo esta semana, la energía, la categoría del club, lo comprado en la tienda. Una sesión mueve décimas.
+2. Resta energía y, si entrenaste muy cansado, puede lesionarte.
+3. `advanceDay`: suma un día, envejece, recupera energía nocturna, cobra el sueldo si es día de pago, abre el
+   mercado de invierno en el día 63, cierra la temporada en el día 126 y empieza otra en el 140. Con 7 % de
+   probabilidad aparece un pequeño evento (cumpleaños, consejo de un veterano, una radio…).
+
+### 4.3 Un partido (domingo, o copa entre semana)
+
+`goToMatch` → `CareerEngine.scriptToday` → `AiDirector.scriptMatch` arma el **guion** del partido: rival, clima,
+hora, estado de la cancha, árbitro, público, el arco narrativo (debut, clásico, ojeador, revancha, ultimátum…), si
+sales de titular (según tu media frente al club, la confianza del DT y tu forma) y en qué minutos tendrás ocasiones.
+Guarda una "huella" del guion para no repetirlo nunca en la carrera.
+
+Durante el partido (`ui/match/MatchScreens.kt`):
+
+- `MatchEngine.tick()` avanza un minuto: goles del equipo y del rival (según la calidad de ambos), tus jugadas
+  pasivas (pases, regates, quites, que suman o restan nota), tarjetas, lesiones, cambios.
+- El tablero (`ui/match/Board.kt`, `BoardSim`) solo es visual: 22 jugadores que acompañan lo que dice el motor.
+- Cuando llega un minuto con ocasión, `AiDirector.buildScene` elige el tipo de jugada (según tu posición, el estilo
+  del rival, el marcador y lo que ya viste) y arma los actores. `SceneSim` (`scene/`) la simula físicamente, y
+  `ui/match/SceneScreen.kt` la dibuja. El resultado (gol, atajada, pase cortado…) vuelve al `MatchEngine`
+  con `applyScene`.
+- Al final, `finishReport` arma el `MatchReport` (nota, minutos, goles, cada jugada explicada) y
+  `CareerEngine.applyMatch` lo aplica a la carrera: tabla de la liga (los otros partidos se simulan con
+  `simScore`), estadísticas, ánimo, confianza del DT, fama, primas, hitos del diario, cinta de capitán, y avanza
+  el día. En copa, `resolveCup` decide si pasas de ronda (empate = penales).
+- La rueda de prensa (`engine/Press.kt`) es opcional: tres preguntas que dependen de lo que pasó y mueven fama,
+  ánimo y confianza.
+
+### 4.4 Fin de temporada y mercado
+
+En el día 126 (`closeSeason`): posición final, diario, y se generan las ofertas (`generateOffers`): renovación si
+vence el contrato, cesión si el club es muy grande para ti y no juegas, ofertas de otros clubes si rendiste bien.
+En el día 140 (`startNewSeason`): ascensos y descensos (en liga real, la primera no cambia), los clubes se
+mueven un poco de nivel, nuevos calendarios, vuelta de cesiones, prórroga si no firmaste nada, el mercado de los
+demás planteles (`SquadMarket.offseason`: edad, retiros, pases, cesiones, canteras), apodo del público desde la
+temporada 4 y las copas del año según cómo terminaste.
+
+A mitad de temporada (día 63, `midSeasonMarket`) el club puede rescindirte, cederte o pueden llegar ofertas.
+
+## 5. Decisiones de diseño que conviene conocer
+
+- **El idioma no toca la lógica.** Todo texto se escribe en español; `ui/I18nText.kt` reemplaza al `Text` de
+  Material y traduce al dibujar con `I18n.tr`. Los textos con datos usan plantillas `{0}` en `en.tsv`.
+  Si agregas un texto nuevo, escríbelo en español y suma su línea al `.tsv`.
+- **El director de IA no es un modelo de lenguaje.** Son reglas con pesos y memoria (`Career.ledger`,
+  `rivalNotes`, `habits`). No usa Internet.
+- **Los niveles de los jugadores reales son estimados.** Ninguna fuente gratuita publica valoraciones; se derivan
+  de la fuerza del club, la línea y la edad (`RealSquads.skillOf`). Los nombres sí son reales.
+- **Dibujo pixel-art barato.** Todo se dibuja en un bitmap de ~190 px de ancho y se agranda sin suavizar
+  (`ui/pixel/PixelDraw.kt`), así el teléfono dibuja pocos píxeles por cuadro.
+- **Los sonidos son generados.** `tools/make_sounds.py` sintetiza los WAV; no hay samples de terceros.
+
+## 6. Dónde tocar para…
+
+| Quiero… | Archivo |
+| --- | --- |
+| Cambiar cuánto sube un entrenamiento | `engine/Progression.kt` (`BASE_GAIN`, `ageFactor`, `levelFactor`) |
+| Cambiar la probabilidad de ser titular | `ai/AiDirector.kt` (`selectionScore`, `pStart`) |
+| Agregar un tipo de jugada | `scene/SceneSpec.kt` (`SceneType`), `ai/AiDirector.kt` (`pickType`, `layout`), `scene/SceneSim.kt` |
+| Agregar o corregir un club real | `world/RealWorld.kt` o `world/RealWorldMore.kt` (una línea por club) |
+| Cambiar sueldos o precios | `engine/Economy.kt`, `engine/Contracts.kt`, `engine/Shop.kt` |
+| Agregar una copa | `engine/Competitions.kt` (`BY_LEAGUE`) |
+| Agregar una pregunta de prensa | `engine/Press.kt` |
+| Agregar un minijuego | `ui/training/TrainingMini*.kt` (base `Mini`) y `TrainingVariants` |
+| Cambiar colores o fuentes | `ui/Theme.kt` (`C`, `T`) |
+| Agregar un texto en inglés | `assets/i18n/en.tsv` |
+
+## 7. Cómo verificar que no rompí nada
+
+```bash
+./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin   # compila app, debug y tests
+./gradlew :app:testDebugUnitTest                                     # corre los tests
+./gradlew installDebug                                               # instala en el emulador o celular
+```
+
+Los tests cubren el balance del progreso, que ningún partido se repite, que la partida guardada se recupera igual,
+las ligas y copas reales, la cinta de capitán, los minijuegos "a ciegas", la voz del relator y las plantillas de
+traducción.
