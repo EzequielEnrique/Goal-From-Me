@@ -1,5 +1,8 @@
 package com.goalfromme.ui
 
+import com.goalfromme.ui.training.px
+import com.goalfromme.ui.training.rectN
+import com.goalfromme.ui.training.rh
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring

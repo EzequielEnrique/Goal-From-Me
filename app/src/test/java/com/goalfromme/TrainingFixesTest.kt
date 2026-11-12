@@ -1,17 +1,17 @@
 package com.goalfromme
 
 import com.goalfromme.audio.Sfx
-import com.goalfromme.ui.DefState
-import com.goalfromme.ui.DribState
+import com.goalfromme.ui.training.DefState
+import com.goalfromme.ui.training.DribState
 import com.goalfromme.ui.Fx
-import com.goalfromme.ui.FinState
-import com.goalfromme.ui.GymState
-import com.goalfromme.ui.HurdlesGame
-import com.goalfromme.ui.PassState
-import com.goalfromme.ui.SprintState
-import com.goalfromme.ui.TabataGame
-import com.goalfromme.ui.TargetsGame
-import com.goalfromme.ui.VideoState
+import com.goalfromme.ui.training.FinState
+import com.goalfromme.ui.training.GymState
+import com.goalfromme.ui.training.HurdlesGame
+import com.goalfromme.ui.training.PassState
+import com.goalfromme.ui.training.SprintState
+import com.goalfromme.ui.training.TabataGame
+import com.goalfromme.ui.training.TargetsGame
+import com.goalfromme.ui.training.VideoState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -350,7 +350,8 @@ class TrainingFixesTest {
         val missing = sortedSetOf<String>()
         var checked = 0
         for (name in listOf("TrainingGames.kt", "TrainingMiniA.kt", "TrainingMiniB.kt", "Fx.kt", "TouchLayer.kt", "SceneScreen.kt")) {
-            for (line in File(dir, name).readLines()) {
+            val file = dir.walkTopDown().first { it.name == name }   // ui/, ui/match/ o ui/training/
+            for (line in file.readLines()) {
                 if (!shown.containsMatchIn(line) || line.trimStart().startsWith("//") || line.trimStart().startsWith("*")) continue
                 for (m in literal.findAll(line)) {
                     val s = m.groupValues[1]
