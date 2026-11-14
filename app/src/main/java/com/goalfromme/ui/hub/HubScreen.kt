@@ -140,8 +140,13 @@ private fun HubHeader(c: Career) {
 }
 
 @Composable
-private fun BottomTabs(selected: Int, playerDot: Boolean, goalsDot: Boolean, onPick: (Int) -> Unit) {
-    val tabs = listOf("HOY", "JUGADOR", "LIGA", "TIENDA", "HISTORIA", "METAS")
+internal fun BottomTabs(
+    selected: Int,
+    playerDot: Boolean,
+    goalsDot: Boolean,
+    tabs: List<String> = listOf("HOY", "JUGADOR", "LIGA", "TIENDA", "HISTORIA", "METAS"),
+    onPick: (Int) -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -301,7 +306,7 @@ private fun InjuryCard(vm: GameViewModel, c: Career) {
 }
 
 @Composable
-private fun EventCard(vm: GameViewModel, c: Career) {
+internal fun EventCard(vm: GameViewModel, c: Career) {
     val e = c.pendingEvent ?: return
     Panel {
         Column {
@@ -664,7 +669,7 @@ private fun sorted(rows: List<TableRow>) = rows.sortedWith(
 )
 
 @Composable
-private fun LeagueTab(c: Career) {
+internal fun LeagueTab(c: Career) {
     val lg = c.league
     val torneos = c.realWorld in CareerEngine.TORNEO_LEAGUES && c.club.tier == 3
     var view by remember { mutableStateOf(2) }
@@ -804,7 +809,7 @@ private fun StoryTab(c: Career) {
 }
 
 @Composable
-private fun TotalBox(label: String, value: String, modifier: Modifier = Modifier) {
+internal fun TotalBox(label: String, value: String, modifier: Modifier = Modifier) {
     Column(
         modifier
             .clip(PxShape)

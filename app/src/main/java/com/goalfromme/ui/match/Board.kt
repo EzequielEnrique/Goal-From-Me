@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.audio.Sfx
-import com.goalfromme.engine.MatchEngine
+import com.goalfromme.engine.BoardFeed
 import com.goalfromme.model.Palette
 import com.goalfromme.model.Position
 import com.goalfromme.scene.Actor
@@ -85,10 +85,10 @@ class BRef {
 /**
  * El tablero del partido: 22 jugadores que se mueven como en un partido (líneas que suben y bajan, quien tiene
  * la pelota la conduce, pasa o remata; el resto presiona, apoya o se ofrece) y una pelota que viaja de verdad.
- * Lo que decide el partido sigue estando en [MatchEngine]: el tablero acompaña su territorio y sus goles, y cuando
+ * Lo que decide el partido sigue estando en el motor ([BoardFeed]): el tablero acompaña su territorio y sus goles, y cuando
  * llega una ocasión pone a todos donde la jugada empieza, para que el corte a la cinemática sea continuo.
  */
-class BoardSim(private val e: MatchEngine, seed: Long = 7L) {
+class BoardSim(private val e: BoardFeed, seed: Long = 7L) {
     companion object {
         const val L = 105f
         const val W = 68f

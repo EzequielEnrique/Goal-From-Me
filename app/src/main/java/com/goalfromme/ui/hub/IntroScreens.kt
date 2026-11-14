@@ -117,23 +117,86 @@ private val TUTORIAL = listOf(
     ),
 )
 
+private val DT_TUTORIAL = listOf(
+    TutorialPage(
+        "Tu objetivo",
+        listOf(
+            "Diriges un club. La dirigencia te pone un objetivo por temporada (salir campeón, pelear el ascenso, mantener la categoría…) y un presupuesto para fichar.",
+            "La confianza de la dirigencia sube cuando ganas lo que se esperaba (y más cuando ganas lo que no) y baja cuando pierdes partidos que debías ganar. Por debajo de 20, te echan. Si te echan, otros clubes te llaman.",
+            "Cada temporada dura 20 semanas: 18 fechas de liga, copas, y después el mercado de pases.",
+        ),
+    ),
+    TutorialPage(
+        "Tu día a día",
+        listOf(
+            "En HOY eliges el plan de entrenamiento del plantel: ataque, defensa, físico, táctica o regenerativo. No hay minijuego: el día pasa.",
+            "Cada plan mejora de a poco a los jugadores de su línea (los jóvenes mejoran más) y gasta energía. Repetir el mismo plan en la semana rinde menos.",
+            "La energía del plantel importa: un jugador fundido rinde menos y se lesiona. Antes de un partido conviene un día regenerativo.",
+        ),
+    ),
+    TutorialPage(
+        "El once y la táctica",
+        listOf(
+            "En EQUIPO armas el once sobre la cancha: tocas un titular y después al suplente que entra en su lugar. Con «Auto» se arma solo con los mejores disponibles.",
+            "Eliges la formación (4-4-2, 4-3-3, 3-5-2…), la mentalidad (defensiva, equilibrada, ofensiva) y la presión (baja, media, alta). La presión alta rinde pero cansa.",
+            "La cohesión es cuánto se conoce el equipo: sube con los entrenamientos tácticos y los partidos, baja con cada fichaje.",
+        ),
+    ),
+    TutorialPage(
+        "Los partidos",
+        listOf(
+            "Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios.",
+            "En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada una rinde distinto según cómo va el partido y el ánimo.",
+            "En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.",
+            "Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.",
+        ),
+    ),
+    TutorialPage(
+        "Mercado y cuerpo técnico",
+        listOf(
+            "El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada. Fichas con el presupuesto del club y vendes para juntar más.",
+            "Una vez por ventana puedes subir un juvenil de la cantera, gratis.",
+            "Con tu propio sueldo (no con el del club) contratas cuerpo técnico: preparador físico, analista, ojeador, psicólogo, cursos. Son para siempre.",
+        ),
+    ),
+    TutorialPage(
+        "Negociar y las reglas",
+        listOf(
+            "Fichar es sentarse a negociar: le ofreces al club un pase y al jugador un sueldo, años, una prima y un rol. Cada uno contesta con su temperatura (frío, tibio, caliente) y tienes tres intentos por ventana.",
+            "De dónde vienes pesa: un jugador de otro continente que no conoce tu club pide mucho más que uno de tu país; un club grande o un DT con nombre convencen solos. Con ojeador ves qué pesa antes de ofrecer.",
+            "Cada liga tiene sus reglas: cuántos jugadores se inscriben, cuántos extranjeros, la masa salarial que permite y el tope de gasto de la temporada. Están en MERCADO. Todo el dinero del juego es en dólares (US$).",
+            "Si ganas una copa, la liga, un torneo corto o el ascenso, lo festejas en pantalla, el club cobra un premio para fichar y el título va a tu vitrina en HISTORIA.",
+        ),
+    ),
+    TutorialPage(
+        "Temporada, copas y ofertas",
+        listOf(
+            "Los clubes reales juegan su copa local y, si clasifican, una continental. En LIGA ves cómo va todo.",
+            "Al terminar la temporada la dirigencia revisa el objetivo. Si tu contrato vence, te ofrecen renovar (o no). Si hiciste una gran campaña, llaman clubes más grandes.",
+            "A mitad de temporada también hay revisión: muy abajo y sin confianza, te echan; muy arriba, te tientan. ¡Suerte!",
+        ),
+    ),
+)
+
 /**
  * Lo primero que se ve al crear un jugador: una ventana con las estadísticas que te tocaron, la pregunta de si quieres
  * el tutorial y, si dices que sí, sus páginas. También se puede abrir de nuevo desde la pestaña Jugador.
+ * En la historia del DT la ficha es la del club que te toca dirigir y el tutorial es el suyo.
  */
 @Composable
 fun IntroScreen(vm: GameViewModel) {
     val c = vm.career ?: return
     val step = vm.introStep
+    val pages = if (c.isManager) DT_TUTORIAL else TUTORIAL
     BackHandler { if (step > 2) vm.introStep = step - 1 else if (step == 2 && vm.introFromHub) vm.finishIntro() }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(18.dp)) {
         when {
-            step == 0 -> StatsWindow(vm)
-            step == 1 -> AskTutorial(vm)
+            step == 0 -> if (c.isManager) ManagerWindow(vm) else StatsWindow(vm)
+            step == 1 -> AskTutorial(vm, pages.size)
             else -> {
-                val page = TUTORIAL[(step - 2).coerceIn(0, TUTORIAL.lastIndex)]
-                val last = step - 2 == TUTORIAL.lastIndex
-                SectionLabel("Tutorial · ${step - 1} de ${TUTORIAL.size}")
+                val page = pages[(step - 2).coerceIn(0, pages.lastIndex)]
+                val last = step - 2 == pages.lastIndex
+                SectionLabel("Tutorial · ${step - 1} de ${pages.size}")
                 Vspace(4.dp)
                 Text(up(page.title), style = T.Display.copy(fontSize = 40.sp, lineHeight = 42.sp, color = C.Lime))
                 Vspace(14.dp)
@@ -215,16 +278,84 @@ private fun ColumnScope.StatsWindow(vm: GameViewModel) {
     PrimaryButton("Continuar") { vm.introStep = 1 }
 }
 
+/** La ficha del DT: el club que le toca, el objetivo, el presupuesto y lo mejor del plantel. */
 @Composable
-private fun ColumnScope.AskTutorial(vm: GameViewModel) {
+private fun ColumnScope.ManagerWindow(vm: GameViewModel) {
+    val c = vm.career ?: return
+    val dt = c.dt ?: return
+    val p = c.player
+    val best = dt.squad.sortedByDescending { it.skill }.take(4)
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        SectionLabel("Para empezar")
+        Vspace(4.dp)
+        Text("TU CLUB", style = T.Display.copy(fontSize = 40.sp, color = C.Lime))
+        Text("Esto es lo que te toca dirigir. El resto lo decides tú.", style = T.Small)
+        Vspace(12.dp)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(PxShape)
+                .background(C.Surface)
+                .border(3.dp, C.Lime, PxShape)
+                .padding(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlayerPortrait(
+                    p.look, Color(c.club.primary), Color(c.club.secondary), 0,
+                    Modifier.size(92.dp).clip(PxShape).background(C.Surface2),
+                    outfit = p.look.outfit,
+                )
+                Hspace(12.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(p.fullName, style = T.Headline, maxLines = 2)
+                    Text("Director técnico · ${p.age} años · ${dt.philosophy.label.lowercase()}", style = T.Small)
+                    Vspace(4.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ClubBadge(c.club, 28.dp)
+                        Hspace(8.dp)
+                        Text(c.club.name, style = T.Title, maxLines = 1)
+                    }
+                    Text("${c.club.city} · ${c.tierName(c.club.tier)}", style = T.Small)
+                }
+            }
+            Vspace(10.dp)
+            Text("Objetivo: ${dt.objective.lowercase()}", style = T.Title.copy(color = C.Amber))
+            Text("Presupuesto para fichar: ${moneyText(dt.budget)}", style = T.Body)
+            Text("Tu sueldo: ${moneyText(c.contract.monthlyWage)} por mes · contrato hasta la temporada ${c.contract.endSeason}.", style = T.Small)
+            Vspace(10.dp)
+            val s = com.goalfromme.engine.DtEngine.strengthToday(c)
+            Text("Plantel: ${dt.squad.size} jugadores · ataque ${s.att.toInt()} · defensa ${s.def.toInt()}", style = T.Body)
+            Vspace(4.dp)
+            best.forEach { m ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(m.name, style = T.Body, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text("${m.lineLabel} · ${m.age} · ${m.skill.toInt()}", style = T.Small)
+                }
+            }
+            Vspace(6.dp)
+            Text("Formación de arranque: ${dt.tactics.formation.label}. La cambias en EQUIPO.", style = T.Small.copy(color = C.Lime))
+        }
+    }
+    Vspace(10.dp)
+    PrimaryButton("Continuar") { vm.introStep = 1 }
+}
+
+@Composable
+private fun ColumnScope.AskTutorial(vm: GameViewModel, pages: Int) {
+    val manager = vm.career?.isManager == true
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
         SectionLabel("Antes de empezar")
         Vspace(4.dp)
         Text("¿QUIERES EL TUTORIAL?", style = T.Display.copy(fontSize = 44.sp, lineHeight = 46.sp, color = C.Lime))
         Vspace(12.dp)
         Text(
-            "Son ${TUTORIAL.size} pantallas cortas con lo fundamental: cómo entrenas, cómo se juegan los partidos, " +
-                "cómo ganarte el puesto, el dinero y las copas. Después lo puedes volver a ver desde la pestaña Jugador.",
+            if (manager) {
+                "Son $pages pantallas cortas con lo fundamental: la dirigencia, los entrenamientos del plantel, el once y la táctica, " +
+                    "cómo se dirige un partido, el mercado y las ofertas. Después lo puedes volver a ver desde la pestaña Equipo."
+            } else {
+                "Son $pages pantallas cortas con lo fundamental: cómo entrenas, cómo se juegan los partidos, " +
+                    "cómo ganarte el puesto, el dinero y las copas. Después lo puedes volver a ver desde la pestaña Jugador."
+            },
             style = T.Body,
         )
     }

@@ -89,11 +89,11 @@ private enum class PlayKind(val key: String, val attr: Attr) {
  * El partido, minuto a minuto. Tu jugador juega solo: cada jugada se resuelve con sus estadísticas
  * contra el nivel del rival. Lo único que se pide del lado del jugador es mirar.
  */
-class MatchEngine(val career: Career, val script: MatchScript) {
+class MatchEngine(override val career: Career, val script: MatchScript) : BoardFeed {
     private val rng = Random(script.seed xor 0x5EEDL)
     private val visual = Random(script.seed xor 0x7A11L)
-    val my = career.club
-    val opp = career.clubById(script.oppId)
+    override val my = career.club
+    override val opp = career.clubById(script.oppId)
     val home = career.clubById(script.fixture.home)
     val away = career.clubById(script.fixture.away)
     private val myRoster = Roster.of(my)
@@ -102,11 +102,11 @@ class MatchEngine(val career: Career, val script: MatchScript) {
 
     var minute = 0
         private set
-    var myGoals = 0
+    override var myGoals = 0
         private set
-    var oppGoals = 0
+    override var oppGoals = 0
         private set
-    var onPitch = script.starts
+    override var onPitch = script.starts
         private set
     var rating = 6f
         private set
@@ -140,7 +140,7 @@ class MatchEngine(val career: Career, val script: MatchScript) {
     // Estado visual del minipartido.
     var ballX = .5f
         private set
-    var ballY = .5f
+    override var ballY = .5f
         private set
     var mySpotlight = 0f
         private set

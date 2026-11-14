@@ -51,10 +51,14 @@ object SquadMarket {
         return rng.nextDouble() < p * keeps
     }
 
-    /** Pasa un año a todos los planteles con datos y devuelve la carrera con los cambios y una nota en el diario. */
-    fun offseason(c: Career, rng: Random): Career {
-        if (c.clubs.none { it.squad.isNotEmpty() }) return c
-        val squads: MutableMap<Int, MutableList<SquadMember>> = c.clubs.filter { it.squad.isNotEmpty() }.associate { it.id to it.squad.toMutableList() }.toMutableMap()
+    /**
+     * Pasa un año a todos los planteles con datos y devuelve la carrera con los cambios y una nota en el diario.
+     * [keep]: un club que no se toca (el que maneja el DT: su plantel lo lleva `DtEngine`).
+     */
+    fun offseason(c: Career, rng: Random, keep: Int = -1): Career {
+        if (c.clubs.none { it.squad.isNotEmpty() && it.id != keep }) return c
+        val squads: MutableMap<Int, MutableList<SquadMember>> =
+            c.clubs.filter { it.squad.isNotEmpty() && it.id != keep }.associate { it.id to it.squad.toMutableList() }.toMutableMap()
         val byId = c.clubs.associateBy { it.id }
         val news = ArrayList<Move>()
 

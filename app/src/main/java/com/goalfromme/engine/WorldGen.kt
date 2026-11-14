@@ -5,6 +5,8 @@ import com.goalfromme.world.RealLeague
 import com.goalfromme.world.RealWorld
 import com.goalfromme.model.Appearance
 import com.goalfromme.model.Career
+import com.goalfromme.model.CareerMode
+import com.goalfromme.model.Philosophy
 import com.goalfromme.model.Club
 import com.goalfromme.model.ClubStyle
 import com.goalfromme.model.DiaryEntry
@@ -193,10 +195,13 @@ object WorldGen {
             val name = real?.division(tier)?.name ?: TIER_NAMES[tier]
             makeLeague(tier, clubs.filter { it.tier == tier }.map { it.id }, rng, name)
         }
-        val player = makePlayer(input, rng)
+        val manager = input.mode == CareerMode.DT
+        val player = makePlayer(input, rng).let { if (manager) it.copy(ageDays = DtEngine.DT_START_AGE_DAYS) else it }
         // Arrancas en un club un poco mejor que tú: hay que ganarse el lugar. Con un club real, en el que elegiste.
+        // El DT que empieza de abajo agarra cualquier club chico de la última división.
         val picked = if (real != null) clubs.firstOrNull { it.tier == input.realTier && it.tier <= 3 && it.name == input.realClub && it.country.isNotEmpty() } else null
-        val startClub = picked ?: clubs.filter { it.tier == 0 }.minBy { kotlin.math.abs(it.quality - (player.overall + 2.5f)) }
+        val startClub = picked ?: if (manager) clubs.filter { it.tier == 0 }.let { it[rng.nextInt(it.size)] }
+        else clubs.filter { it.tier == 0 }.minBy { kotlin.math.abs(it.quality - (player.overall + 2.5f)) }
         val isReal = picked != null
         val career = Career(
             seed = seed,
@@ -206,17 +211,23 @@ object WorldGen {
             clubId = startClub.id,
             stats = SeasonStats(season = 1, clubName = startClub.name, tier = startClub.tier, startOverall = player.overall),
             chapter = if (picked != null) picked.tier + 1 else 1,
-            contract = Contracts.initial(startClub, player, isReal),
+            contract = if (manager) DtEngine.contractFor(startClub, 1) else Contracts.initial(startClub, player, isReal),
             realWorld = if (isReal) real?.key else null,
+            mode = input.mode,
             diary = listOf(
                 DiaryEntry(
                     0,
-                    if (isReal) "Capítulo 1: La camiseta de ${startClub.name}" else "Capítulo 1: El pibe nuevo",
-                    if (isReal) {
-                        "${player.fullName}, ${player.age} años, firma su primer contrato con ${startClub.name} (${startClub.city}). " +
+                    when {
+                        manager -> "Capítulo 1: El banco de ${startClub.name}"
+                        isReal -> "Capítulo 1: La camiseta de ${startClub.name}"
+                        else -> "Capítulo 1: El pibe nuevo"
+                    },
+                    when {
+                        manager -> "${player.fullName}, ${player.age} años, firma como director técnico de ${startClub.name} (${startClub.city}). " +
+                            "Un plantel que no eligió, una dirigencia que espera resultados y una idea de juego: ${input.philosophy.label.lowercase()}."
+                        isReal -> "${player.fullName}, ${player.age} años, firma su primer contrato con ${startClub.name} (${startClub.city}). " +
                             "Le dan el ${player.number} y un lugar entre los suplentes de la ${real?.division(startClub.tier)?.name ?: real?.name}. Todo está por ganarse."
-                    } else {
-                        "${player.fullName}, ${player.age} años, llega a ${startClub.name}. Le dan una camiseta " +
+                        else -> "${player.fullName}, ${player.age} años, llega a ${startClub.name}. Le dan una camiseta " +
                             "con el ${player.number} y un lugar en el fondo del banco. Nadie lo conoce todavía."
                     },
                     DiaryKind.HITO,
@@ -224,7 +235,8 @@ object WorldGen {
             ),
         )
         // Copas de la primera temporada: según el nivel del club.
-        return if (isReal) career.copy(cups = Competitions.setup(career, Competitions.rankByQuality(career), rng)) else career
+        val withCups = if (isReal) career.copy(cups = Competitions.setup(career, Competitions.rankByQuality(career), rng)) else career
+        return if (manager) DtEngine.start(withCups, input.philosophy) else withCups
     }
 
     /** Clubes de la liga real en la categoría más alta, y tres divisiones ficticias debajo. */
@@ -371,4 +383,8 @@ data class NewPlayerInput(
     val realTier: Int = 3,
     /** Cómo lo nombra el relator; vacío = el apellido. */
     val nickname: String = "",
+    /** Jugador (lo de siempre) o director técnico. */
+    val mode: CareerMode = CareerMode.JUGADOR,
+    /** Solo para el DT: su idea de juego. */
+    val philosophy: Philosophy = Philosophy.EQUILIBRADA,
 )

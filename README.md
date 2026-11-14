@@ -176,6 +176,53 @@ Tras cada partido se puede ir a la rueda de prensa (opcional). Son 3 preguntas q
 Las respuestas picantes pueden salir mal; tu **temple** baja esa probabilidad. La fama tiene nombre
 (de «Desconocido» a «Leyenda viva») y se ve en la pestaña Jugador.
 
+### Modo DT
+
+Al crear una historia se elige **Jugador** o **Director técnico**. Como DT no hay estadísticas propias ni minijuegos:
+lo que cuenta es el plantel, la táctica y lo que decides.
+
+- **Crear**: filosofía (ataque total, equilibrio, orden y contra, cantera), ropa (traje, buzo, campera) y club: uno chico
+  de la liga amateur inventada o un club real con su plantel de verdad (se bajan los planteles actuales igual que en la
+  historia del jugador). La dirigencia te da un objetivo según el tamaño del club y un presupuesto de fichajes.
+- **HOY**: el plan de entrenamiento del plantel (ataque, defensa, físico, táctica o regenerativo). Cada plan mejora de a
+  poco a los jugadores de su línea y gasta energía; repetirlo en la semana rinde menos. Tres barras: dirigencia,
+  hinchada y cohesión.
+- **EQUIPO**: el once sobre la cancha (tocas un titular y después al suplente que entra; «Auto» arma el mejor), la
+  formación (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 3-4-3), la mentalidad y la presión. También el plantel completo
+  (nivel, edad, energía, lesiones, amarillas) y tu ficha de DT con el contrato y el cuerpo técnico.
+- **Partidos**: ves el tablero y el relato; desde el banco cambias la táctica (el equipo tarda unos minutos en
+  asimilarla), haces hasta 5 cambios, eliges la charla del entretiempo (calma, motivar, sacudir el vestuario) y en
+  los momentos clave el partido se detiene para que decidas (cerrar las bandas, todo al ataque, cinco atrás, perder
+  tiempo, cambiar a un jugador fundido…). Al final, una nota de DT según los puntos que se esperaban de tu equipo.
+- **MERCADO**: ventanas la primera semana, dos semanas a mitad de temporada y en la pretemporada. Se vende al 60 %
+  y una vez por ventana se sube un juvenil gratis. El cuerpo técnico (preparador físico, analista, ojeador, psicólogo,
+  curso de táctica, entrenador de arqueros) se paga con tu sueldo.
+- **Negociar un fichaje**: fichar es sentarse a la mesa. Le ofreces al club dueño del pase un precio (80 % a 110 % de
+  lo que pide) y al jugador un sueldo, años de contrato, una prima de firma y un rol (titular, rotación, suplente).
+  Cada uno contesta con su temperatura (frío, tibio, caliente, acepta) y tienes tres propuestas por ventana; después
+  cortan hasta la próxima. Pesa de dónde vienes: un jugador de otro continente que no conoce tu club pide mucho más;
+  volver a su país, un club más grande, una liga que paga mejor o un DT con nombre lo convencen. Con ojeador ves esos
+  factores antes de ofrecer. Al firmar, su sueldo entra en la masa salarial del club.
+- **Presupuestos y reglas de la liga**: cada club tiene un presupuesto de fichajes que sale de lo que vale su plantel,
+  de su tamaño dentro de la liga y de cuánto mueve esa liga (un gigante inglés tiene cientos de veces más que un club
+  chico de Colombia), más un premio por cada título. Cada liga pone sus reglas, que se ven en MERCADO: cuántos
+  jugadores se inscriben, cuántos extranjeros (en Europa cuentan los de fuera del continente), la masa salarial que
+  permite (igual para todos en la MLS) y el tope de gasto de la temporada. Todo el dinero del juego es en dólares (US$).
+- **Festejos y vitrina**: ganar una copa, la liga, un torneo corto (Apertura/Clausura) o el ascenso se festeja en
+  pantalla (papelitos, la copa, tu DT con la camiseta del club), el club cobra un premio para fichar y el título queda
+  en la vitrina de HISTORIA.
+- **La prensa**: en HOY hay un diario con los titulares que el propio juego escribe sobre tu equipo: resultados,
+  fichajes, rumores de despido, títulos, cómo va la liga cada semana. Es aparte de las noticias reales de Internet.
+- **Ficha de jugador**: al tocar a cualquier jugador (del mercado, del plantel o del banco) se abre su ficha con
+  estrellas en vez de números: nivel global (1 a 5, de a media; la escala es la misma para todo el mundo, así que un
+  jugador de un club chico anda por 1½–2½ y uno de la Premier por 4–5), potencial según la edad, forma de jugar
+  (killer del área, enganche, lateral volador, gato…), dos rasgos y cuatro atributos de su puesto. Todo sale del nivel,
+  la edad y el nombre (`engine/PlayerCard.kt`): no se guarda nada nuevo. Vender se confirma desde la ficha.
+- **Temporada**: a mitad de año y al final la dirigencia revisa; si la confianza baja de 20 te echan (y otros clubes
+  te llaman), si cumples te renuevan, y con una gran campaña te tientan clubes más grandes.
+- Código: `engine/DtEngine.kt`, `engine/DtMatchEngine.kt`, `engine/Negotiation.kt`, `engine/LeagueRules.kt`,
+  `engine/DtNews.kt`, `ui/dt/`. Tests: `DtModeTest`.
+
 ## Progreso lento, a propósito
 
 | Dato | Valor |
@@ -401,4 +448,3 @@ Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL O
 - **Estadísticas iniciales**: todas bajas; con ~60% de probabilidad una destaca (rara vez dos o tres) y si no, el jugador arranca parejo.
 - **Idioma** (español e inglés): tuerquita en la pantalla de inicio (y botón "Idioma" en la pestaña Jugador). Todo el juego está escrito en español y se traduce al mostrar el texto (`i18n/I18n.kt`, `ui/I18nText.kt`): `assets/i18n/en.tsv` tiene los pares `español<TAB>inglés`, y los textos con datos usan plantillas `{0}`, `{1}`. Así también se traducen el diario y lo ya guardado, y la lógica nunca depende del idioma. Para agregar un texto nuevo basta escribirlo en español y sumar su línea al `.tsv` (`I18nTest` revisa que las plantillas coincidan).
 - **Barras de carga** (`ui/LoadingOverlay.kt`): al cambiar de idioma, crear un jugador, cargar una partida, preparar un partido y al fichar por un club nuevo (se cargan tabla, copas y calendario).
-

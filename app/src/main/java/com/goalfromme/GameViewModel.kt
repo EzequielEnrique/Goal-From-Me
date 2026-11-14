@@ -32,6 +32,15 @@ import com.goalfromme.engine.Activity
 import com.goalfromme.engine.Captaincy
 import com.goalfromme.engine.CareerEngine
 import com.goalfromme.engine.DayReport
+import com.goalfromme.engine.DtEngine
+import com.goalfromme.engine.DtMatchEngine
+import com.goalfromme.engine.DtMatchReport
+import com.goalfromme.engine.DtPlan
+import com.goalfromme.engine.Negotiation
+import com.goalfromme.engine.Proposal
+import com.goalfromme.engine.TalkOutcome
+import com.goalfromme.engine.MarketPlayer
+import com.goalfromme.model.Tactics
 import com.goalfromme.engine.Grade
 import com.goalfromme.engine.Press
 import com.goalfromme.engine.PressOption
@@ -140,6 +149,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var engine by mutableStateOf<MatchEngine?>(null)
         private set
     var report by mutableStateOf<MatchReport?>(null)
+        private set
+
+    // ---- historia del DT: el partido en curso y su resumen
+    var dtEngine by mutableStateOf<DtMatchEngine?>(null)
+        private set
+    var dtReport by mutableStateOf<DtMatchReport?>(null)
         private set
     /** Cómo estaban las estadísticas antes del partido: para mostrar lo que subió. */
     var hubTab by mutableStateOf(0)
@@ -262,7 +277,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun update(c0: Career) {
-        val fresh = CareerEngine.newSkills(c0)
+        // Las habilidades son del jugador: el DT no desbloquea nada.
+        val fresh = if (c0.isManager) emptyList() else CareerEngine.newSkills(c0)
         var c = if (fresh.isEmpty()) c0 else CareerEngine.registerSkills(c0)
         if (fresh.isNotEmpty()) newSkills = newSkills + fresh
         dayStamp = Rewards.today()
@@ -323,7 +339,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Seguir con la partida guardada en la ranura [slot]. */
     fun continueSlot(slot: Int) {
         val c = slots.getOrNull(slot) ?: return
-        withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { c }) { loaded ->
+        withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { DtEngine.migrate(c) }) { loaded ->
             activeSlot = slot
             // Pasa por update: asigna las misiones de hoy y reconoce los logros que una partida vieja ya había cumplido.
             update(loaded)
@@ -365,6 +381,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     loading = LoadingState(title, p, if (total == 0) "Cargando los planteles guardados…" else "Bajando planteles actuales… ($done de $total clubes)")
                 } }
             }
+            // El DT recibe su plantel recién ahora, con los nombres reales si los hubo.
+            if (c.isManager) c = DtEngine.start(c)
             loading = LoadingState(title, 1f, steps.last())
             delay(160)
             loading = null
@@ -502,7 +520,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun resolveEvent(optionA: Boolean) {
         val c = career ?: return
         if (c.pendingEvent == null || tooSoon()) return
-        val (next, text) = CareerEngine.resolveEvent(c, optionA)
+        val (next, text) = if (c.isManager) DtEngine.resolveEvent(c, optionA) else CareerEngine.resolveEvent(c, optionA)
         message = text
         lastDay = null
         update(next)
@@ -529,6 +547,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun goToMatch() {
         val c = career ?: return
+        if (c.isManager) {
+            withLoading(
+                "Preparando el partido",
+                listOf("Armando las alineaciones…", "Revisando el clima y el campo…", "Charla técnica…"),
+                1100,
+                { DtMatchEngine(DtEngine.ensureEleven(c), DtEngine.scriptToday(c)) },
+            ) { e ->
+                dtEngine = e
+                screen = Screen.PreMatch
+            }
+            return
+        }
         if (!CareerEngine.canPlayToday(c)) {
             if (tooSoon()) return
             val (next, text) = CareerEngine.skipMatch(c)
@@ -552,10 +582,28 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Match
     }
 
+    /** El DT vuelve al menú desde la previa (para retocar el once) sin que el partido se juegue. */
+    fun dtBackToHub() {
+        if (screen != Screen.PreMatch) return
+        dtEngine = null
+        hubTab = 1
+        screen = Screen.Hub
+    }
+
     fun endMatch() {
         // Solo una vez por partido: el botón sigue en pantalla un instante después del primer toque.
         if (screen != Screen.Match) return
         val c = career ?: return
+        if (c.isManager) {
+            val e = dtEngine ?: return
+            val rep = e.finishReport()
+            dtReport = rep
+            update(DtEngine.applyMatch(c, rep))
+            lastDay = null
+            message = null
+            screen = Screen.PostMatch
+            return
+        }
         val e = engine ?: return
         val rep = e.finishReport()
         report = rep
@@ -573,6 +621,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun leavePostMatch() {
         engine = null
         report = null
+        dtEngine = null
+        dtReport = null
         pressDone = false
         pressQuestions = emptyList()
         hubTab = 0
@@ -586,7 +636,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             "Cargando ${club.name}",
             listOf("Firmando los papeles…", "Armando el vestuario…", "Actualizando la tabla y las copas…", "Cargando el calendario de ${club.name}…"),
             2200,
-            { CareerEngine.acceptOffer(c, o) },
+            { if (c.isManager) DtEngine.acceptOffer(c, o) else CareerEngine.acceptOffer(c, o) },
         ) { next ->
             update(next)
             message = "Bienvenido a ${club.name}."
@@ -596,7 +646,90 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun declineOffers() {
         val c = career ?: return
         if (c.pendingOffers.isEmpty()) return
-        update(CareerEngine.declineOffers(c))
+        update(if (c.isManager) DtEngine.declineOffers(c) else CareerEngine.declineOffers(c))
+    }
+
+    // ---- historia del DT
+
+    /** Un día de entrenamiento del plantel (sin minijuego): el día pasa. */
+    fun dtPlan(plan: DtPlan) {
+        val c = career ?: return
+        if (!c.isManager || tooSoon()) return
+        val r = DtEngine.doPlan(c, plan)
+        lastDay = null
+        message = r.note
+        update(r.career)
+    }
+
+    fun dtSetTactics(t: Tactics) {
+        val c = career ?: return
+        if (!c.isManager) return
+        update(DtEngine.setTactics(c, t))
+    }
+
+    /** Sale [out] del once, entra [inName]. */
+    fun dtSwap(out: String, inName: String) {
+        val c = career ?: return
+        update(DtEngine.swapStarter(c, out, inName) ?: return)
+    }
+
+    fun dtAutoPick() {
+        val c = career ?: return
+        if (!c.isManager) return
+        update(DtEngine.autoPick(c))
+    }
+
+    fun dtBuy(m: MarketPlayer) {
+        val c = career ?: return
+        val (next, text) = DtEngine.buy(c, m) ?: return
+        update(next)
+        message = text
+    }
+
+    /** Lo último que pasó en la mesa de negociación (lo lee el diálogo de fichaje). */
+    var talkOutcome by mutableStateOf<TalkOutcome?>(null)
+        private set
+
+    /** Presentas una propuesta por [m]: el club y el jugador contestan. */
+    fun dtOffer(m: MarketPlayer, p: Proposal) {
+        val c = career ?: return
+        if (!c.isManager) return
+        val (next, outcome) = Negotiation.offer(c, m, p)
+        talkOutcome = outcome
+        if (next !== c) update(next)
+        if (outcome is TalkOutcome.Signed) message = outcome.text
+    }
+
+    fun clearTalkOutcome() {
+        talkOutcome = null
+    }
+
+    /** Ya se festejó el título en pantalla. */
+    fun dtDismissTrophy() {
+        val c = career ?: return
+        if (c.dt?.pendingTrophy == null) return
+        update(DtEngine.dismissTrophy(c))
+    }
+
+    fun dtSell(name: String) {
+        val c = career ?: return
+        val (next, text) = DtEngine.sell(c, name) ?: return
+        update(next)
+        message = text
+    }
+
+    fun dtPromoteYouth() {
+        val c = career ?: return
+        val (next, text) = DtEngine.promoteYouth(c) ?: return
+        update(next)
+        message = text
+    }
+
+    fun dtBuyStaff(id: String) {
+        val c = career ?: return
+        val (next, text) = DtEngine.buyStaff(c, id) ?: return
+        update(next)
+        message = text
     }
 
     fun setLook(look: Appearance) {

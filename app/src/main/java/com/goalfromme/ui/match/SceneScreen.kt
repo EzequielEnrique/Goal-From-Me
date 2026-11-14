@@ -71,11 +71,11 @@ fun SceneScreen(
     val scene = remember(spec) {
         PixelScene(spec.env, spec.stats.look, spec.seed xor 0x57AD1L).also {
             it.sprites.typeface = runCatching { ctx.resources.getFont(com.goalfromme.R.font.jersey10) }.getOrNull()
+            // La cámara arranca sobre la pelota, sin barrido desde cualquier lado.
+            it.rig.update(sim, 1f)
         }
     }
     val rig = scene.rig
-    // La cámara arranca sobre la pelota, sin barrido desde cualquier lado.
-    remember(spec) { rig.update(sim, 1f) }
     val frameState = remember { mutableIntStateOf(0) }
     var frame by frameState
     var phase by remember { mutableStateOf(sim.phase) }

@@ -181,13 +181,14 @@ private fun MissionsSection(vm: GameViewModel, c: Career, today: Int) {
 
 @Composable
 private fun AchievementsSection(c: Career) {
-    val done = Achievements.ALL.count { it.id in c.achievements }
-    val points = Achievements.ALL.filter { it.id in c.achievements }.sumOf { it.points }
+    val all = Achievements.forMode(c.mode)
+    val done = all.count { it.id in c.achievements }
+    val points = all.filter { it.id in c.achievements }.sumOf { it.points }
     SectionLabel("Logros")
     Vspace(4.dp)
-    Text("Conseguidos: $done / ${Achievements.ALL.size}  ·  $points puntos", style = T.Title.copy(color = C.Amber))
+    Text("Conseguidos: $done / ${all.size}  ·  $points puntos", style = T.Title.copy(color = C.Amber))
     Vspace(8.dp)
-    Achievements.ALL.forEach { a ->
+    all.forEach { a ->
         val ok = a.id in c.achievements
         val have = Achievements.progressOf(a, c)
         Panel(Modifier.padding(bottom = 6.dp), padding = 10.dp) {

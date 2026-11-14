@@ -98,7 +98,7 @@ object NewsFeed {
 
     /** Las notas de un feed RSS. Devuelve lista vacía si no es un RSS válido. [nowMs] pone el límite de antigüedad. */
     fun parse(xml: String, source: NewsSource, nowMs: Long): List<NewsItem> {
-        val doc = runCatching { builder().parse(InputSource(StringReader(xml.trimStart('﻿', ' ', '\n', '\r', '\t')))) }.getOrNull()
+        val doc = runCatching { builder().parse(InputSource(StringReader(xml.trimStart('\uFEFF', ' ', '\n', '\r', '\t')))) }.getOrNull()
             ?: return emptyList()
         val nodes = doc.getElementsByTagName("item")
         val out = ArrayList<NewsItem>()

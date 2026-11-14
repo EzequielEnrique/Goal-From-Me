@@ -120,12 +120,6 @@ internal fun MiniHost(title: String, hint: String, st: Mini, onFinish: (Float) -
     }
 }
 
-internal fun DrawScope.px(x: Float, y: Float) = Offset(x * size.width, y * size.height)
-internal fun DrawScope.rectN(c: Color, x: Float, y: Float, w: Float, h: Float) =
-    drawRect(c, Offset(x * size.width, y * size.height), Size(w * size.width, h * size.height))
-/** Radio en "unidades de alto" convertido a píxeles. */
-internal fun DrawScope.rh(r: Float) = r * size.height
-
 /** Qué ejercicios hay por actividad: el de cada día se sortea con la semilla de la jornada. */
 object TrainingVariants {
     class Variant(val name: String, val howTo: String)

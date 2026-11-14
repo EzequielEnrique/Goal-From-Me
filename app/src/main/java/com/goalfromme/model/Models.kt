@@ -79,6 +79,8 @@ data class Appearance(
     /** Brazalete de capitán. No se elige: lo decide el club (ver `Captaincy`); se pone al armar la escena. */
     val armband: Boolean = false,
     val lowSocks: Boolean = false,
+    /** Solo para el modo DT: 0 traje, 1 buzo del club, 2 campera. El jugador no lo usa. */
+    val outfit: Int = 0,
 )
 
 @Serializable
@@ -191,8 +193,14 @@ data class SeasonStats(
     val startOverall: Int = 0,
     val endOverall: Int = 0,
     val finalPosition: Int = 0,
+    /** Modo DT: resultados del equipo con uno en el banco (en ese modo [apps] son partidos dirigidos y [goals] goles a favor). */
+    val wins: Int = 0,
+    val draws: Int = 0,
+    val losses: Int = 0,
+    val goalsAgainst: Int = 0,
 ) {
     val avgRating get() = if (apps == 0) 0f else ratingSum / apps
+    val points get() = wins * 3 + draws
 }
 
 @Serializable
@@ -387,7 +395,12 @@ data class Career(
     val counters: Map<String, Int> = emptyMap(),
     /** Recompensa diaria y misiones del día (en tiempo real, no en días del juego). */
     val board: DailyBoard = DailyBoard(),
+    /** Qué historia es: la de un jugador (lo de siempre) o la de un director técnico. */
+    val mode: CareerMode = CareerMode.JUGADOR,
+    /** Todo lo del modo DT (plantel, táctica, dirigencia); null en la historia de jugador. Ver `engine/DtEngine.kt`. */
+    val dt: ManagerState? = null,
 ) {
+    val isManager get() = mode == CareerMode.DT
     fun tierName(t: Int): String = leagues.getOrNull(t)?.name ?: TIER_NAMES.getOrElse(t) { "" }
     val club get() = clubs.first { it.id == clubId }
     val league get() = leagues.first { clubId in it.clubIds }
@@ -474,3 +487,168 @@ object Palette {
 }
 
 data class BootItem(val name: String, val color: Long, val price: Long)
+
+// ---------------------------------------------------------------- modo DT
+
+@Serializable
+enum class CareerMode(val label: String) { JUGADOR("Jugador"), DT("Director técnico") }
+
+/** La idea de juego del DT: se elige al crear la historia y da un pequeño sesgo permanente. */
+@Serializable
+enum class Philosophy(val label: String, val blurb: String) {
+    OFENSIVA("Ataque total", "Tus equipos atacan un poco mejor y defienden un poco peor. El público se enamora rápido."),
+    EQUILIBRADA("Equilibrio", "Sin sesgos: todo depende del plantel y de tus decisiones."),
+    DEFENSIVA("Orden y contra", "Tus equipos defienden mejor y atacan menos. Las dirigencias duermen tranquilas."),
+    CANTERA("Cantera", "Los jóvenes (hasta 23 años) mejoran más rápido contigo y las promociones de juveniles salen mejores."),
+}
+
+@Serializable
+enum class Formation(val label: String, val def: Int, val mid: Int, val att: Int) {
+    F442("4-4-2", 4, 4, 2),
+    F433("4-3-3", 4, 3, 3),
+    F4231("4-2-3-1", 4, 5, 1),
+    F352("3-5-2", 3, 5, 2),
+    F532("5-3-2", 5, 3, 2),
+    F343("3-4-3", 3, 4, 3),
+}
+
+/** Cuánto arriesga el equipo: mueve el ataque y la defensa en sentidos opuestos. */
+@Serializable
+enum class Mentality(val label: String, val blurb: String, val att: Float, val def: Float) {
+    DEFENSIVA("Defensiva", "Bloque bajo y pocos riesgos: cuesta que te lleguen, cuesta llegar.", .84f, 1.16f),
+    EQUILIBRADA("Equilibrada", "Lo que da el plantel, sin forzar nada.", 1f, 1f),
+    OFENSIVA("Ofensiva", "Todos arriba: más goles de un lado y del otro.", 1.18f, .84f),
+}
+
+/** Qué tan arriba se presiona: la presión alta recupera antes pero gasta más energía. */
+@Serializable
+enum class Pressing(val label: String, val blurb: String, val gain: Float, val fatigue: Float) {
+    BAJA("Baja", "Esperar atrás. Casi no cansa.", .95f, .8f),
+    MEDIA("Media", "Presionar en el medio.", 1f, 1f),
+    ALTA("Alta", "Ahogar al rival en su campo. Rinde, pero el equipo llega fundido al final.", 1.08f, 1.35f),
+}
+
+@Serializable
+data class Tactics(
+    val formation: Formation = Formation.F442,
+    val mentality: Mentality = Mentality.EQUILIBRADA,
+    val pressing: Pressing = Pressing.MEDIA,
+)
+
+/**
+ * Un jugador de tu plantel cuando eres el DT. [line]: 0 arquero, 1 defensa, 2 medio, 3 delantero. La energía y el ánimo
+ * cambian día a día; las amarillas se acumulan hasta una suspensión.
+ */
+@Serializable
+data class DtPlayer(
+    val name: String,
+    val short: String,
+    val line: Int,
+    val age: Int,
+    val skill: Float,
+    val number: Int,
+    val energy: Float = 100f,
+    val morale: Float = 60f,
+    val injuryDays: Int = 0,
+    val yellows: Int = 0,
+    val suspended: Boolean = false,
+    /** Lo que hizo esta temporada contigo. */
+    val apps: Int = 0,
+    val goals: Int = 0,
+    /** Juvenil subido por ti (para contarlo en el diario y en los logros). */
+    val youth: Boolean = false,
+    /** País del jugador (vacío: el del club). Decide si cuenta como extranjero para las reglas de la liga. */
+    val country: String = "",
+    /** Sueldo mensual (US$) que le paga el club. 0 en partidas viejas: se calcula al cargar. */
+    val wage: Long = 0,
+    /** Última temporada de su contrato (0: no se fijó todavía). */
+    val contractEnd: Int = 0,
+) {
+    val available get() = injuryDays <= 0 && !suspended
+    val lineLabel get() = LINE_LABELS[line.coerceIn(0, 3)]
+
+    companion object {
+        val LINE_LABELS = listOf("Arquero", "Defensor", "Mediocampista", "Delantero")
+        val LINE_SHORT = listOf("ARQ", "DEF", "MED", "DEL")
+    }
+}
+
+/** Lo que vive solo en la historia del DT. */
+@Serializable
+data class ManagerState(
+    val philosophy: Philosophy = Philosophy.EQUILIBRADA,
+    val squad: List<DtPlayer> = emptyList(),
+    /** Los once titulares, por nombre, ordenados: arquero, defensas, medios, delanteros (según la formación). */
+    val starters: List<String> = emptyList(),
+    val tactics: Tactics = Tactics(),
+    /** Confianza de la dirigencia (0..100): por debajo de 20 te echan. */
+    val boardTrust: Float = 55f,
+    /** Ánimo de la hinchada (0..100). */
+    val fans: Float = 50f,
+    /** Cuánto se conoce el equipo (0..100): sube con los entrenamientos tácticos y los partidos, baja con los fichajes. */
+    val cohesion: Float = 40f,
+    /** El objetivo que te puso la dirigencia esta temporada y el puesto máximo que lo cumple. */
+    val objective: String = "",
+    val objectiveMaxPos: Int = 10,
+    /** Presupuesto del club para fichajes (US$). Es del club: no es tu sueldo. */
+    val budget: Long = 0,
+    /** Qué plan de entrenamiento se hizo cada día de esta semana (clave: nombre del plan). */
+    val weekPlans: Map<String, Int> = emptyMap(),
+    /** Te echaron: estás sin club hasta aceptar una oferta. */
+    val sacked: Boolean = false,
+    /** Juveniles ya subidos en esta ventana (se puede uno por ventana). */
+    val youthThisWindow: Int = 0,
+    val matchesInCharge: Int = 0,
+    /** Clubes dirigidos (ids), para el diario y los logros. */
+    val clubsManaged: List<Int> = emptyList(),
+    /** Lo gastado en fichajes (pases y primas) en esta temporada: las ligas con tope lo miran. */
+    val spentThisSeason: Long = 0,
+    /** La vitrina: todo lo que ganaste desde el banco. */
+    val trophies: List<Trophy> = emptyList(),
+    /** Un título recién ganado que todavía no se festejó en pantalla. */
+    val pendingTrophy: Trophy? = null,
+    /** Los titulares de la prensa sobre tu equipo (las últimas 40). */
+    val news: List<NewsLine> = emptyList(),
+    /** Negociaciones abiertas en esta ventana, por nombre del jugador. Ver `engine/Negotiation.kt`. */
+    val talks: Map<String, Talk> = emptyMap(),
+    /** A qué ventana pertenecen [talks] ("temporada/ventana"); si cambia, se descartan. */
+    val talksWindow: String = "",
+)
+
+/** Un título ganado como DT. [kind]: LIGA, COPA, TORNEO (Apertura/Clausura) o ASCENSO. */
+@Serializable
+data class Trophy(
+    val season: Int,
+    val kind: String,
+    val name: String,
+    val clubName: String,
+    /** Una línea para la vitrina: el rival de la final, el resultado, los puntos. */
+    val detail: String = "",
+    val continental: Boolean = false,
+)
+
+/** Un titular de la prensa del juego (no de Internet): lo escribe `engine/DtNews.kt`. */
+@Serializable
+data class NewsLine(
+    val day: Int,
+    val outlet: String,
+    val title: String,
+    val text: String,
+    /** RESULTADO, MERCADO, RUMOR, TITULO, DIRIGENCIA, LIGA. */
+    val kind: String = "LIGA",
+)
+
+/**
+ * Cómo va la charla por un jugador: cuántas propuestas hiciste, cómo quedaron el club y el jugador tras la última
+ * (0 frío … 100 cerrado), lo último que te dijeron y cuánto piden ahora (sube si los haces esperar).
+ */
+@Serializable
+data class Talk(
+    val round: Int = 0,
+    val playerHeat: Float = 0f,
+    val clubHeat: Float = 0f,
+    val reply: String = "",
+    val closed: Boolean = false,
+    val askWage: Long = 0,
+    val askFee: Long = 0,
+)

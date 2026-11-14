@@ -186,6 +186,8 @@ class GoalsTest {
         val known = setOf(
             Metrics.TRAININGS, Metrics.TRAIN_AB, Metrics.TRAIN_A, Metrics.RESTS, Metrics.PRESS, Metrics.APPS, Metrics.WINS,
             Metrics.GOALS, Metrics.ASSISTS, Metrics.MOTM, Metrics.DAYS,
+            // Historia del DT.
+            Metrics.TACTIC_SESSIONS, Metrics.CLEAN_SHEETS,
         )
         assertEquals(Rewards.POOL.size, Rewards.POOL.map { it.id }.toSet().size)
         for (d in Rewards.POOL) {

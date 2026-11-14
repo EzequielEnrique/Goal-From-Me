@@ -39,12 +39,12 @@ object CareerEngine {
     /** Día de la temporada en que abre el mercado de invierno (justo después de la fecha 9). */
     const val MID_SEASON_DAY = 63
 
-    private fun dayRng(c: Career, salt: Long = 0L) = Random(c.seed xor (c.day.toLong() * 7919L) xor salt)
+    internal fun dayRng(c: Career, salt: Long = 0L) = Random(c.seed xor (c.day.toLong() * 7919L) xor salt)
 
-    private fun Career.addDiary(title: String, text: String, kind: DiaryKind) =
+    internal fun Career.addDiary(title: String, text: String, kind: DiaryKind) =
         copy(diary = diary + DiaryEntry(day, title, text, kind))
 
-    private fun Career.milestone(key: String, title: String, text: String): Career =
+    internal fun Career.milestone(key: String, title: String, text: String): Career =
         if (key in milestones) this else copy(milestones = milestones + key).addDiary(title, text, DiaryKind.HITO)
 
     fun todaysFixture(c: Career): Fixture? {
@@ -374,7 +374,7 @@ object CareerEngine {
     // ------------------------------------------------------------ copas
 
     /** Cierra una fase de copa: pasa de ronda, queda eliminado (empate = penales) o sale campeón. */
-    private fun resolveCup(c0: Career, run: CupRun, my: Int, their: Int, rng: Random): Career {
+    internal fun resolveCup(c0: Career, run: CupRun, my: Int, their: Int, rng: Random): Career {
         var c = c0
         val opp = c.clubById(run.opps[run.stage])
         if (run.inGroup) return resolveGroup(c, run, opp, my, their, rng)
@@ -446,7 +446,7 @@ object CareerEngine {
     }
 
     /** En Argentina y México la temporada tiene dos torneos: Apertura (fechas 1–9) y Clausura (10–18). */
-    private fun torneoCheck(c: Career, round: Int): Career {
+    internal fun torneoCheck(c: Career, round: Int): Career {
         if (c.realWorld !in TORNEO_LEAGUES || c.club.tier != 3) return c
         val (from, name) = when (round) { 9 -> 1 to "Apertura"; 18 -> 10 to "Clausura"; else -> return c }
         val pos = sortedRows(torneoTable(c.league, from, round)).indexOfFirst { it.clubId == c.clubId } + 1
@@ -458,6 +458,14 @@ object CareerEngine {
         }
     }
 
+    /** "Apertura" o "Clausura" si tu club acaba de ganar ese torneo corto en la fecha [round]; null si no. */
+    internal fun torneoChampion(c: Career, round: Int): String? {
+        if (c.realWorld !in TORNEO_LEAGUES || c.club.tier != 3) return null
+        val (from, name) = when (round) { 9 -> 1 to "Apertura"; 18 -> 10 to "Clausura"; else -> return null }
+        val pos = sortedRows(torneoTable(c.league, from, round)).indexOfFirst { it.clubId == c.clubId } + 1
+        return if (pos == 1) name else null
+    }
+
     private fun sortedRows(rows: List<TableRow>) = rows.sortedWith(
         compareByDescending<TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf },
     )
@@ -466,7 +474,7 @@ object CareerEngine {
     private fun matchBonus(k: Contract, r: MatchReport): Long =
         k.perAppearance + k.perGoal * r.line.goals + k.perAssist * r.line.assists
 
-    private fun recordRound(c0: Career, round: Int, myGoals: Int, oppGoals: Int, meIsHome: Boolean, rng: Random): Career {
+    internal fun recordRound(c0: Career, round: Int, myGoals: Int, oppGoals: Int, meIsHome: Boolean, rng: Random): Career {
         val clubs = c0.clubs.associateBy { it.id }
         val leagues = c0.leagues.map { lg ->
             val fixtures = lg.rounds[round - 1]
@@ -554,7 +562,7 @@ object CareerEngine {
 
     // ------------------------------------------------------------ cierre de temporada y mercado
 
-    private fun sortedTable(lg: League) = lg.table.sortedWith(
+    internal fun sortedTable(lg: League) = lg.table.sortedWith(
         compareByDescending<TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf },
     )
 
@@ -729,7 +737,7 @@ object CareerEngine {
     }
 
     /** Las copas que juega un club a esta altura de la temporada: se simulan las fases que ya pasaron. */
-    private fun cupsAfterMove(c: Career, club: Club): List<CupRun> {
+    internal fun cupsAfterMove(c: Career, club: Club): List<CupRun> {
         if (club.tier != 3 || c.realWorld == null) return emptyList()
         val rng = Random(c.seed xor (c.day.toLong() * 131L) xor club.id.toLong())
         var cur = c.copy(cups = Competitions.setup(c, Competitions.rankByQuality(c), rng), cupNote = null)
@@ -852,11 +860,12 @@ object CareerEngine {
         return next.copy(pendingOffers = emptyList(), trust = (next.trust + if (loanOffer == null) 3f else 0f).coerceAtMost(100f))
     }
 
-    private fun startNewSeason(c0: Career): Career {
-        val rng = dayRng(c0, 97L)
+    /**
+     * Lo que le pasa al mundo entre temporadas, sea quien sea el protagonista (jugador o DT): ascensos y descensos, un
+     * poco de cambio natural en el nivel de cada club y calendarios nuevos. Anota en el diario si tu club subió o bajó.
+     */
+    internal fun rolloverWorld(c0: Career, rng: Random): Career {
         val clubs = c0.clubs.toMutableList()
-
-        // Ascensos y descensos, y un poco de cambio natural en cada club.
         val swaps = mutableListOf<Pair<Int, Int>>()
         // Con una liga real elegida, la primera no cambia de clubes: nadie sube ni baja de ella.
         for (tier in 0..(if (c0.realWorld != null) 1 else 2)) {
@@ -885,6 +894,13 @@ object CareerEngine {
         val leagues = (0..3).map { tier ->
             WorldGen.makeLeague(tier, drifted.filter { it.tier == tier }.map { it.id }, rng, c0.leagues[tier].name)
         }
+        return c.copy(clubs = drifted, leagues = leagues)
+    }
+
+    private fun startNewSeason(c0: Career): Career {
+        val rng = dayRng(c0, 97L)
+        var c = rolloverWorld(c0, rng)
+        val drifted = c.clubs
         // Termina la cesión: vuelves a tu club con la confianza a medias.
         val back = c.loan?.takeIf { c0.season >= it.untilSeason }
         if (back != null) {
@@ -897,8 +913,6 @@ object CareerEngine {
             c.contract.copy(endSeason = c.season + 1, signingBonus = 0, role = "Prórroga")
         } else c.contract
         var next = c.copy(
-            clubs = drifted,
-            leagues = leagues,
             season = c.season + 1,
             contract = contract,
             history = c.history + c.stats,

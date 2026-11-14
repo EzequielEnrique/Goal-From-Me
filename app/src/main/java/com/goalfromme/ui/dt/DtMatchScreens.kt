@@ -1,0 +1,610 @@
+package com.goalfromme.ui.dt
+
+import com.goalfromme.ui.*
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.goalfromme.GameViewModel
+import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Sfx
+import com.goalfromme.engine.DtDecision
+import com.goalfromme.engine.DtEngine
+import com.goalfromme.engine.DtMatchEngine
+import com.goalfromme.engine.FeedItem
+import com.goalfromme.engine.FeedKind
+import com.goalfromme.engine.LivePlayer
+import com.goalfromme.engine.TalkKind
+import com.goalfromme.model.Club
+import com.goalfromme.model.DtPlayer
+import com.goalfromme.model.Formation
+import com.goalfromme.model.Mentality
+import com.goalfromme.model.Pressing
+import com.goalfromme.model.Tactics
+import com.goalfromme.ui.match.BoardSim
+import com.goalfromme.ui.match.LiveBoard
+import kotlinx.coroutines.delay
+import java.util.Locale
+
+private val es = Locale("es")
+private fun dec(v: Float, d: Int = 1) = String.format(es, "%.${d}f", v)
+
+// ---------------------------------------------------------------- previa
+
+@Composable
+fun DtPreMatchScreen(vm: GameViewModel) {
+    val e = vm.dtEngine ?: return
+    val c = vm.career ?: return
+    val s = e.script
+    BackHandler(onBack = vm::dtBackToHub)
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
+            SectionLabel("${s.competition.ifEmpty { "Fecha ${s.round}" }} · ${e.home.stadium}")
+            Vspace(4.dp)
+            Text(up(s.headline), style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp, color = C.Lime))
+            Vspace(6.dp)
+            Text(s.subtitle, style = T.Body)
+            Vspace(20.dp)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                TeamBlock(e.home, Modifier.weight(1f))
+                Text("VS", style = T.Display.copy(fontSize = 34.sp, color = C.Muted))
+                TeamBlock(e.away, Modifier.weight(1f))
+            }
+            Vspace(20.dp)
+            Panel {
+                Column {
+                    InfoLine("Clima", s.weather.label)
+                    InfoLine("Horario", s.time.label)
+                    InfoLine("Cancha", s.pitch.label)
+                    InfoLine("Árbitro", s.referee)
+                    InfoLine("Rival", e.opp.style.label)
+                    if (DtEngine.hasStaff(c, "analista")) {
+                        Vspace(6.dp)
+                        Text("El analista: ${e.opp.name} ataca ${e.opp.attack.toInt()} y defiende ${e.opp.defense.toInt()}. " + when (e.opp.style) {
+                            com.goalfromme.model.ClubStyle.PRESION -> "Presionan arriba: una presión baja y pelotazos los descolocan."
+                            com.goalfromme.model.ClubStyle.CONTRA -> "Viven del contragolpe: cuidado con irse todos arriba."
+                            com.goalfromme.model.ClubStyle.POSESION -> "Les gusta la pelota: presión alta para incomodarlos."
+                            com.goalfromme.model.ClubStyle.FISICO -> "Juegan fuerte: con un árbitro estricto se quedan con diez."
+                            com.goalfromme.model.ClubStyle.BLOQUE_BAJO -> "Se encierran: hay que mover la pelota rápido y tirar de afuera."
+                        }, style = T.Small.copy(color = C.Sky))
+                    }
+                }
+            }
+            Vspace(12.dp)
+            Panel {
+                Column {
+                    SectionLabel("Tu once")
+                    Vspace(4.dp)
+                    val st = e.startStrength
+                    Text("${e.tactics.formation.label} · ${e.tactics.mentality.label.lowercase()} · presión ${e.tactics.pressing.label.lowercase()}", style = T.Headline.copy(color = C.Lime))
+                    Text("Ataque ${st.att.toInt()} · defensa ${st.def.toInt()} · probabilidad de ganar ${(DtMatchEngine.winChance(st.quality, (e.opp.attack + e.opp.defense) / 2f, s.meIsHome) * 100).toInt()}%", style = T.Small)
+                    Vspace(6.dp)
+                    e.lineup.forEach { p ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
+                            Text("${p.base.number}", style = T.Small, modifier = Modifier.width(30.dp))
+                            Text(p.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text("${DtPlayer.LINE_SHORT[p.line]} · ${p.base.skill.toInt()} · ", style = T.Small)
+                            Text("${p.energy.toInt()}", style = T.Small.copy(color = energyColor(p.energy)))
+                        }
+                    }
+                    Vspace(6.dp)
+                    Text("Se espera que saques ${dec(e.expectedPoints)} puntos de este partido. Lo que saques de más suma con la dirigencia; lo que saques de menos, resta.", style = T.Small)
+                }
+            }
+            Vspace(10.dp)
+            SecondaryButton("Retocar el once", Modifier.fillMaxWidth(), onClick = vm::dtBackToHub)
+        }
+        Box(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+            PrimaryButton("Empezar el partido", onClick = vm::kickOff)
+        }
+    }
+}
+
+@Composable
+private fun TeamBlock(club: Club, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        ClubBadge(club, 72.dp)
+        Vspace(6.dp)
+        Text(club.name, style = T.Body, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
+@Composable
+private fun InfoLine(a: String, b: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(a, style = T.Body.copy(color = C.Muted))
+        Text(b, style = T.Body)
+    }
+}
+
+// ---------------------------------------------------------------- partido en vivo
+
+private enum class Sheet { TACTICS, SUBS }
+
+private data class DtLive(val clock: String, val home: Int, val away: Int, val momentum: Float, val subsLeft: Int, val tactics: Tactics)
+
+@Composable
+fun DtMatchScreen(vm: GameViewModel) {
+    val e = vm.dtEngine ?: return
+    BackHandler { /* En pleno partido no se abandona. */ }
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+
+    var version by remember { mutableIntStateOf(0) }
+    var speed by remember { mutableIntStateOf(1) }
+    var halftime by remember { mutableStateOf(false) }
+    var talkResult by remember { mutableStateOf<String?>(null) }
+    var decision by remember { mutableStateOf<DtDecision?>(null) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var ended by remember { mutableStateOf(e.ended) }
+    val board = remember(e) { BoardSim(e) }
+
+    SideEffect {
+        board.onSound = { s ->
+            if (s != Sfx.PASS) GameAudio.play(s) else if (speed == 1) GameAudio.play(Sfx.PASS, .6f)
+        }
+    }
+    LaunchedEffect(e) { GameAudio.play(Sfx.WHISTLE_SHORT) }
+    LaunchedEffect(ended) { if (ended) board.fullTime() }
+
+    // El partido se detiene mientras decides algo (táctica, cambios, charla, un momento clave).
+    val paused = halftime || decision != null || sheet != null || ended
+    LaunchedEffect(e, paused, speed) {
+        if (paused) return@LaunchedEffect
+        while (true) {
+            delay((1050L / speed).coerceAtLeast(120L))
+            val t = e.tick()
+            version++
+            if (t.halftime) {
+                GameAudio.play(Sfx.WHISTLE_SHORT)
+                halftime = true
+                return@LaunchedEffect
+            }
+            if (t.ended) {
+                ended = true
+                return@LaunchedEffect
+            }
+            if (t.decision != null) {
+                GameAudio.play(Sfx.CHANCE)
+                decision = t.decision
+                return@LaunchedEffect
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            val live = remember(version) { DtLive(e.clock, e.homeGoals, e.awayGoals, e.momentum, e.subsLeft, e.tactics) }
+            ScoreBar(e.home, e.away, live)
+            LiveBoard(board, speed, Modifier.fillMaxWidth().height(210.dp).padding(horizontal = 12.dp))
+            BenchStrip(live, speed, onSpeed = { speed = it }, onTactics = { sheet = Sheet.TACTICS }, onSubs = { sheet = Sheet.SUBS })
+            Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
+            val feed = remember(version) { e.feed.toList() }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {
+                items(feed) { item -> FeedRow(item) }
+            }
+            if (ended) {
+                Box(Modifier.padding(14.dp)) {
+                    PrimaryButton("Ver el resumen", onClick = vm::endMatch)
+                }
+            }
+        }
+
+        decision?.let { d ->
+            Overlay {
+                SectionLabel("Decisión del banco · ${e.clock}")
+                Text(up(d.title), style = T.Display.copy(fontSize = 40.sp, lineHeight = 42.sp, color = C.Lime))
+                Vspace(6.dp)
+                Text(d.text, style = T.Body)
+                Vspace(16.dp)
+                d.options.forEachIndexed { i, o ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .clip(PxShape)
+                            .background(C.Surface)
+                            .border(2.dp, if (i == 0) C.Lime else C.Line, PxShape)
+                            .tapClickable { e.decide(i); decision = null; version++ }
+                            .padding(12.dp),
+                    ) {
+                        Text(o.label, style = T.Title.copy(color = C.Text))
+                        Text(o.blurb, style = T.Small)
+                    }
+                }
+            }
+        }
+
+        if (halftime) {
+            Overlay {
+                SectionLabel("Vestuario")
+                Text("ENTRETIEMPO", style = T.Display.copy(fontSize = 53.sp, color = C.Lime))
+                Vspace(4.dp)
+                Text("${e.home.short} ${e.homeGoals} - ${e.awayGoals} ${e.away.short}", style = T.Headline)
+                Vspace(12.dp)
+                val r = talkResult
+                if (r == null) {
+                    Text("¿Qué les dices?", style = T.Body)
+                    Vspace(10.dp)
+                    TalkKind.entries.forEach { k ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                                .clip(PxShape)
+                                .background(C.Surface)
+                                .border(2.dp, C.Line, PxShape)
+                                .tapClickable { talkResult = e.halftimeTalk(k); version++ }
+                                .padding(12.dp),
+                        ) {
+                            Text(k.label, style = T.Title)
+                            Text(k.blurb, style = T.Small)
+                        }
+                    }
+                } else {
+                    Text(r, style = T.Body)
+                    Vspace(20.dp)
+                    PrimaryButton("Segundo tiempo") { halftime = false; talkResult = null }
+                }
+            }
+        }
+
+        when (sheet) {
+            Sheet.TACTICS -> TacticsSheet(e.tactics, onApply = { e.setTactics(it); sheet = null; version++ }, onClose = { sheet = null })
+            Sheet.SUBS -> SubsSheet(e, onDone = { sheet = null; version++ }, onClose = { sheet = null })
+            null -> {}
+        }
+    }
+}
+
+@Composable
+private fun Overlay(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xF007130E))
+            .safeDrawingPadding()
+            .padding(24.dp),
+    ) {
+        Column(Modifier.align(Alignment.Center).verticalScroll(rememberScrollState())) { content() }
+    }
+}
+
+@Composable
+private fun ScoreBar(home: Club, away: Club, live: DtLive) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ClubBadge(home, 38.dp)
+        Hspace(8.dp)
+        Text(home.short, style = T.Title, modifier = Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("${live.home} - ${live.away}", style = T.Display.copy(fontSize = 46.sp, lineHeight = 48.sp))
+            Text(live.clock, style = T.Title.copy(color = C.Lime))
+        }
+        Text(away.short, style = T.Title, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        Hspace(8.dp)
+        ClubBadge(away, 38.dp)
+    }
+}
+
+/** La franja del banco: quién domina, la táctica de hoy, y los botones para tocarla. */
+@Composable
+private fun BenchStrip(live: DtLive, speed: Int, onSpeed: (Int) -> Unit, onTactics: () -> Unit, onSubs: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Dominio", style = T.Label, modifier = Modifier.width(64.dp))
+            Canvas(Modifier.weight(1f).height(10.dp)) {
+                drawRect(C.Surface2, Offset.Zero, size)
+                val mid = size.width / 2f
+                val w = size.width / 2f * live.momentum
+                if (w >= 0f) drawRect(C.Lime, Offset(mid, 0f), Size(w, size.height)) else drawRect(C.Red, Offset(mid + w, 0f), Size(-w, size.height))
+                drawRect(C.Text, Offset(mid - 1f, 0f), Size(2f, size.height))
+            }
+            Hspace(10.dp)
+            listOf(1, 2, 4).forEach { s ->
+                Box(
+                    Modifier
+                        .padding(start = 4.dp)
+                        .clip(PxShape)
+                        .background(if (speed == s) C.Lime else C.Surface2)
+                        .tapClickable { onSpeed(s) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text("x$s", style = T.Small.copy(color = if (speed == s) C.Bg else C.Text))
+                }
+            }
+        }
+        Vspace(6.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${live.tactics.formation.label} · ${live.tactics.mentality.label} · ${live.tactics.pressing.label}",
+                style = T.Small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            SecondaryButton("Táctica", onClick = onTactics)
+            Hspace(6.dp)
+            SecondaryButton("Cambios (${live.subsLeft})", enabled = live.subsLeft > 0, onClick = onSubs)
+        }
+    }
+}
+
+@Composable
+private fun FeedRow(item: FeedItem) {
+    val hi = item.highlight
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .then(if (hi) Modifier.clip(PxShape).background(C.Surface2) else Modifier)
+            .padding(horizontal = if (hi) 8.dp else 0.dp, vertical = if (hi) 6.dp else 3.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (hi) {
+            Box(Modifier.width(4.dp).height(24.dp).background(if (item.kind == FeedKind.GOAL_MINE) C.Lime else C.Amber))
+            Hspace(8.dp)
+        }
+        Text(item.label, style = T.Body.copy(color = C.Faint), modifier = Modifier.width(52.dp))
+        Text(item.text, style = (if (hi) T.Title else T.Body).copy(color = C.Text), modifier = Modifier.weight(1f))
+    }
+}
+
+/** Cambiar la táctica en pleno partido. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TacticsSheet(current: Tactics, onApply: (Tactics) -> Unit, onClose: () -> Unit) {
+    var draft by remember { mutableStateOf(current) }
+    Box(Modifier.fillMaxSize().background(Color(0xB007130E)).tapClickable(onClick = onClose)) {
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(PxShape)
+                .background(C.Surface)
+                .border(3.dp, C.Line, PxShape)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+                .safeDrawingPadding()
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text("TÁCTICA", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
+            Text("El equipo tarda unos minutos en asimilar un cambio: no la toques cada dos minutos.", style = T.Small)
+            Vspace(10.dp)
+            SectionLabel("Formación")
+            Vspace(6.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Formation.entries.forEach { f -> SelectChip(f.label, draft.formation == f) { draft = draft.copy(formation = f) } }
+            }
+            Vspace(10.dp)
+            SectionLabel("Mentalidad")
+            Vspace(6.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Mentality.entries.forEach { m -> SelectChip(m.label, draft.mentality == m) { draft = draft.copy(mentality = m) } }
+            }
+            Vspace(10.dp)
+            SectionLabel("Presión")
+            Vspace(6.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pressing.entries.forEach { p -> SelectChip(p.label, draft.pressing == p) { draft = draft.copy(pressing = p) } }
+            }
+            Vspace(14.dp)
+            PrimaryButton(if (draft == current) "Sin cambios" else "Aplicar", enabled = draft != current) { onApply(draft) }
+            Vspace(8.dp)
+            SecondaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = onClose)
+        }
+    }
+}
+
+/** Hacer un cambio: primero quién sale, después quién entra. */
+@Composable
+private fun SubsSheet(e: DtMatchEngine, onDone: () -> Unit, onClose: () -> Unit) {
+    var out by remember { mutableStateOf<String?>(null) }
+    Box(Modifier.fillMaxSize().background(Color(0xB007130E)).tapClickable(onClick = onClose)) {
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(PxShape)
+                .background(C.Surface)
+                .border(3.dp, C.Line, PxShape)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
+                .safeDrawingPadding()
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text("CAMBIOS", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
+            Text("Quedan ${e.subsLeft}. " + if (out == null) "Toca quién sale." else "Sale ${out}: toca quién entra.", style = T.Small.copy(color = if (out == null) C.Muted else C.Lime))
+            Vspace(10.dp)
+            SectionLabel(if (out == null) "En cancha" else "Banco")
+            Vspace(6.dp)
+            val list = if (out == null) e.lineup.sortedBy { it.line } else e.bench.sortedWith(compareBy<LivePlayer> { it.line }.thenByDescending { it.effective() })
+            list.forEach { p ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                        .clip(PxShape)
+                        .background(C.Surface2)
+                        .border(1.dp, if (p.name == out) C.Lime else C.Line, PxShape)
+                        .tapClickable {
+                            if (out == null) out = p.name
+                            else { e.substitute(out!!, p.name); onDone() }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${p.base.number}", style = T.Small, modifier = Modifier.width(30.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${DtPlayer.LINE_SHORT[p.line]} · nivel ${p.base.skill.toInt()}" + (if (p.yellow) " · amarilla" else "") + (if (p.goals > 0) " · ${p.goals} gol" else ""), style = T.Small.copy(fontSize = 15.sp))
+                    }
+                    Text("${p.energy.toInt()}", style = T.Title.copy(fontSize = 20.sp, color = energyColor(p.energy)))
+                }
+            }
+            Vspace(8.dp)
+            if (out != null) { SecondaryButton("Elegir otro", Modifier.fillMaxWidth()) { out = null }; Vspace(8.dp) }
+            SecondaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = onClose)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- después del partido
+
+@Composable
+fun DtPostMatchScreen(vm: GameViewModel) {
+    val r = vm.dtReport ?: return
+    val c = vm.career ?: return
+    val e = vm.dtEngine ?: return
+    val scoreHome = if (r.script.meIsHome) r.myGoals else r.oppGoals
+    val scoreAway = if (r.script.meIsHome) r.oppGoals else r.myGoals
+    val won = r.myGoals > r.oppGoals
+    val lost = r.myGoals < r.oppGoals
+    val points = if (won) 3f else if (lost) 0f else 1f
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+        ) {
+            SectionLabel(if (won) "Victoria" else if (lost) "Derrota" else "Empate")
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                ClubBadge(e.home, 46.dp)
+                Text("$scoreHome - $scoreAway", style = T.Display.copy(fontSize = 60.sp, lineHeight = 62.sp), textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                ClubBadge(e.away, 46.dp)
+            }
+            Vspace(10.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(82.dp)
+                        .clip(PxShape)
+                        .background(when { r.rating >= 7.5f -> C.Lime; r.rating >= 6f -> C.Surface2; else -> C.Amber }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(dec(r.rating), style = T.Display.copy(fontSize = 41.sp, color = if (r.rating >= 7.5f || r.rating < 6f) C.Bg else C.Text))
+                }
+                Hspace(14.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("Tu nota como DT", style = T.Title)
+                    Text(r.verdict, style = T.Body.copy(color = C.Muted))
+                    Text(
+                        "Se esperaban ${dec(r.expectedPoints)} puntos; sacaste ${points.toInt()}. " + when {
+                            points - r.expectedPoints >= .8f -> "La dirigencia aplaude."
+                            points - r.expectedPoints <= -.8f -> "La dirigencia frunce el ceño."
+                            else -> "Dentro de lo previsto."
+                        },
+                        style = T.Small.copy(color = if (points >= r.expectedPoints) C.Lime else C.Amber),
+                    )
+                }
+            }
+            Vspace(14.dp)
+            c.dt?.let { dt ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Meter("Dirigencia", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
+                    Meter("Hinchada", dt.fans, C.Sky, Modifier.weight(1f))
+                }
+            }
+            r.motm?.let {
+                Vspace(10.dp)
+                Text("Figura: $it", style = T.Title.copy(color = C.Lime))
+            }
+            if (r.decisions.isNotEmpty()) {
+                Vspace(14.dp)
+                SectionLabel("Tus decisiones")
+                Vspace(6.dp)
+                r.decisions.forEach { (t, o) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(t, style = T.Body.copy(color = C.Muted), modifier = Modifier.weight(1f))
+                        Text(o, style = T.Body.copy(color = C.Lime))
+                    }
+                }
+            }
+            if (r.events.isNotEmpty()) {
+                Vspace(14.dp)
+                SectionLabel("Lo que pasó")
+                Vspace(6.dp)
+                r.events.forEach { ev ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(ev.label, style = T.Body.copy(color = C.Faint), modifier = Modifier.width(52.dp))
+                        Text(ev.text, style = T.Body.copy(color = if (ev.kind == FeedKind.GOAL_MINE) C.Lime else if (ev.kind == FeedKind.GOAL_OPP) C.Red else C.Text), modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            Vspace(14.dp)
+            SectionLabel("Tus jugadores")
+            Vspace(6.dp)
+            r.lineup.sortedWith(compareByDescending<com.goalfromme.engine.LineupLine> { it.started }.thenBy { it.line }).forEach { l ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(l.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            buildString {
+                                append("${DtPlayer.LINE_SHORT[l.line]} · ${l.minutes}'")
+                                if (l.goals > 0) append(" · ${l.goals} gol${if (l.goals > 1) "es" else ""}")
+                                if (l.red) append(" · roja") else if (l.yellow) append(" · amarilla")
+                                if (l.injuryDays > 0) append(" · lesionado ${l.injuryDays} d")
+                            },
+                            style = T.Small.copy(fontSize = 15.sp),
+                        )
+                    }
+                    Text("${l.energy.toInt()}", style = T.Small.copy(color = energyColor(l.energy)), modifier = Modifier.width(36.dp))
+                    Text(dec(l.rating), style = T.Title.copy(fontSize = 20.sp, color = if (l.rating >= 7.5f) C.Lime else C.Text), modifier = Modifier.width(44.dp), textAlign = TextAlign.End)
+                }
+            }
+            if (r.script.cup != null && c.cupNote != null) {
+                Vspace(10.dp)
+                Panel { Text(c.cupNote.orEmpty(), style = T.Title.copy(color = C.Amber)) }
+            }
+        }
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+            PrimaryButton("Seguir con mi historia", onClick = vm::leavePostMatch)
+        }
+    }
+}

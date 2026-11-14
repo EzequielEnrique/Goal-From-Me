@@ -1,11 +1,12 @@
 package com.goalfromme.engine
 
 import com.goalfromme.model.Career
+import com.goalfromme.model.CareerMode
 import com.goalfromme.model.MissionState
 import com.goalfromme.model.Position
 import kotlin.random.Random
 
-/** Una misión posible. [group] reparte las tres del día: 0 entrenamiento, 1 calendario, 2 partidos. */
+/** Una misión posible. [group] reparte las tres del día: 0 entrenamiento, 1 calendario, 2 partidos. [modes]: en qué historias existe. */
 class MissionDef(
     val id: String,
     val group: Int,
@@ -14,7 +15,11 @@ class MissionDef(
     val target: Int,
     /** Premio base en dólares: se multiplica según lo que cobras (ver [Rewards.scale]). */
     val base: Int,
+    val modes: Set<CareerMode> = CareerMode.entries.toSet(),
 )
+
+private val PLAYER_ONLY = setOf(CareerMode.JUGADOR)
+private val DT_ONLY = setOf(CareerMode.DT)
 
 /**
  * Recompensa diaria y misiones del día. Todo va por el calendario real del teléfono (días desde 1970): cobrar cada día seguido
@@ -29,18 +34,22 @@ object Rewards {
     val POOL: List<MissionDef> = listOf(
         MissionDef("train_2", 0, "Entrena 2 veces", Metrics.TRAININGS, 2, 30),
         MissionDef("train_4", 0, "Entrena 4 veces", Metrics.TRAININGS, 4, 55),
-        MissionDef("grade_ab", 0, "Saca nota A o B en un entrenamiento", Metrics.TRAIN_AB, 1, 40),
-        MissionDef("grade_a", 0, "Saca nota A en un entrenamiento", Metrics.TRAIN_A, 1, 60),
+        MissionDef("grade_ab", 0, "Saca nota A o B en un entrenamiento", Metrics.TRAIN_AB, 1, 40, PLAYER_ONLY),
+        MissionDef("grade_a", 0, "Saca nota A en un entrenamiento", Metrics.TRAIN_A, 1, 60, PLAYER_ONLY),
+        MissionDef("tactic_1", 0, "Haz un entrenamiento táctico", Metrics.TACTIC_SESSIONS, 1, 40, DT_ONLY),
+        MissionDef("tactic_2", 0, "Haz 2 entrenamientos tácticos", Metrics.TACTIC_SESSIONS, 2, 65, DT_ONLY),
         MissionDef("days_7", 1, "Avanza 7 días de tu carrera", Metrics.DAYS, 7, 35),
         MissionDef("days_14", 1, "Avanza 14 días de tu carrera", Metrics.DAYS, 14, 55),
         MissionDef("rest_1", 1, "Descansa un día", Metrics.RESTS, 1, 20),
-        MissionDef("press_3", 1, "Responde 3 preguntas en una rueda de prensa", Metrics.PRESS, 3, 40),
+        MissionDef("press_3", 1, "Responde 3 preguntas en una rueda de prensa", Metrics.PRESS, 3, 40, PLAYER_ONLY),
         MissionDef("play_1", 2, "Juega un partido", Metrics.APPS, 1, 40),
         MissionDef("play_2", 2, "Juega 2 partidos", Metrics.APPS, 2, 70),
         MissionDef("win_1", 2, "Gana un partido", Metrics.WINS, 1, 60),
-        MissionDef("goal_1", 2, "Marca un gol", Metrics.GOALS, 1, 70),
-        MissionDef("assist_1", 2, "Da una asistencia", Metrics.ASSISTS, 1, 70),
-        MissionDef("motm_1", 2, "Sé la figura de un partido", Metrics.MOTM, 1, 120),
+        MissionDef("goal_1", 2, "Marca un gol", Metrics.GOALS, 1, 70, PLAYER_ONLY),
+        MissionDef("assist_1", 2, "Da una asistencia", Metrics.ASSISTS, 1, 70, PLAYER_ONLY),
+        MissionDef("motm_1", 2, "Sé la figura de un partido", Metrics.MOTM, 1, 120, PLAYER_ONLY),
+        MissionDef("clean_1", 2, "Gana un partido sin recibir goles", Metrics.CLEAN_SHEETS, 1, 90, DT_ONLY),
+        MissionDef("dt_goals_3", 2, "Que tu equipo marque 3 goles", Metrics.GOALS, 3, 80, DT_ONLY),
     )
 
     private val byId = POOL.associateBy { it.id }
@@ -94,7 +103,7 @@ object Rewards {
         if (c.retired) return c
         val rng = Random(c.seed xor (today.toLong() * 7919L))
         val picks = (0..2).map { g ->
-            val options = POOL.filter { it.group == g && !(it.id == "goal_1" && c.player.position == Position.DEFENSOR) }
+            val options = POOL.filter { it.group == g && c.mode in it.modes && !(it.id == "goal_1" && c.player.position == Position.DEFENSOR) }
             options[rng.nextInt(options.size)]
         }
         return c.copy(board = c.board.copy(missionDay = today, missions = picks.map { MissionState(it.id, Metrics.get(c, it.metric)) }))

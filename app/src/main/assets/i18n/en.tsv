@@ -1860,3 +1860,738 @@ Activo · quedan {0} días	Active · {0} days left
 Activo · queda 1 día	Active · 1 day left
 Lo que es para siempre cuesta muchos sueldos: ahorra, o alquila por unos días mientras juntas.	Forever items cost many salaries: save up, or rent for a few days while you do.
  Lo hiciste perfecto: esta jugada no te resta nota.	 You did it perfectly: this play doesn't cost you rating.
+Director técnico	Manager
+Jugador	Player
+Tu historia	Your story
+Entrenas, juegas tus jugadas con los dedos y te ganas el puesto.	You train, play your chances with your fingers and earn your place.
+Armas el once, eliges la táctica, fichas y decides desde el banco.	You pick the eleven, choose the tactics, sign players and decide from the bench.
+Tu idea de juego	Your idea of the game
+Filosofía	Philosophy
+Empiezas a los 35 años. No hay estadísticas tuyas: lo que cuenta es el plantel, la táctica y lo que decides.	You start at 35. There are no stats of your own: what counts is the squad, the tactics and what you decide.
+Ataque total	All-out attack
+Tus equipos atacan un poco mejor y defienden un poco peor. El público se enamora rápido.	Your teams attack a bit better and defend a bit worse. The crowd falls in love fast.
+Equilibrio	Balance
+Sin sesgos: todo depende del plantel y de tus decisiones.	No bias: it all comes down to the squad and your decisions.
+Orden y contra	Order and counter
+Tus equipos defienden mejor y atacan menos. Las dirigencias duermen tranquilas.	Your teams defend better and attack less. Boards sleep soundly.
+Cantera	Academy
+Los jóvenes (hasta 23 años) mejoran más rápido contigo y las promociones de juveniles salen mejores.	Young players (up to 23) improve faster with you and academy graduates come up better.
+Ropa	Clothes
+Traje	Suit
+Buzo del club	Club tracksuit
+Campera	Jacket
+Dirigir un club real	Manage a real club
+Un club chico de una liga amateur inventada. Hay que subirlo categoría por categoría.	A small club in a made-up amateur league. You have to take it up, division by division.
+Elige un continente, una liga y un club real (en Argentina, también de las divisiones de abajo). Te dan su plantel de verdad, un presupuesto y un objetivo.	Choose a continent, a league and a real club (in Argentina, lower divisions too). You get its real squad, a budget and an objective.
+La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Cumple y seguís; falla dos veces y te echan.	The board sets you an objective based on the club's size and a transfer budget. Deliver and you stay; fail twice and you're out.
+DT · {0} · temporada {1} · dirigencia {2}	Manager · {0} · season {1} · board {2}
+Defensiva	Defensive
+Bloque bajo y pocos riesgos: cuesta que te lleguen, cuesta llegar.	Low block and few risks: hard to get at you, hard to get forward.
+Equilibrada	Balanced
+Lo que da el plantel, sin forzar nada.	What the squad gives, without forcing anything.
+Ofensiva	Attacking
+Todos arriba: más goles de un lado y del otro.	Everyone forward: more goals at both ends.
+Baja	Low
+Esperar atrás. Casi no cansa.	Sit back. Barely tiring.
+Media	Medium
+Presionar en el medio.	Press in midfield.
+Alta	High
+Ahogar al rival en su campo. Rinde, pero el equipo llega fundido al final.	Smother them in their half. It works, but the team is spent by the end.
+Arquero	Goalkeeper
+Arqueros	Goalkeepers
+Defensores	Defenders
+Mediocampistas	Midfielders
+Delanteros	Forwards
+ARQ	GK
+Ataque	Attack
+Definición y circulación: mejoran medios y delanteros.	Finishing and passing: midfielders and forwards improve.
+Defensa	Defence
+Líneas y coberturas: mejoran defensores y arquero.	Lines and cover: defenders and goalkeeper improve.
+Físico	Fitness
+Series y gimnasio: hoy cansa, en los partidos rinde.	Drills and gym: tiring today, it pays off in matches.
+Táctica	Tactics
+Pizarra y video: el equipo se conoce más (cohesión).	Whiteboard and video: the team gets to know itself (cohesion).
+Regenerativo	Recovery
+Pileta, masajes y descanso: recupera energía.	Pool, massages and rest: energy comes back.
+Preparador físico	Fitness coach
+Para siempre: el plantel recupera 3 de energía extra cada noche.	Forever: the squad recovers 3 extra energy every night.
+Analista de video	Video analyst
+Para siempre: los entrenamientos tácticos rinden el doble y antes del partido ves el plan del rival.	Forever: tactical sessions pay double and before the match you see the opponent's plan.
+Ojeador	Scout
+Para siempre: el mercado muestra 4 jugadores más y todos un 10% más baratos.	Forever: the market shows 4 more players and all of them 10% cheaper.
+Psicólogo deportivo	Sports psychologist
+Para siempre: las charlas de vestuario rinden más y el ánimo cae menos al perder.	Forever: dressing-room talks work better and morale drops less after a loss.
+Curso de táctica avanzada	Advanced tactics course
+Para siempre: un cambio de táctica en pleno partido se asimila en 2 minutos en vez de 5.	Forever: a tactical change mid-match sinks in within 2 minutes instead of 5.
+Entrenador de arqueros	Goalkeeping coach
+Para siempre: tu arquero titular rinde 2 puntos más en los partidos.	Forever: your starting goalkeeper performs 2 points better in matches.
+Se suma al cuerpo técnico: {0}.	Joins the staff: {0}.
+Hacer un buen papel	Put in a good showing
+Salir campeón	Win the title
+Pelear el ascenso	Fight for promotion
+Terminar entre los {0} primeros	Finish in the top {0}
+Terminar en la mitad superior	Finish in the top half
+Mantener la categoría	Avoid relegation
+Alejarse del fondo	Stay clear of the bottom
+Trabajo de ataque: los de arriba se van contentos.	Attacking work: the forwards go home happy.
+Trabajo defensivo: la línea se mueve junta.	Defensive work: the back line moves as one.
+Doble turno físico. Mañana les va a doler.	Double fitness session. They'll feel it tomorrow.
+Pizarra y video: el equipo se conoce un poco más.	Whiteboard and video: the team knows itself a bit better.
+Pileta y masajes. Energía recuperada.	Pool and massages. Energy restored.
+Ya es la {0}ª vez esta semana: rinde menos.	That's the {0}th time this week: it pays less.
+{0} se lesionó entrenando: {1} días afuera.	{0} got injured in training: {1} days out.
+{0} pide hablar	{0} wants a word
+"Profe, los chicos están fundidos. ¿Mañana libre?"	"Boss, the lads are spent. Day off tomorrow?"
+Día libre mañana	Day off tomorrow
+Se entrena igual	We train anyway
+El plantel te lo agradece. Mañana vuelven con otra cara.	The squad thanks you. Tomorrow they come back with a different face.
+Nadie protesta en voz alta. La dirigencia aprueba la mano dura.	Nobody complains out loud. The board approves of the firm hand.
+Un periodista insiste	A journalist insists
+Te preguntan por tu futuro y por los rumores de otros clubes.	They ask about your future and the rumours from other clubs.
+Me quedo acá	I'm staying here
+El fútbol es así	That's football
+La hinchada lo lee al otro día. Te quieren un poco más.	The fans read it the next day. They love you a bit more.
+Dejaste la puerta abierta. Los dirigentes de otros clubes toman nota.	You left the door open. Other clubs' directors take note.
+La barra pide ataque	The ultras want attack
+Un grupo de hinchas te espera a la salida: quieren un equipo más ofensivo.	A group of fans waits for you outside: they want a more attacking team.
+Les doy la razón	I agree with them
+El equipo lo armo yo	I pick the team
+Prometiste un equipo que vaya al frente. La táctica quedó en ofensiva.	You promised a team that goes forward. The tactics are now attacking.
+Fuiste claro: las decisiones son tuyas.	You were clear: the decisions are yours.
+{0} está enojado	{0} is angry
+No viene jugando y lo hizo saber en el vestuario.	He hasn't been playing and let the dressing room know.
+Hablo con él	I talk to him
+Que se gane el puesto	Let him earn his place
+Una charla larga. Se fue más tranquilo.	A long talk. He left calmer.
+El resto del vestuario entendió el mensaje.	The rest of the dressing room got the message.
+Llamado del presidente	Call from the chairman
+"Quiero ver a {0} en el equipo. La gente lo pide."	"I want to see {0} in the team. The people are asking for him."
+Le hago caso	I'll do as he says
+Yo decido quién juega	I decide who plays
+Prometiste darle minutos. El presidente cuelga contento.	You promised him minutes. The chairman hangs up happy.
+Silencio del otro lado del teléfono. El vestuario, en cambio, te respalda.	Silence on the other end of the line. The dressing room, though, backs you.
+Primer partido en el banco	First match on the bench
+Dirigiste a {0} ante {1}: {2}-{3}.	You managed {0} against {1}: {2}-{3}.
+Primera victoria como DT	First win as a manager
+Le ganaste a {0}. El vestuario te mira distinto.	You beat {0}. The dressing room looks at you differently.
+{0} victorias como DT	{0} wins as a manager
+Ya son {0} partidos ganados desde el banco.	That's {0} matches won from the bench.
+Te echaron	You've been sacked
+{0} te despide {1}. Te pagan {2} y te desean suerte. Hay clubes que ya preguntan por ti.	{0} sacks you {1}. They pay you {2} and wish you luck. Clubs are already asking about you.
+a mitad de temporada	mid-season
+al terminar la temporada	at the end of the season
+{0} gana la {1} contigo en el banco. La ciudad no duerme.	{0} wins the {1} with you on the bench. The city doesn't sleep.
+{0} terminó {1}º ({2}G {3}E {4}P). El objetivo era: {5}.	{0} finished {1}th ({2}W {3}D {4}L). The objective was: {5}.
+Cumplido: la dirigencia está contenta.	Done: the board is happy.
+No se cumplió: la dirigencia no está contenta.	Not done: the board is not happy.
+La dirigencia quiere que sigas, con aumento.	The board wants you to stay, with a raise.
+Te ofrecen seguir, sin aumento.	They offer you to stay, without a raise.
+{0} se quedó sin DT y te quiere ya, para lo que queda de la temporada.	{0} has no manager and wants you now, for the rest of the season.
+Te quieren en {0}: {1}.	They want you in {0}: {1}.
+Un club más grande: {0}.	A bigger club: {0}.
+{0} te ofrece su banco.	{0} offers you its bench.
+Sigues en {0} hasta la temporada {1}.	You stay at {0} until season {1}.
+Nuevo banco: {0}	New bench: {0}
+Después de salir de {0}, firmas con {1} ({2}). Objetivo: {3}. Presupuesto: {4}.	After leaving {0}, you sign with {1} ({2}). Objective: {3}. Budget: {4}.
+Dejas {0} y firmas con {1} ({2}). Objetivo: {3}. Presupuesto: {4}.	You leave {0} and sign with {1} ({2}). Objective: {3}. Budget: {4}.
+Rechazaste las ofertas: sigues en {0}.	You turned down the offers: you stay at {0}.
+Retiros	Retirements
+{0} ({1}) se retira.	{0} ({1}) retires.
+Suben {0} juveniles.	{0} youngsters come up.
+Temporada {0}	Season {0}
+Objetivo de la dirigencia: {0}. Presupuesto: {1}.	Board objective: {0}. Budget: {1}.
+Fichaje: {0}	Signing: {0}
+{0} ({1}, {2} años) llega desde {3} por {4}.	{0} ({1}, {2} years old) arrives from {3} for {4}.
+{0} ({1}, {2} años) llega por {3}.	{0} ({1}, {2} years old) arrives for {3}.
+Fichaste a {0} por {1}.	You signed {0} for {1}.
+Venta: {0}	Sale: {0}
+{0} se va por {1}. El presupuesto sube.	{0} leaves for {1}. The budget goes up.
+Vendiste a {0} por {1}.	You sold {0} for {1}.
+Juvenil: {0}	Youngster: {0}
+{0} ({1} años, {2}) sube al primer equipo.	{0} ({1} years old, {2}) joins the first team.
+{0} sube de la cantera.	{0} comes up from the academy.
+arquero	goalkeeper
+defensor	defender
+mediocampista	midfielder
+delantero	forward
+Sales con un {0}, mentalidad {1} y presión {2}.	You start with a {0}, {1} mentality and {2} pressing.
+Te están pasando por arriba	They're running all over you
+El rival domina y llega por las bandas. El ayudante te mira.	They dominate and get at you down the flanks. Your assistant looks at you.
+Cerrar las bandas	Close the flanks
+Los laterales no pasan de mitad de cancha: más defensa, menos ataque, 15 minutos.	The full-backs stay in your half: more defence, less attack, for 15 minutes.
+Presionar más arriba	Press higher
+Ir a buscarlos a su campo: más ataque, se cansa el equipo.	Go get them in their half: more attack, the team tires.
+Aguantar	Hold on
+El plan es el plan. Ya va a pasar.	The plan is the plan. It'll pass.
+{0} pide el cambio	{0} asks to come off
+Está al {0}% de energía. Si sigue, rinde menos y se puede romper.	He's at {0}% energy. If he stays on, he does less and might break down.
+Cambiarlo ahora	Sub him now
+Entra el mejor del banco en su puesto.	The best bench option in his position comes on.
+Que aguante	Let him hold on
+Diez minutos más. Un riesgo.	Ten more minutes. A risk.
+Vas perdiendo {0}-{1}	You're losing {0}-{1}
+Queda poco. ¿Qué haces?	Not long left. What do you do?
+Todo al ataque	All-out attack
+Mentalidad ofensiva y todos arriba: más goles de un lado y del otro.	Attacking mentality and everyone forward: more goals at both ends.
+Un delantero por un defensor	A forward for a defender
+Cambio ofensivo con lo que hay en el banco.	An attacking sub with what's on the bench.
+Mantener el plan	Stick to the plan
+Confías en lo que trabajaste.	You trust what you worked on.
+Ganas por uno	You lead by one
+Faltan {0} minutos. ¿Cierras el partido?	{0} minutes left. Do you shut the game down?
+Cinco atrás	Five at the back
+Bloque bajo: cuesta mucho que te lleguen, no atacas más.	Low block: very hard to get at you, no more attacking.
+Seguir jugando	Keep playing
+Si entra el segundo, se termina.	If the second goes in, it's over.
+Perder tiempo	Waste time
+El partido se corta cada dos minutos. El árbitro puede amonestar.	The game stops every two minutes. The referee may book someone.
+Empate en el final	Level at the end
+Un punto en la mano o tres en juego.	One point in hand or three on the line.
+Ir a buscarlo	Go for it
+Todos arriba hasta el final.	Everyone forward until the end.
+Asegurar el punto	Secure the point
+Que no pase nada.	Let nothing happen.
+Como venimos	As we are
+Tu capitán discute con el árbitro	Your captain argues with the referee
+{0} ya le avisó una vez.	{0} has already warned him once.
+Calmarlo	Calm him down
+Lo llamas al costado. Se enfría.	You call him over. He cools off.
+Dejarlo	Let him be
+Que presione al árbitro. Puede ver la amarilla.	Let him pressure the referee. He might see yellow.
+El 10 rival está encendido	Their number 10 is on fire
+Cada pelota que agarra es peligro.	Every ball he gets is danger.
+Marca personal	Man-marking
+Un volante lo sigue a todos lados: menos ataque tuyo.	A midfielder follows him everywhere: less attack for you.
+Que lo cuide la línea	Let the line handle him
+Patada a tiempo	A timely kick
+Que sepa que está en un partido. Lo frena un rato; puede costar una amarilla.	Let him know he's in a match. Slows him down a while; may cost a yellow.
+Desde el banco: {0}.	From the bench: {0}.
+{0} se queda tirado y pide el cambio. Parece que serán {1} días.	{0} is down and asks to come off. Looks like {1} days.
+Entra {0} por {1}.	{0} comes on for {1}.
+Sin cambios: {0} sigue con {1}.	No subs left: {0} carries on with {1}.
+¡Segunda amarilla para {0}! {1} se queda con {2}.	Second yellow for {0}! {1} are down to {2}.
+Amarilla para {0}.	Yellow card for {0}.
+{0} no da más: se lesiona. {1} días.	{0} can't go on: he's injured. {1} days.
+Entra {0}.	{0} comes on.
+No queda con qué cambiar.	Nothing left to change with.
+Cambio desde el banco: {0}, {1}, presión {2}.	Change from the bench: {0}, {1}, {2} pressing.
+El equipo se reacomoda.	The team reshuffles.
+Cambio en {0}: entra {1}, sale {2}.	Substitution for {0}: {1} on, {2} off.
+Calma	Calm
+Bajar la ansiedad. Recupera un poco de energía.	Lower the anxiety. Recovers a bit of energy.
+Motivar	Motivate
+Palabras justas: el equipo sale con más ganas.	The right words: the team comes out hungrier.
+Sacudir el vestuario	Shake up the dressing room
+Un grito a tiempo. Rinde si van perdiendo y el ánimo aguanta; si no, se cierran.	A timely shout. Works if they're losing and morale holds; otherwise they shut down.
+Bajaste el ritmo del vestuario. Salen con las piernas un poco más frescas.	You slowed the dressing room down. They come out with slightly fresher legs.
+Palabras justas. Salen con ganas.	The right words. They come out hungry.
+Nadie entendió el enojo: iban ganando. Salen confundidos.	Nobody understood the anger: they were winning. They come out confused.
+Gritaste. El vestuario se cerró: salen con la cabeza gacha.	You shouted. The dressing room shut down: they come out with heads down.
+Un grito a tiempo. Salen a comerse la cancha.	A timely shout. They come out to eat the pitch.
+Los sacudiste. Salen enchufados.	You shook them. They come out switched on.
+Partido redondo desde el banco.	A perfect match from the bench.
+Un trabajo correcto.	A decent job.
+Faltó algo desde el banco.	Something was missing from the bench.
+La dirigencia tomó nota.	The board took note.
+Haz un entrenamiento táctico	Do a tactical session
+Haz 2 entrenamientos tácticos	Do 2 tactical sessions
+Gana un partido sin recibir goles	Win a match without conceding
+Que tu equipo marque 3 goles	Have your team score 3 goals
+Primera desde el banco	First one from the bench
+Gana tu primer partido como DT.	Win your first match as a manager.
+Primer fichaje	First signing
+Ficha a un jugador para tu equipo.	Sign a player for your team.
+Sube un juvenil al primer equipo.	Bring a youngster up to the first team.
+TU CLUB	YOUR CLUB
+Esto es lo que te toca dirigir. El resto lo decides tú.	This is what you get to manage. The rest is up to you.
+Director técnico · {0} años · {1}	Manager · {0} years old · {1}
+Objetivo: {0}	Objective: {0}
+Presupuesto para fichar: {0}	Transfer budget: {0}
+Tu sueldo: {0} por mes · contrato hasta la temporada {1}.	Your wage: {0} a month · contract until season {1}.
+Plantel: {0} jugadores · ataque {1} · defensa {2}	Squad: {0} players · attack {1} · defence {2}
+Formación de arranque: {0}. La cambias en EQUIPO.	Starting formation: {0}. Change it in TEAM.
+Son {0} pantallas cortas con lo fundamental: la dirigencia, los entrenamientos del plantel, el once y la táctica, cómo se dirige un partido, el mercado y las ofertas. Después lo puedes volver a ver desde la pestaña Equipo.	{0} short screens with the essentials: the board, squad training, the eleven and tactics, how to manage a match, the market and offers. You can watch it again later from the Team tab.
+Diriges un club. La dirigencia te pone un objetivo por temporada (salir campeón, pelear el ascenso, mantener la categoría…) y un presupuesto para fichar.	You manage a club. The board sets you an objective each season (win the title, fight for promotion, avoid relegation…) and a transfer budget.
+La confianza de la dirigencia sube cuando ganas lo que se esperaba (y más cuando ganas lo que no) y baja cuando pierdes partidos que debías ganar. Por debajo de 20, te echan. Si te echan, otros clubes te llaman.	The board's trust rises when you win what was expected (and more when you win what wasn't) and drops when you lose matches you should have won. Below 20, you're sacked. If you're sacked, other clubs call.
+En HOY eliges el plan de entrenamiento del plantel: ataque, defensa, físico, táctica o regenerativo. No hay minijuego: el día pasa.	In TODAY you choose the squad's training plan: attack, defence, fitness, tactics or recovery. No minigame: the day goes by.
+Cada plan mejora de a poco a los jugadores de su línea (los jóvenes mejoran más) y gasta energía. Repetir el mismo plan en la semana rinde menos.	Each plan slowly improves the players in its line (young players improve more) and costs energy. Repeating the same plan within the week pays less.
+La energía del plantel importa: un jugador fundido rinde menos y se lesiona. Antes de un partido conviene un día regenerativo.	Squad energy matters: a spent player does less and gets injured. A recovery day before a match is a good idea.
+El once y la táctica	The eleven and the tactics
+En EQUIPO armas el once sobre la cancha: tocas un titular y después al suplente que entra en su lugar. Con «Auto» se arma solo con los mejores disponibles.	In TEAM you set the eleven on the pitch: tap a starter and then the sub who takes his place. "Auto" picks the best available on its own.
+Eliges la formación (4-4-2, 4-3-3, 3-5-2…), la mentalidad (defensiva, equilibrada, ofensiva) y la presión (baja, media, alta). La presión alta rinde pero cansa.	You choose the formation (4-4-2, 4-3-3, 3-5-2…), the mentality (defensive, balanced, attacking) and the pressing (low, medium, high). High pressing works but tires.
+La cohesión es cuánto se conoce el equipo: sube con los entrenamientos tácticos y los partidos, baja con cada fichaje.	Cohesion is how well the team knows itself: it rises with tactical sessions and matches, and drops with every signing.
+Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios.	You watch the match on the board with the commentary below. From the bench you can change tactics at any time (the team takes a few minutes to adjust) and make up to 5 substitutions.
+En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada una rinde distinto según cómo va el partido y el ánimo.	At half-time you choose the talk: calm, motivate or shake up the dressing room. Each works differently depending on the score and morale.
+En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.	At key moments the match pauses and you decide: close the flanks, go for the equaliser, sub a spent player, waste time… What you choose changes what happens.
+Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.	At the end you get a manager rating based on what was expected of your team and what you got.
+Mercado y cuerpo técnico	Market and staff
+El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada. Fichas con el presupuesto del club y vendes para juntar más.	The market opens in the first week, for two weeks mid-season and in pre-season. You sign with the club's budget and sell to raise more.
+Una vez por ventana puedes subir un juvenil de la cantera, gratis.	Once per window you can bring up a youngster from the academy, for free.
+Con tu propio sueldo (no con el del club) contratas cuerpo técnico: preparador físico, analista, ojeador, psicólogo, cursos. Son para siempre.	With your own wage (not the club's) you hire staff: fitness coach, analyst, scout, psychologist, courses. They're forever.
+Temporada, copas y ofertas	Season, cups and offers
+Al terminar la temporada la dirigencia revisa el objetivo. Si tu contrato vence, te ofrecen renovar (o no). Si hiciste una gran campaña, llaman clubes más grandes.	At the end of the season the board reviews the objective. If your contract ends, they offer a renewal (or not). If you had a great campaign, bigger clubs call.
+A mitad de temporada también hay revisión: muy abajo y sin confianza, te echan; muy arriba, te tientan. ¡Suerte!	Mid-season there's a review too: too low and without trust, you're sacked; too high, you get tempted. Good luck!
+DT sin club · {0}	Manager without a club · {0}
+DT de {0} · {1}	Manager of {0} · {1}
+EQUIPO	TEAM
+MERCADO	MARKET
+Dirigencia	Board
+Hinchada	Fans
+Cohesión	Cohesion
+Objetivo: {0} · presupuesto {1}	Objective: {0} · budget {1}
+Estilo: {0} · ataque {1} · defensa {2}	Style: {0} · attack {1} · defence {2}
+Tu once: {0} · ataque {1} · defensa {2}	Your eleven: {0} · attack {1} · defence {2}
+Un titular con poca energía. Revisa el once en EQUIPO.	One starter is low on energy. Check the eleven in TEAM.
+{0} titulares con poca energía. Revisa el once en EQUIPO.	{0} starters are low on energy. Check the eleven in TEAM.
+¿Qué entrena el plantel hoy?	What does the squad train today?
+Energía media del plantel: {0}.	Average squad energy: {0}.
+Están cansados: un regenerativo les vendría bien.	They're tired: a recovery day would do them good.
+Cada plan mejora a una parte del equipo y gasta energía.	Each plan improves a part of the team and costs energy.
+TE ECHARON	YOU'VE BEEN SACKED
+TE TIENTAN	THEY'RE TEMPTING YOU
+TE LLAMAN	THEY'RE CALLING
+Te quedaste sin club. Estos quieren tu firma: elige dónde seguir.	You're without a club. These want your signature: choose where to go on.
+Se termina tu contrato. Lee cada propuesta con calma.	Your contract is ending. Read each proposal calmly.
+Otros clubes quieren que los dirijas. Puedes quedarte donde estás.	Other clubs want you to manage them. You can stay where you are.
+Nadie llama todavía. Avanza un día: las ofertas llegan.	Nobody's calling yet. Move a day forward: the offers come.
+{0} · ataque {1} · defensa {2}	{0} · attack {1} · defence {2}
+{0} por mes · hasta T{1} · {2} por victoria	{0} a month · until S{1} · {2} per win
+No firmo (sigo un año más igual)	I won't sign (I stay a year anyway)
+Contrato de DT	Manager's contract
+Once	Eleven
+Plantel	Squad
+{0} · {1} · presión {2}	{0} · {1} · {2} pressing
+Ataque {0} · defensa {1} · cohesión {2}	Attack {0} · defence {1} · cohesion {2}
+Auto	Auto
+Toca un titular y después al suplente que entra en su lugar.	Tap a starter and then the sub who takes his place.
+Sale {0}: elige quién entra.	{0} off: choose who comes on.
+Banco ({0})	Bench ({0})
+Formación	Formation
+Mentalidad	Mentality
+Presión	Pressing
+{0} años	{0} years old
+lesionado {0} d	injured {0} d
+suspendido	suspended
+{0} amarilla	{0} yellow
+{0} amarillas	{0} yellows
+{0} gol	{0} goal
+{0} goles	{0} goals
+juvenil	youngster
+energía	energy
+{0} jugadores · {1} lesionados · {2} suspendidos	{0} players · {1} injured · {2} suspended
+El borde verde marca a los titulares. El número grande es el nivel; el de la derecha, la energía.	The green border marks the starters. The big number is the level; the one on the right, the energy.
+Filosofía: {0}	Philosophy: {0}
+Prestigio {0}	Prestige {0}
+{0} partidos dirigidos · {1} club	{0} matches managed · {1} club
+{0} partidos dirigidos · {1} clubes	{0} matches managed · {1} clubs
+Prima: {0} por partido ganado.	Bonus: {0} per match won.
+Objetivo de la temporada: {0}.	Season objective: {0}.
+Cuerpo técnico	Staff
+Todavía no contrataste a nadie. Se compra en MERCADO con tu sueldo.	You haven't hired anyone yet. You buy it in MARKET with your wage.
+Presupuesto del club	Club budget
+Tu dinero	Your money
+Ventana abierta: {0}.	Window open: {0}.
+queda 1 día	1 day left
+quedan {0} días	{0} days left
+Ventana cerrada. Abre la primera semana, a mitad de temporada y en la pretemporada.	Window closed. It opens in the first week, mid-season and in pre-season.
+Fichar	Sign
+Vender	Sell
+Vuelve cuando abra la ventana.	Come back when the window opens.
+No hay nadie a tu alcance en esta ventana.	Nobody within your reach in this window.
+Plantel completo ({0}). Vende antes de fichar.	Squad full ({0}). Sell before signing.
+Se cobra el 60% de lo que vale. No puedes bajar de {0} jugadores.	You get 60% of the value. You can't go below {0} players.
+Una vez por ventana puedes subir un juvenil de la cantera, gratis. Sale con el nivel de un pibe de tu club.	Once per window you can bring up a youngster from the academy, for free. He comes up at the level of a kid from your club.
+Una vez por ventana puedes subir un juvenil de la cantera, gratis. Sale con el nivel de un pibe de tu club (y un poco más, por tu filosofía).	Once per window you can bring up a youngster from the academy, for free. He comes up at the level of a kid from your club (and a bit more, thanks to your philosophy).
+Subir un juvenil	Bring up a youngster
+Ya subiste uno en esta ventana.	You already brought one up this window.
+Tus juveniles	Your youngsters
+Se paga con tu sueldo, no con el presupuesto del club. Es para siempre.	Paid with your wage, not the club's budget. It's forever.
+✔ En tu cuerpo técnico	✔ On your staff
+Contratar · {0}	Hire · {0}
+{0}G {1}E {2}P	{0}W {1}D {2}L
+{0}G {1}E {2}P · {3}º	{0}W {1}D {2}L · {3}th
+El analista: {0} ataca {1} y defiende {2}.	The analyst: {0} attacks at {1} and defends at {2}.
+Presionan arriba: una presión baja y pelotazos los descolocan.	They press high: low pressing and long balls unsettle them.
+Viven del contragolpe: cuidado con irse todos arriba.	They live off the counter: careful about sending everyone forward.
+Les gusta la pelota: presión alta para incomodarlos.	They like the ball: high pressing to unsettle them.
+Juegan fuerte: con un árbitro estricto se quedan con diez.	They play rough: with a strict referee they end up with ten.
+Se encierran: hay que mover la pelota rápido y tirar de afuera.	They sit deep: move the ball quickly and shoot from outside.
+Tu once	Your eleven
+Ataque {0} · defensa {1} · probabilidad de ganar {2}%	Attack {0} · defence {1} · chance of winning {2}%
+Se espera que saques {0} puntos de este partido. Lo que saques de más suma con la dirigencia; lo que saques de menos, resta.	You're expected to take {0} points from this match. Anything above counts with the board; anything below, counts against.
+Retocar el once	Tweak the eleven
+Decisión del banco · {0}	Bench decision · {0}
+¿Qué les dices?	What do you tell them?
+Ver el resumen	See the summary
+Dominio	Control
+Cambios ({0})	Subs ({0})
+TÁCTICA	TACTICS
+El equipo tarda unos minutos en asimilar un cambio: no la toques cada dos minutos.	The team takes a few minutes to adjust to a change: don't touch it every two minutes.
+Sin cambios	No changes
+Aplicar	Apply
+CAMBIOS	SUBSTITUTIONS
+Quedan {0}.	{0} left.
+Toca quién sale.	Tap who comes off.
+Sale {0}: toca quién entra.	{0} off: tap who comes on.
+En cancha	On the pitch
+Banco	Bench
+{0} · nivel {1}	{0} · level {1}
+amarilla	yellow card
+Elegir otro	Choose another
+Tu nota como DT	Your rating as manager
+Se esperaban {0} puntos; sacaste {1}.	{0} points were expected; you took {1}.
+La dirigencia aplaude.	The board applauds.
+La dirigencia frunce el ceño.	The board frowns.
+Dentro de lo previsto.	As expected.
+Figura: {0}	Star: {0}
+Tus decisiones	Your decisions
+Lo que pasó	What happened
+Tus jugadores	Your players
+roja	red card
+Entretiempo	Half-time
+Promesa	Prospect
+Joven	Young
+En su mejor momento	In his prime
+Experimentado	Experienced
+Veterano	Veteran
+Reflejos	Reflexes
+Juego aéreo	Aerial game
+Con los pies	With the feet
+Achique	Narrowing the angle
+Marca	Marking
+Velocidad	Pace
+Salida	Build-up
+Pase	Passing
+Visión	Vision
+Resistencia	Stamina
+Definición	Finishing
+Regate	Dribbling
+Gato	Cat
+Atajadas imposibles abajo. Sufre con los centros.	Impossible saves down low. Struggles with crosses.
+Dueño del área	Owner of the box
+Sale a todo lo que vuela y manda a la defensa.	Comes for everything in the air and bosses the defence.
+Líbero	Sweeper keeper
+Juega lejos del arco y saca con los pies.	Plays far off his line and starts play with his feet.
+Pared	Wall
+En el mano a mano se agranda.	Grows in one-on-ones.
+Muro	Wall
+No pasa nadie. Con la pelota, lo justo.	Nobody gets past. With the ball, just enough.
+Torre	Tower
+Gana todo por arriba, en las dos áreas.	Wins everything in the air, in both boxes.
+Lateral volador	Flying full-back
+Sube y baja toda la banda.	Up and down the whole flank.
+Salida limpia	Clean build-up
+El primer pase sale siempre bien.	The first pass always comes out right.
+Cerebro	Brain
+El equipo juega al ritmo que él marca.	The team plays at the tempo he sets.
+Enganche	Playmaker
+Ve el pase que nadie ve.	Sees the pass nobody else sees.
+Recuperador	Ball-winner
+Corta, muerde y entrega corto.	Cuts out, bites and plays it short.
+Motor	Engine
+Corre los 90 minutos como si fueran 10.	Runs the 90 minutes as if they were 10.
+Killer del área	Box killer
+Dos toques y adentro. No lo busques fuera del área.	Two touches and it's in. Don't look for him outside the box.
+Velocista	Speedster
+Al espacio es imparable.	Unstoppable into space.
+Gambeteador	Dribbler
+Encara siempre, a veces de más.	Always takes players on, sometimes too much.
+Nueve de referencia	Target man
+Aguanta, baja la pelota y gana por arriba.	Holds it up, brings it down and wins it in the air.
+Zurdo	Left-footed
+Pegada	Powerful shot
+Líder	Leader
+Pulmón	Lungs
+Temperamental	Hot-headed
+De cristal	Injury-prone
+Cabeceador	Header
+Frío en el área	Cool in the box
+Trabajador	Hard worker
+Pícaro	Cunning
+Tiros libres	Free kicks
+Lento al arrancar	Slow starter
+Nivel global	Overall level
+Potencial	Potential
+Puede llegar más arriba si juega y entrena.	Can go higher if he plays and trains.
+Ya está en su techo.	Already at his ceiling.
+Forma de jugar	Playing style
+Atributos	Attributes
+Viene de {0}	Comes from {0}
+Precio: {0}	Price: {0}
+no te alcanza	you can't afford it
+Fichar por {0}	Sign for {0}
+Se vende por {0}	Sells for {0}
+Vender por {0}	Sell for {0}
+Lesionado: {0} días.	Injured: {0} days.
+Suspendido para el próximo partido.	Suspended for the next match.
+{0} partidos y {1} goles esta temporada.	{0} matches and {1} goals this season.
+Subió de tu cantera.	Came up from your academy.
+{0} años · {1}	{0} years old · {1}
+Toca un jugador para ver su ficha: estrellas, forma de jugar y rasgos.	Tap a player to see his card: stars, playing style and traits.
+Se cobra el 60% de lo que vale. No puedes bajar de {0} jugadores. Toca uno: se vende desde su ficha.	You get 60% of the value. You can't go below {0} players. Tap one: he's sold from his card.
+El borde verde marca a los titulares. El número grande es el nivel; el de la derecha, la energía. Toca uno para ver su ficha.	The green border marks the starters. The big number is the level; the one on the right, the energy. Tap one to see his card.
+Toca un titular y después al suplente que entra en su lugar. Un suplente solo: su ficha.	Tap a starter and then the sub who takes his place. A sub on its own: his card.
+Un grande enfrente: un punto sería oro.	A big one in front: a point would be gold.
+Partido para ganar sí o sí: la dirigencia no acepta otra cosa.	A must-win: the board accepts nothing less.
+Parejo: lo decide el banco.	Even: the bench decides it.
+Están {0}º; el rival, {1}º.	You're {0}th; the opponent, {1}th.
+Fecha {0}: {1}	Matchday {0}: {1}
+Ánimo	Morale
+Energía	Energy
+Fair play financiero	Financial fair play
+Control de pérdidas (PSR)	Profit and sustainability rules (PSR)
+Límite salarial de LaLiga	LaLiga salary limit
+Índice de liquidez	Liquidity index
+Licencia de la DFL	DFL licence
+Control de la DNCG	DNCG control
+Cupo de extranjeros	Foreign player quota
+Cupo de no formados en México	Quota of players not trained in Mexico
+Tope salarial de la MLS	MLS salary cap
+Sin control: lo que haya en la caja	No control: whatever is in the till
+Licencia de la federación	Federation licence
+Le aseguras un lugar en el once.	You guarantee him a place in the eleven.
+Va a jugar seguido, pero se lo tiene que ganar.	He'll play often, but he has to earn it.
+Entra desde el banco. Pocos aceptan sin más plata.	He comes off the bench. Few accept without more money.
+Sin club.	No club.
+La ventana está cerrada.	The window is closed.
+Plantel completo: la liga permite {0} inscriptos.	Squad full: the league allows {0} registered players.
+Ya es tuyo.	He's already yours.
+Cupo de extranjeros lleno: la liga permite {0}.	Foreign quota full: the league allows {0}.
+No alcanza el presupuesto: tienes {0}.	Not enough budget: you have {0}.
+Superas el tope de gasto de la temporada ({0}).	You exceed the season spending cap ({0}).
+Con ese sueldo te pasas de la masa salarial ({0} por mes).	With that wage you exceed the wage bill cap ({0} per month).
+Tu club es mucho más grande que el suyo	Your club is much bigger than his
+Tu club es un paso adelante	Your club is a step up
+Sería bajar mucho de nivel	It would be a big step down
+Su club es más grande que el tuyo	His club is bigger than yours
+Vuelve a su país	He returns to his country
+Juega en su país	He plays in his own country
+No conoce tu club: otro continente	He doesn't know your club: another continent
+Cambiar de continente	Changing continent
+Tu liga paga mucho mejor	Your league pays much better
+Su liga es más fuerte que la tuya	His league is stronger than yours
+Tu nombre pesa	Your name carries weight
+Te conocen como DT	They know you as a manager
+Nadie sabe quién eres todavía	Nobody knows who you are yet
+Están arriba en la tabla	You're high in the table
+Están en el fondo	You're at the bottom
+La hinchada enamora	The fans are a draw
+A su edad no quiere irse lejos	At his age he doesn't want to go far
+Juegan una copa internacional	You're playing an international cup
+Un sueldo que no puede rechazar	A wage he can't refuse
+El sueldo que pide	The wage he asks for
+Un poco menos de lo que pide	A bit less than he asks
+Mucho menos de lo que pide	Much less than he asks
+Prima de firma	Signing bonus
+Quiere más años de contrato	He wants more contract years
+Son demasiados años para él	Too many years for him
+Le prometes el puesto	You promise him the spot
+Le prometes el puesto, pero no te cree	You promise him the spot, but he doesn't believe you
+Rotación: lo acepta	Rotation: he accepts it
+Nadie viene para ser suplente	Nobody comes to be a substitute
+Acepta	Accepts
+Caliente	Hot
+Tibio	Lukewarm
+Frío	Cold
+Ya no te atienden el teléfono en esta ventana.	They won't pick up the phone in this window anymore.
+No se pudo cerrar.	The deal couldn't be closed.
+El club quiere más por el pase.	The club wants more for the transfer.
+{0}: solo la plata lo convence.	{0}: only money convinces him.
+Hay que mejorar la oferta.	The offer needs improving.
+Está cerca: un poco más de sueldo o una prima lo cierran.	He's close: a bit more wage or a bonus seals it.
+{0} cortó la negociación: hasta la próxima ventana no hay nada que hablar.	{0} broke off the talks: nothing to discuss until the next window.
+El club	The club
+{0} ni contesta: la oferta les pareció una falta de respeto.	{0} doesn't even reply: they found the offer disrespectful.
+"¿Eso es por el pase o por las medias?", preguntan desde {0}.	"Is that for the transfer or for the socks?", they ask from {0}.
+{0} dice que está lejos. Quieren más.	{0} says it's far off. They want more.
+En {0} se ríen: con eso no se mueve nadie.	At {0} they laugh: nobody moves for that.
+{0} pide un poco más y cierra.	{0} asks for a bit more and closes.
+Casi: {0} quiere ver unos dólares más sobre la mesa.	Almost: {0} wants to see a few more dollars on the table.
+El representante de {0}	{0}'s agent
+{0} corta rápido: "Mi jugador no se mueve por eso."	{0} cuts it short: "My player won't move for that."
+{0}: "Con todo respeto, ¿dónde queda su club?"	{0}: "With all due respect, where is your club?"
+{0} escucha, anota y dice que lo van a pensar. Es un no.	{0} listens, takes notes and says they'll think about it. It's a no.
+"{0} tiene otras ofertas", dicen. Falta bastante.	"{0} has other offers", they say. Still a long way off.
+"Suplente no", fue lo primero que dijeron. Lo demás, casi.	"Not a substitute", was the first thing they said. The rest, almost.
+Le gusta la idea, pero quiere más años de contrato.	He likes the idea, but wants more contract years.
+Le gusta la idea, pero no quiere atarse tanto tiempo.	He likes the idea, but doesn't want to be tied down that long.
+Está cerca. "Mejoren un poco el sueldo y hablamos", dice {0}.	He's close. "Improve the wage a bit and we'll talk", says {0}.
+{0} quiere venir, pero los números todavía no cierran.	{0} wants to come, but the numbers don't add up yet.
+ desde {0}	 from {0}
+¡Hecho! {0} llega{1} por {2}: {3} por mes y {4} {5} de contrato.	Done! {0} arrives{1} for {2}: {3} per month and a {4}-{5} contract.
+{0} dijo que sí. Pase de {1}{2}, {3} {4} y {5} por mes.	{0} said yes. Transfer of {1}{2}, {3} {4} and {5} per month.
+año	year
+años	years
+temporada	season
+temporadas	seasons
+Batacazo de {0}	Upset by {0}
+{0} se come a un grande	{0} eats a giant
+La noche de {0}	{0}'s night
+Goleada de {0}	Rout by {0}
+Festival de goles en {0}	Goal festival in {0}
+{0} no tuvo piedad	{0} showed no mercy
+{0} sigue en la copa	{0} stays in the cup
+Paso firme de {0}	Firm step by {0}
+Tres puntos para {0}	Three points for {0}
+{0} se queda con el partido	{0} takes the match
+{0} acierta otra vez	{0} gets it right again
+Papelón de {0}	Embarrassment for {0}
+{0} regala los puntos	{0} gives the points away
+Silbidos para {0}	Whistles for {0}
+Baile a {0}	{0} get schooled
+Noche negra de {0}	Black night for {0}
+Derrota de {0}	Defeat for {0}
+{0} se lo lleva	{0} takes it
+{0} no encuentra la vuelta	{0} can't find the way
+Reparto de puntos	Points shared
+{0} y {1} no se sacan ventaja	{0} and {1} cancel each other out
+Empate con sabor a poco	A draw that tastes of little
+ Figura: {0}.	 Star man: {0}.
+{0} {1} {2} por {3}.{4}	{0} {1} {2} in {3}.{4}
+la copa	the cup
+{0} {1} {2} por la fecha {3}. Nota del DT: {4}.{5}	{0} {1} {2} on matchday {3}. Manager rating: {4}.{5}
+Rumores en {0}	Rumours at {0}
+La dirigencia de {0} evalúa el futuro de {1}. "Confianza hasta el próximo partido", dicen cerca del presidente.	The board of {0} is weighing up {1}'s future. "Confidence until the next match", say those close to the president.
+Nombres de otros entrenadores empiezan a sonar en {0}. {1}, en la cuerda floja.	Other coaches' names start to circulate in {0}. {1}, on the tightrope.
+{0} afuera de {1}	{0} out of {1}
+{0} deja a {1} sin copa. Ahora, toda la cabeza en la liga.	{0} leaves {1} without a cup. Now, all minds on the league.
+Bombazo de {0}	Blockbuster from {0}
+{0} ya es de {1}	{0} now belongs to {1}
+{0} suma a {1}	{0} adds {1}
+Refuerzo para {0}	Reinforcement for {0}
+{0} firma con {1}	{0} signs with {1}
+Llega {0}	{0} arrives
+ El pase: {0}.	 The fee: {0}.
+{0} ({1}, {2} años) llega a {3}{4}.{5} Lo pidió el DT {6}.	{0} ({1}, {2} years old) arrives at {3}{4}.{5} Manager {6} asked for him.
+{0} deja {1}	{0} leaves {1}
+{0} vende a {1} por {2}. La hinchada se despide con aplausos.	{0} sells {1} for {2}. The fans say goodbye with applause.
+Un pibe de la casa	A homegrown kid
+{0} sube a {1} ({2}) al primer equipo. En la cantera dicen que es de los buenos.	{0} promotes {1} ({2}) to the first team. In the academy they say he's one of the good ones.
+Se cae {0}	{0} falls through
+{0} no viene	{0} isn't coming
+Portazo de {0}	Door slammed by {0}
+su club	his club
+Las charlas entre {0} y {1} por {2} se rompieron. "No hubo acuerdo", dicen las partes.	Talks between {0} and {1} over {2} broke down. "No agreement", say both sides.
+{0} seguirá en {1}: {2} no llegó a lo que pedían.	{0} will stay at {1}: {2} didn't reach what they asked.
+Abre el mercado	The market opens
+ Cupo de extranjeros: {0} de {1}.	 Foreign quota: {0} of {1}.
+{0} tiene {1} para gastar. Plantel: {2} de {3}.{4}	{0} has {1} to spend. Squad: {2} of {3}.{4}
+¡{0} campeón!	{0} champions!
+{0} da la vuelta	{0} do the lap of honour
+La liga es de {0}	The league belongs to {0}
+¡{0} asciende!	{0} promoted!
+{0} sube de categoría	{0} go up a division
+¡{0} campeón del {1}!	{0} champions of the {1}!
+¡{0} campeón de {1}!	{0} champions of {1}!
+La copa se queda en {0}	The cup stays in {0}
+{0} El DT {1} ya es historia en {2}.	{0} Manager {1} is now part of {2}'s history.
+{0} echa a {1}	{0} sack {1}
+{0} rescinde el contrato de su director técnico. "Los resultados no acompañaron", dice el comunicado.	{0} terminate their manager's contract. "Results didn't follow", says the statement.
+{0}, nuevo DT de {1}	{0}, new manager of {1}
+{0} presenta a {1}. Objetivo: {2}.	{0} present {1}. Objective: {2}.
+{0} suena en {1}	{0} linked with {1}
+{0} quieren al DT de {1}. En {2} cruzan los dedos.	{0} want the manager of {1}. In {2} they cross their fingers.
+Objetivo cumplido en {0}	Objective met at {0}
+Temporada aprobada para {0}	Season approved for {0}
+Temporada para el olvido en {0}	A season to forget at {0}
+{0}, bajo la lupa	{0}, under scrutiny
+{0} terminó {1}º. El objetivo era {2}.	{0} finished {1}th. The objective was {2}.
+{0} manda con {1} puntos.	{0} lead with {1} points.
+{0} está {1}º, a {2} del líder.	{0} are {1}th, {2} behind the leader.
+ Goleador de {0}: {1} ({2}).	 Top scorer of {0}: {1} ({2}).
+{0} arriba de todos	{0} above everyone
+Semana {0}: {1} líder	Week {0}: {1} top
+Así va la {0}	How the {0} stands
+{0} manda; {1}, {2}º	{0} lead; {1}, {2}th
+Masa salarial excedida	Wage bill exceeded
+Los sueldos del plantel ({0} por mes) superan el tope de la liga ({1}). La dirigencia pide que vendas.	The squad's wages ({0} per month) exceed the league cap ({1}). The board asks you to sell.
+Premio por el título	Prize for the title
+La dirigencia suma {0} al presupuesto de fichajes por ganar {1}.	The board adds {0} to the transfer budget for winning {1}.
+Se van libres	Leaving on free transfers
+{0} no renueva y se va.	{0} doesn't renew and leaves.
+Ascenso a {0}	Promotion to {0}
+{0}G {1}E {2}P en {3}.	{0}W {1}D {2}L in {3}.
+Final ante {0}: {1}-{2}.	Final against {0}: {1}-{2}.
+Torneo {0} de la {1}, temporada {2}.	{0} tournament of the {1}, season {2}.
+{0}G {1}E {2}P, {3} puntos.	{0}W {1}D {2}L, {3} points.
+1 año	1 year
+ Contrato: {0} por mes, {1}.	 Contract: {0} per month, {1}.
+ Prima de firma: {0}.	 Signing bonus: {0}.
+{0} se va por {1}. El presupuesto sube y su sueldo ({2} por mes) deja de pesar.	{0} leaves for {1}. The budget goes up and his wage ({2} per month) no longer weighs.
+Negociación	Negotiation
+Su club: {0}	His club: {0}
+Pide el club	Club asks
+Pide el jugador	Player asks
+{0}/mes	{0}/month
+Intentos: {0} de {1}	Attempts: {0} of {1}
+ · se cansaron	 · they got tired
+Club: {0}	Club: {0}
+Jugador: {0}	Player: {0}
+Lo que dice el ojeador	What the scout says
+Con un ojeador verías qué pesa a favor y en contra antes de ofrecer.	With a scout you'd see what weighs for and against before offering.
+Pase al club	Fee to the club
+Sueldo por mes	Wage per month
+Años de contrato	Contract years
+Sin prima	No bonus
+Rol	Role
+Sale del presupuesto: {0} · tienes {1}	Comes out of the budget: {0} · you have {1}
+Presentar la oferta	Present the offer
+Mejorar la oferta	Improve the offer
+Reglas de la {0}	Rules of the {0}
+Extranjeros	Foreigners
+sin límite	no limit
+{0} de {1}	{0} of {1}
+ (de fuera de Europa)	 (from outside Europe)
+Masa salarial	Wage bill
+{0} de {1} por mes	{0} of {1} per month
+Gastado esta temporada	Spent this season
+{0}. Lo que vendes suma al presupuesto hasta el tope de gasto.	{0}. What you sell adds to the budget up to the spending cap.
+¡ASCENSO!	PROMOTED!
+¡CAMPEONES!	CHAMPIONS!
+{0} gana la {1}	{0} win the {1}
+{0}: {1}	{0}: {1}
+{0} gana el {1}	{0} win the {1}
+copa internacional	international cup
+título	title
+Temporada {0} · {1}	Season {0} · {1}
+{0} lleva a {1} a una categoría más arriba. El pueblo sale a la calle.	{0} takes {1} up a division. The whole town is out on the streets.
+Primer trofeo del año para {0}. La hinchada ya canta su nombre.	First trophy of the year for {0}. The fans already sing his name.
+La vuelta olímpica es de {0}. Un año para enmarcar.	The lap of honour belongs to {0}. A year to frame.
+{0} levanta la copa en {1}. Noche de fiesta.	{0} lifts the cup in {1}. Party night.
+Van {0} en tu vitrina.	That's {0} in your cabinet.
+¡A festejar!	Let's celebrate!
+Vitrina ({0})	Cabinet ({0})
+Todavía vacía. Una copa, una liga o un ascenso van acá.	Still empty. A cup, a league or a promotion go here.
+T{0} · {1}	S{0} · {1}
+hoy	today
+ayer	yesterday
+hace {0} días	{0} days ago
+LA PRENSA	THE PRESS
+Semana {0} · T{1}	Week {0} · S{1}
+Todavía no escriben sobre ti. Dirige un partido y verás.	They don't write about you yet. Manage a match and you'll see.
+Leer todo ›	Read all ›
+Lo que escriben sobre {0}	What they write about {0}
+{0} título	{0} title
+{0} títulos	{0} titles
+Toca un jugador para ver su ficha y sentarte a negociar: el pase con su club, el sueldo y los años con él.	Tap a player to see his card and sit down to negotiate: the fee with his club, the wage and the years with him.
+ · extranjero	 · foreign
+cortaron	broke off
+charla {0}/{1}	talk {0}/{1}
+pide el club	club asks
+Se cobra el 60% de lo que vale y su sueldo deja de pesar en la masa salarial. No puedes bajar de {0} jugadores. Toca uno: se vende desde su ficha.	You get 60% of the value and his wage no longer counts towards the wage bill. You can't go below {0} players. Tap one: he's sold from his card.
+ (extranjero para tu liga)	 (foreign for your league)
+Juega en {0}.	Plays for {0}.
+Pide el club: {0} · pide él: {1} por mes	Club asks: {0} · he asks: {1} per month
+Cortaron la negociación	Talks broken off
+Seguir negociando	Keep negotiating
+Negociar el fichaje	Negotiate the signing
+Cobra {0} por mes, contrato hasta T{1}.	Earns {0} per month, contract until S{1}.
+Cobra {0} por mes.	Earns {0} per month.
+Negociar y las reglas	Negotiating and the rules
+Fichar es sentarse a negociar: le ofreces al club un pase y al jugador un sueldo, años, una prima y un rol. Cada uno contesta con su temperatura (frío, tibio, caliente) y tienes tres intentos por ventana.	Signing means sitting down to negotiate: you offer the club a fee and the player a wage, years, a bonus and a role. Each answers with their temperature (cold, lukewarm, hot) and you have three attempts per window.
+De dónde vienes pesa: un jugador de otro continente que no conoce tu club pide mucho más que uno de tu país; un club grande o un DT con nombre convencen solos. Con ojeador ves qué pesa antes de ofrecer.	Where you come from matters: a player from another continent who doesn't know your club asks for much more than one from your country; a big club or a well-known manager convince on their own. With a scout you see what weighs before offering.
+Cada liga tiene sus reglas: cuántos jugadores se inscriben, cuántos extranjeros, la masa salarial que permite y el tope de gasto de la temporada. Están en MERCADO. Todo el dinero del juego es en dólares (US$).	Every league has its rules: how many players are registered, how many foreigners, the wage bill it allows and the season spending cap. They're in MARKET. All the money in the game is in dollars (US$).
+Si ganas una copa, la liga, un torneo corto o el ascenso, lo festejas en pantalla, el club cobra un premio para fichar y el título va a tu vitrina en HISTORIA.	If you win a cup, the league, a short tournament or promotion, you celebrate it on screen, the club receives a prize to sign players and the title goes to your cabinet in HISTORY.
+US$ {0} mil M	US$ {0} bn
+US$ {0} M	US$ {0} M
+US$ {0} k	US$ {0} k

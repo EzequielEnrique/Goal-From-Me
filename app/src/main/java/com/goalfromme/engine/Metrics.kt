@@ -24,6 +24,11 @@ object Metrics {
     const val PRESS = "press"
     const val PURCHASES = "purchases"
 
+    // Solo en la historia del DT.
+    const val TACTIC_SESSIONS = "tacticSessions"
+    const val SIGNINGS = "signings"
+    const val YOUTH = "youthPromoted"
+
     // Salen de la carrera.
     const val GOALS = "goals"
     const val ASSISTS = "assists"

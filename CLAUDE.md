@@ -19,8 +19,11 @@ Ver `docs/ARQUITECTURA.md` para el detalle. En resumen (`app/src/main/java/com/g
 
 - `model/` datos serializables (`Career` es toda la partida) · `engine/` reglas puras del juego · `world/` ligas y
   clubes reales · `ai/` director de partidos y narrador · `scene/` simulación de jugadas · `data/` guardado y planteles
-  · `audio/` sonido y relator · `i18n/` traducción · `ui/` (+ `hub/`, `match/`, `training/`, `pixel/`) pantallas.
+  · `audio/` sonido · `i18n/` traducción · `ui/` (+ `hub/`, `match/`, `training/`, `dt/`, `pixel/`) pantallas.
 - `GameViewModel.kt` es el único estado de la app; las pantallas llaman a sus acciones.
+- Hay dos historias en la misma `Career` (`mode`): la del jugador (`CareerEngine`, `MatchEngine`) y la del DT
+  (`DtEngine`, `DtMatchEngine`, estado en `Career.dt`). Lo común (tablas, copas, ascensos, mercado de los demás) vive en
+  `CareerEngine` y se reutiliza; `MainActivity` elige las pantallas según el modo.
 
 ## Reglas del proyecto
 

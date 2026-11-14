@@ -12,6 +12,18 @@ object Economy {
 
     fun fmt(v: Long): String = "US$ " + NumberFormat.getIntegerInstance(es).format(v)
 
+    /** Lo mismo, corto, para donde no hay lugar: "US$ 1,2 M", "US$ 350 k", "US$ 900". Siempre en dólares. */
+    fun fmtShort(v: Long): String {
+        val a = kotlin.math.abs(v)
+        val sign = if (v < 0) "-" else ""
+        return when {
+            a >= 1_000_000_000L -> "US$ $sign" + String.format(es, "%.1f", a / 1_000_000_000.0).removeSuffix(",0") + " mil M"
+            a >= 1_000_000L -> "US$ $sign" + String.format(es, "%.1f", a / 1_000_000.0).removeSuffix(",0") + " M"
+            a >= 10_000L -> "US$ $sign" + (a / 1000L) + " k"
+            else -> fmt(v)
+        }
+    }
+
     /** Cuánto paga cada liga respecto de un club "normal" europeo de media tabla (1.0). */
     private val COUNTRY_WAGE = mapOf(
         "Inglaterra" to 1.6, "Arabia Saudita" to 1.6, "España" to 1.2, "Alemania" to 1.1, "Italia" to 1.0, "Francia" to .9,

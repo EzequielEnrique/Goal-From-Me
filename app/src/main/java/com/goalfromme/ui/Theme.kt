@@ -238,9 +238,12 @@ fun ClubBadge(club: Club, size: Dp = 40.dp) {
     }
 }
 
-/** Retrato del jugador en píxeles: se actualiza con cada cambio de look. */
+/**
+ * Retrato en píxeles: se actualiza con cada cambio de look. Con [outfit] >= 0 es el DT y en vez de la camiseta lleva
+ * traje (0), buzo del club (1) o campera (2); la corbata y los detalles van en los colores del club.
+ */
 @Composable
-fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: Int, modifier: Modifier = Modifier) {
+fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: Int, modifier: Modifier = Modifier, outfit: Int = -1) {
     val skin = Color(Palette.skins[look.skin.coerceIn(0, Palette.skins.lastIndex)])
     val hair = Color(Palette.hairColors[look.hairColor.coerceIn(0, Palette.hairColors.lastIndex)])
     val shade = Color(skin.red * .82f, skin.green * .8f, skin.blue * .8f)
@@ -251,10 +254,35 @@ fun PlayerPortrait(look: Appearance, primary: Color, secondary: Color, number: I
         val oy = (size.height - u * g) / 2f
         fun r(x: Float, y: Float, w: Float, h: Float, c: Color) = drawRect(c, Offset(ox + x * u, oy + y * u), Size(w * u, h * u))
         val dark = Color(0xFF1C1512)
-        // Camiseta y cuello.
-        r(2f, 15f, 16f, 5f, primary)
-        r(2f, 15f, 16f, 1f, Color(0x33FFFFFF))
-        r(8f, 15f, 4f, 1f, secondary)
+        when (outfit) {
+            0 -> {
+                // Traje oscuro, camisa blanca y corbata del color del club.
+                r(2f, 15f, 16f, 5f, Color(0xFF1C2333))
+                r(7f, 15f, 6f, 5f, Color(0xFFF2F2EA))
+                r(6f, 15f, 1f, 5f, Color(0xFF2B3550)); r(13f, 15f, 1f, 5f, Color(0xFF2B3550))
+                r(9f, 15.5f, 2f, 4.5f, primary)
+                r(9f, 15.5f, 2f, 1f, secondary)
+            }
+            1 -> {
+                // Buzo del club con cierre.
+                r(2f, 15f, 16f, 5f, primary)
+                r(2f, 15f, 16f, 1f, Color(0x33FFFFFF))
+                r(7f, 15f, 6f, 1f, secondary)
+                r(9.5f, 15f, 1f, 5f, secondary)
+            }
+            2 -> {
+                // Campera oscura con una franja del club.
+                r(2f, 15f, 16f, 5f, Color(0xFF2A2A2E))
+                r(2f, 16f, 16f, 1f, primary)
+                r(9.5f, 15f, 1f, 5f, Color(0xFF55555C))
+            }
+            else -> {
+                // Camiseta y cuello.
+                r(2f, 15f, 16f, 5f, primary)
+                r(2f, 15f, 16f, 1f, Color(0x33FFFFFF))
+                r(8f, 15f, 4f, 1f, secondary)
+            }
+        }
         r(7f, 13f, 6f, 2f, shade)
         // Pelo de atrás (melena).
         when (look.hairStyle) {

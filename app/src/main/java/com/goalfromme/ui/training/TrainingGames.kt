@@ -165,9 +165,6 @@ internal fun GameShell(title: String, hud: String, hint: String, content: @Compo
 
 internal fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
-internal val Bad = Color(0xFFFF5A4F)
-internal val Good = Color(0xFFC6FF3D)
-
 private fun Modifier.onPress(block: (Offset, Float, Float) -> Unit): Modifier =
     pointerInput(Unit) {
         detectTapGestures(onPress = {

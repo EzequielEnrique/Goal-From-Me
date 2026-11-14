@@ -39,6 +39,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -50,6 +52,8 @@ import com.goalfromme.GameViewModel
 import com.goalfromme.engine.NewPlayerInput
 import com.goalfromme.engine.Names
 import com.goalfromme.model.Appearance
+import com.goalfromme.model.CareerMode
+import com.goalfromme.model.Philosophy
 import com.goalfromme.model.Celebration
 import com.goalfromme.model.Foot
 import com.goalfromme.model.Palette
@@ -162,7 +166,11 @@ private fun SlotCard(index: Int, career: com.goalfromme.model.Career?, onContinu
             PrimaryButton("Empezar mi historia", onClick = onNew)
         } else {
             Text(career.player.fullName, style = T.Title)
-            Text("${career.player.age} años · media ${career.player.overall} · ${career.club.name} · temporada ${career.season}", style = T.Small)
+            Text(
+                if (career.isManager) "DT · ${career.club.name} · temporada ${career.season} · dirigencia ${career.dt?.boardTrust?.toInt() ?: 0}"
+                else "${career.player.age} años · media ${career.player.overall} · ${career.club.name} · temporada ${career.season}",
+                style = T.Small,
+            )
             Vspace(8.dp)
             PrimaryButton("Continuar", onClick = onContinue)
             Vspace(6.dp)
@@ -259,6 +267,9 @@ private val inputColors
 fun CreationScreen(vm: GameViewModel) {
     BackHandler(onBack = vm::goBackToTitle)
     var step by remember { mutableIntStateOf(0) }
+    var mode by remember { mutableStateOf(CareerMode.JUGADOR) }
+    var philosophy by remember { mutableStateOf(Philosophy.EQUILIBRADA) }
+    val manager = mode == CareerMode.DT
     var first by remember { mutableStateOf("") }
     var last by remember { mutableStateOf("") }
     var nick by remember { mutableStateOf("") }
@@ -280,6 +291,19 @@ fun CreationScreen(vm: GameViewModel) {
     val kitB = pickedReal?.let { Color(it.secondary) } ?: C.Bg
     val nameOk = first.isNotBlank() && last.isNotBlank()
 
+    // Al elegir una liga (o una división) la lista de clubes aparece abajo de todo: la pantalla baja sola hasta ella.
+    val scroll = rememberScrollState()
+    var scrollTop by remember { mutableFloatStateOf(0f) }
+    var clubsTop by remember { mutableIntStateOf(-1) }
+    var scrollRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(scrollRequest) {
+        if (scrollRequest == 0) return@LaunchedEffect
+        // Dos cuadros de espera: la lista nueva tiene que estar medida para saber dónde queda.
+        withFrameNanos { }
+        withFrameNanos { }
+        if (clubsTop >= 0) scroll.animateScrollTo(clubsTop.coerceIn(0, scroll.maxValue))
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -293,7 +317,7 @@ fun CreationScreen(vm: GameViewModel) {
                 Text(
                     when (step) {
                         0 -> "¿Quién eres?"
-                        1 -> "¿Cómo juegas?"
+                        1 -> if (manager) "Tu idea de juego" else "¿Cómo juegas?"
                         2 -> "Tu pinta"
                         else -> "Tu club"
                     },
@@ -310,12 +334,26 @@ fun CreationScreen(vm: GameViewModel) {
                     .size(92.dp)
                     .clip(PxShape)
                     .background(C.Surface2),
+                outfit = if (manager) look.outfit else -1,
             )
         }
         Vspace(16.dp)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier
+                .weight(1f)
+                .onGloballyPositioned { scrollTop = it.positionInRoot().y }
+                .verticalScroll(scroll),
+        ) {
             when (step) {
                 0 -> {
+                    // Antes que nada: qué historia se juega.
+                    SectionLabel("Tu historia")
+                    Vspace(8.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RoleCard("Jugador", "Entrenas, juegas tus jugadas con los dedos y te ganas el puesto.", mode == CareerMode.JUGADOR, Modifier.weight(1f)) { mode = CareerMode.JUGADOR }
+                        RoleCard("Director técnico", "Armas el once, eliges la táctica, fichas y decides desde el banco.", mode == CareerMode.DT, Modifier.weight(1f)) { mode = CareerMode.DT }
+                    }
+                    Vspace(14.dp)
                     OutlinedTextField(
                         value = first, onValueChange = { first = it.take(14) },
                         label = { Text("Nombre") }, singleLine = true, colors = inputColors, shape = PxShape,
@@ -331,26 +369,28 @@ fun CreationScreen(vm: GameViewModel) {
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Vspace(10.dp)
-                    OutlinedTextField(
-                        value = nick, onValueChange = { nick = it.take(16) },
-                        label = { Text("Cómo te dice el relator (opcional)") }, singleLine = true, colors = inputColors, shape = PxShape,
-                        textStyle = T.Body,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        "Si lo dejas vacío dirá tu apellido, y con el tiempo el público te pone un apodo según cómo juegues.",
-                        style = T.Small,
-                    )
-                    Vspace(10.dp)
-                    OutlinedTextField(
-                        value = number, onValueChange = { v -> number = v.filter { it.isDigit() }.take(2) },
-                        label = { Text("Número de camiseta") }, singleLine = true, colors = inputColors, shape = PxShape,
-                        textStyle = T.Body,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (!manager) {
+                        Vspace(10.dp)
+                        OutlinedTextField(
+                            value = nick, onValueChange = { nick = it.take(16) },
+                            label = { Text("Cómo te dice el relator (opcional)") }, singleLine = true, colors = inputColors, shape = PxShape,
+                            textStyle = T.Body,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "Si lo dejas vacío dirá tu apellido, y con el tiempo el público te pone un apodo según cómo juegues.",
+                            style = T.Small,
+                        )
+                        Vspace(10.dp)
+                        OutlinedTextField(
+                            value = number, onValueChange = { v -> number = v.filter { it.isDigit() }.take(2) },
+                            label = { Text("Número de camiseta") }, singleLine = true, colors = inputColors, shape = PxShape,
+                            textStyle = T.Body,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Vspace(16.dp)
                     SectionLabel("País")
                     Vspace(8.dp)
@@ -360,7 +400,28 @@ fun CreationScreen(vm: GameViewModel) {
                         }
                     }
                 }
-                1 -> {
+                1 -> if (manager) {
+                    SectionLabel("Filosofía")
+                    Vspace(8.dp)
+                    Philosophy.entries.forEach { ph ->
+                        val sel = ph == philosophy
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                                .clip(PxShape)
+                                .background(if (sel) C.Surface2 else C.Surface)
+                                .border(1.5.dp, if (sel) C.Lime else C.Line, PxShape)
+                                .tapClickable { philosophy = ph }
+                                .padding(14.dp),
+                        ) {
+                            Text(ph.label, style = T.Title.copy(color = if (sel) C.Lime else C.Text))
+                            Text(ph.blurb, style = T.Small)
+                        }
+                    }
+                    Vspace(6.dp)
+                    Text("Empiezas a los 35 años. No hay estadísticas tuyas: lo que cuenta es el plantel, la táctica y lo que decides.", style = T.Small)
+                } else {
                     SectionLabel("Posición")
                     Vspace(8.dp)
                     Position.entries.forEach { p ->
@@ -387,15 +448,18 @@ fun CreationScreen(vm: GameViewModel) {
                     }
                 }
                 2 -> {
-                    LookEditor(look) { look = it }
+                    LookEditor(look, manager = manager) { look = it }
                 }
                 else -> ClubPicker(
                     realMode, continent, leagueKey, pickedClub, division,
+                    manager = manager,
                     onMode = { realMode = it; if (!it) { leagueKey = null; pickedClub = null; division = 3 } },
                     onContinent = { continent = it; leagueKey = null; pickedClub = null; division = 3 },
-                    onLeague = { leagueKey = it; pickedClub = null; division = 3 },
-                    onDivision = { division = it; pickedClub = null },
+                    onLeague = { leagueKey = it; pickedClub = null; division = 3; scrollRequest++ },
+                    onDivision = { division = it; pickedClub = null; scrollRequest++ },
                     onClub = { pickedClub = it },
+                    // Dónde empieza la lista de clubes, medido dentro del contenido que se desplaza.
+                    onClubsTop = { rootY -> clubsTop = (rootY - scrollTop + scroll.value).toInt() },
                 )
             }
         }
@@ -417,7 +481,9 @@ fun CreationScreen(vm: GameViewModel) {
                             realLeague = if (realMode) leagueKey else null,
                             realClub = if (realMode) pickedClub else null,
                             realTier = division,
-                            nickname = nick.trim(),
+                            nickname = if (manager) "" else nick.trim(),
+                            mode = mode,
+                            philosophy = philosophy,
                         ),
                     )
                 }
@@ -440,15 +506,23 @@ fun ClubPicker(
     onLeague: (String) -> Unit,
     onDivision: (Int) -> Unit,
     onClub: (String) -> Unit,
+    /** Avisa (en coordenadas de pantalla) dónde quedó el título de la lista de clubes, para poder desplazarse hasta él. */
+    onClubsTop: ((Float) -> Unit)? = null,
+    /** La historia del DT: los textos cambian, la elección es la misma. */
+    manager: Boolean = false,
 ) {
     Column {
         ModeCard(
-            "Empezar de abajo", "Un club chico de una liga amateur inventada. Hay que ganarse todo, categoría por categoría.",
+            "Empezar de abajo",
+            if (manager) "Un club chico de una liga amateur inventada. Hay que subirlo categoría por categoría."
+            else "Un club chico de una liga amateur inventada. Hay que ganarse todo, categoría por categoría.",
             !realMode,
         ) { onMode(false) }
         Vspace(8.dp)
         ModeCard(
-            "Fichar por un club real", "Elige un continente, una liga y un club real con su camiseta (en Argentina, también de las divisiones de abajo). Empiezas entre los suplentes.",
+            if (manager) "Dirigir un club real" else "Fichar por un club real",
+            if (manager) "Elige un continente, una liga y un club real (en Argentina, también de las divisiones de abajo). Te dan su plantel de verdad, un presupuesto y un objetivo."
+            else "Elige un continente, una liga y un club real con su camiseta (en Argentina, también de las divisiones de abajo). Empiezas entre los suplentes.",
             realMode,
         ) { onMode(true) }
         if (!realMode) return@Column
@@ -483,7 +557,10 @@ fun ClubPicker(
             Text("Jugando abajo no hay copas, pero se sube y se baja: la pirámide es real.", style = T.Small)
         }
         Vspace(14.dp)
-        SectionLabel("Club (${shown.clubs.size})")
+        SectionLabel(
+            "Club (${shown.clubs.size})",
+            Modifier.onGloballyPositioned { onClubsTop?.invoke(it.positionInRoot().y) },
+        )
         Vspace(8.dp)
         shown.clubs.sortedBy { it.name }.forEach { rc ->
             val sel = rc.name == pickedClub
@@ -508,7 +585,27 @@ fun ClubPicker(
             }
         }
         Vspace(4.dp)
-        Text("Tus estadísticas iniciales se sortean: todas bajas; con suerte alguna destaca, y si no, arrancas parejo.", style = T.Small)
+        Text(
+            if (manager) "La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Cumple y seguís; falla dos veces y te echan."
+            else "Tus estadísticas iniciales se sortean: todas bajas; con suerte alguna destaca, y si no, arrancas parejo.",
+            style = T.Small,
+        )
+    }
+}
+
+/** Jugador o DT: dos tarjetas lado a lado. */
+@Composable
+private fun RoleCard(title: String, blurb: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(PxShape)
+            .background(if (selected) C.Surface2 else C.Surface)
+            .border(2.dp, if (selected) C.Lime else C.Line, PxShape)
+            .tapClickable(onClick = onClick)
+            .padding(12.dp),
+    ) {
+        Text(title, style = T.Title.copy(color = if (selected) C.Lime else C.Text), maxLines = 2)
+        Text(blurb, style = T.Small)
     }
 }
 
@@ -530,8 +627,18 @@ private fun ModeCard(title: String, blurb: String, selected: Boolean, onClick: (
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LookEditor(look: Appearance, primary: Long = 0xFFD9F24A, secondary: Long = 0xFF07130E, onChange: (Appearance) -> Unit) {
+fun LookEditor(look: Appearance, primary: Long = 0xFFD9F24A, secondary: Long = 0xFF07130E, manager: Boolean = false, onChange: (Appearance) -> Unit) {
     Column {
+        if (manager) {
+            SectionLabel("Ropa")
+            Vspace(8.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Traje", "Buzo del club", "Campera").forEachIndexed { i, s ->
+                    SelectChip(s, look.outfit == i) { onChange(look.copy(outfit = i)) }
+                }
+            }
+            Vspace(16.dp)
+        }
         SectionLabel("Piel")
         Vspace(8.dp)
         SwatchRow(Palette.skins, look.skin) { onChange(look.copy(skin = it)) }
@@ -553,6 +660,7 @@ fun LookEditor(look: Appearance, primary: Long = 0xFFD9F24A, secondary: Long = 0
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Palette.facials.forEachIndexed { i, s -> SelectChip(s, look.facial == i) { onChange(look.copy(facial = i)) } }
         }
+        if (manager) return@Column
         Vspace(16.dp)
         SectionLabel("Accesorios")
         Vspace(8.dp)

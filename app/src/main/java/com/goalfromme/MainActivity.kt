@@ -30,6 +30,10 @@ import com.goalfromme.ui.match.PreMatchScreen
 import com.goalfromme.ui.hub.TitleScreen
 import com.goalfromme.ui.match.PressScreen
 import com.goalfromme.ui.training.TrainingScreen
+import com.goalfromme.ui.dt.DtHubScreen
+import com.goalfromme.ui.dt.DtMatchScreen
+import com.goalfromme.ui.dt.DtPostMatchScreen
+import com.goalfromme.ui.dt.DtPreMatchScreen
 
 class MainActivity : ComponentActivity() {
     private val vm: GameViewModel by viewModels()
@@ -56,19 +60,23 @@ class MainActivity : ComponentActivity() {
                         transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(200)) },
                         label = "screen",
                     ) { screen ->
+                        // La historia del DT tiene su menú y sus partidos; el resto de pantallas es común.
+                        val manager = vm.career?.isManager == true
                         when (screen) {
                             Screen.Title -> TitleScreen(vm)
                             Screen.Creation -> CreationScreen(vm)
                             Screen.Intro -> com.goalfromme.ui.hub.IntroScreen(vm)
-                            Screen.Hub -> HubScreen(vm)
-                            Screen.PreMatch -> PreMatchScreen(vm)
-                            Screen.Match -> MatchScreen(vm)
-                            Screen.PostMatch -> PostMatchScreen(vm)
+                            Screen.Hub -> if (manager) DtHubScreen(vm) else HubScreen(vm)
+                            Screen.PreMatch -> if (manager) DtPreMatchScreen(vm) else PreMatchScreen(vm)
+                            Screen.Match -> if (manager) DtMatchScreen(vm) else MatchScreen(vm)
+                            Screen.PostMatch -> if (manager) DtPostMatchScreen(vm) else PostMatchScreen(vm)
                             Screen.Training -> TrainingScreen(vm)
                             Screen.Press -> PressScreen(vm)
                             Screen.News -> com.goalfromme.ui.NewsScreen(vm)
                         }
                     }
+                    // El festejo de un título del DT va encima del menú (nunca en pleno partido).
+                    if (vm.career?.isManager == true && vm.screen != Screen.Match && vm.screen != Screen.PreMatch) com.goalfromme.ui.dt.TrophyCelebration(vm)
                     vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }
                     vm.achievementQueue.firstOrNull()?.let { com.goalfromme.ui.AchievementToast(it, vm::dismissAchievement) }
                 }

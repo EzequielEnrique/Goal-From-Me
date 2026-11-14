@@ -1,6 +1,5 @@
 package com.goalfromme.ui
 
-import com.goalfromme.ui.training.Bad
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween

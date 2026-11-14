@@ -10,6 +10,7 @@ Guía corta para entender el proyecto sin leer todo el código. Para jugar y com
                  │   hub/  inicio, creación, menú, tienda…   │
                  │   match/ partido, tablero, cinemática     │
                  │   training/ minijuegos de entrenamiento   │
+                 │   dt/   menú y partidos del modo DT       │
                  │   pixel/ dibujo pixel-art                 │
                  └───────────────▲──────────────────────────┘
                                  │ lee estado / llama acciones
@@ -22,7 +23,7 @@ Guía corta para entender el proyecto sin leer todo el código. Para jugar y com
         ┌────────────▼───┐   ┌───────▼───────┐   ┌───▼────────────┐
         │ engine/        │   │ data/         │   │ audio/         │
         │ reglas del     │   │ guardado y    │   │ música, efectos│
-        │ juego (puras)  │   │ planteles     │   │ y relator (TTS)│
+        │ juego (puras)  │   │ planteles     │   │ y vibración    │
         └───┬────────────┘   └───────────────┘   └────────────────┘
             │ usa
    ┌────────▼────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
@@ -41,7 +42,7 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | Carpeta (`app/src/main/java/com/goalfromme/`) | Qué es | Archivos clave |
 | --- | --- | --- |
 | `model/` | Los datos que se guardan: la carrera, el jugador, los clubes, la liga, los contratos, las copas. Son `data class` serializables; no tienen lógica. | `Models.kt` (todo lo grande), `Squad.kt` (un jugador de un plantel), `Skills.kt`, `PlayStyle.kt` |
-| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt` |
+| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt`; para el modo DT, `DtEngine.kt` (plantel, entrenamientos, mercado, dirigencia), `DtMatchEngine.kt` (el partido con tácticas, cambios y decisiones), `Negotiation.kt` (negociar fichajes), `LeagueRules.kt` (reglas y plata de cada liga y club), `DtNews.kt` (la prensa del juego); `BoardFeed.kt` es lo que el tablero necesita de cualquiera de los dos partidos |
 | `world/` | Datos del mundo real: las 22 ligas con sus clubes (nombre, ciudad, estadio, colores, nivel) y cómo convertir un plantel de Promiedos en jugadores del juego. | `RealWorld.kt`, `RealWorldMore.kt`, `RealWorldArLower.kt` (generado), `RealSquads.kt` |
 | `ai/` | El "director" por reglas: elige el arco narrativo de cada partido, cuándo hay ocasiones y cómo se arma cada jugada. Y el narrador que escribe las frases del relato. | `AiDirector.kt`, `Narrator.kt` |
 | `scene/` | La simulación física de una jugada (cinemática): pases, remates, atajadas, con paso fijo. | `SceneSim.kt`, `SceneSpec.kt` (la descripción de una jugada y su resultado) |
@@ -53,6 +54,7 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | `ui/hub/` | Inicio (las dos partidas), creación del jugador, intro/tutorial, menú principal con sus pestañas, contratos, tienda, ajustes. | `TitleCreation.kt`, `IntroScreens.kt`, `HubScreen.kt`, `CareerScreens.kt`, `Settings.kt`, `SigningScene.kt` |
 | `ui/match/` | Previa, partido en vivo (con el tablero de 22 jugadores), la cinemática de cada jugada, el resumen y la rueda de prensa. | `MatchScreens.kt`, `Board.kt`, `SceneScreen.kt`, `PressScreen.kt` |
 | `ui/training/` | La pantalla de entrenamiento y los 21 minijuegos (3 por actividad). | `TrainingScreen.kt`, `TrainingGames.kt`, `TrainingMini*.kt` |
+| `ui/dt/` | El modo DT: el menú (hoy, equipo con el once sobre la cancha, mercado, historia) y sus partidos (previa, partido con táctica/cambios/charla/decisiones, resumen); la mesa de negociación, el festejo de los títulos y el diario. | `DtHubScreen.kt`, `DtMatchScreens.kt`, `PlayerProfile.kt`, `NegotiationDialog.kt`, `TrophyScreens.kt`, `PressCard.kt` |
 | `ui/pixel/` | El lienzo de baja resolución y los sprites (jugadores hechos de rectángulos, cancha, tribunas, clima). | `PixelScene.kt`, `PixelSprites.kt`, `PixelStage.kt`, `PixelDraw.kt` |
 
 Fuera de `app/`:
@@ -155,6 +157,55 @@ temporada 4 y las copas del año según cómo terminaste.
 
 A mitad de temporada (día 63, `midSeasonMarket`) el club puede rescindirte, cederte o pueden llegar ofertas.
 
+### 4.5 La historia del DT
+
+La misma `Career` sirve para las dos historias: `mode` dice cuál es, y `Career.dt` (`ManagerState`) guarda lo que solo
+tiene el DT: el plantel (`DtPlayer`, con energía, ánimo, lesiones y amarillas), los once titulares, la táctica
+(formación, mentalidad, presión), la confianza de la dirigencia, el ánimo de la hinchada, la cohesión, el objetivo de la
+temporada y el presupuesto de fichajes. `MainActivity` elige las pantallas de `ui/dt/` cuando `career.isManager`.
+
+- **Crear**: en la creación se elige Jugador o Director técnico antes que nada. El DT elige su filosofía (ataque total,
+  equilibrio, orden y contra, cantera), su ropa y su club. `WorldGen.newCareer` arma el mundo igual que siempre y
+  `DtEngine.start` construye el plantel a partir del club (el real si llegó de Promiedos; se vuelve a llamar en
+  `GameViewModel.startCareer` cuando llegan los planteles reales).
+- **Un día**: `DtEngine.doPlan` aplica el plan de entrenamiento elegido (ataque, defensa, físico, táctica,
+  regenerativo) a todo el plantel: pequeñas subidas de nivel por línea (los jóvenes más), energía, cohesión. Después
+  `DtEngine.advanceDay`: noche (energía, lesiones), sueldo, revisión de mitad de temporada, cierre y arranque de temporada.
+- **Un partido**: `DtMatchEngine` simula once contra once minuto a minuto. La fuerza de tu equipo sale de los niveles
+  efectivos de los titulares (con cansancio y ánimo), la formación, la mentalidad, la presión, la cohesión y la
+  filosofía (`DtEngine.strength`). En vivo se puede cambiar la táctica (se asimila en unos minutos), hacer hasta 5
+  cambios, elegir la charla del entretiempo y resolver "decisiones del banco" (el partido se detiene y se elige entre
+  dos o tres opciones con efectos temporales). `DtEngine.applyMatch` lleva el resultado a la tabla/copa con los mismos
+  ayudantes que el jugador (`CareerEngine.recordRound`, `resolveCup`), actualiza el plantel, la confianza de la
+  dirigencia (según los puntos sacados contra los esperados, `DtEngine.expectedPoints`) y el prestigio del DT.
+- **Temporada**: `closeSeason` evalúa el objetivo (confianza, ofertas, despido por debajo de 20);
+  `startNewSeason` usa `CareerEngine.rolloverWorld` (compartido) para ascensos, descensos y calendarios, mueve los demás
+  planteles con `SquadMarket.offseason(keep = tu club)` y envejece/retira/sube juveniles en el tuyo.
+- **Mercado y cuerpo técnico**: `DtEngine.market` arma una lista determinista por ventana (primera semana, mitad de
+  temporada, pretemporada) con jugadores de otros clubes (con su país, `Geo.nationality`); se vende al 60 %.
+  El cuerpo técnico (`DtEngine.STAFF`) se paga con el sueldo del DT y se guarda en `Career.owned`.
+- **Negociación** (`engine/Negotiation.kt`): fichar es presentar una `Proposal` (pase al club, sueldo, años, prima,
+  rol). `Negotiation.offer` evalúa dos mesas: el club (cuánto ofreces respecto de lo que pide, `clubMinRatio`) y el
+  jugador (una base de `playerFactors`: tamaño de los clubes, continente, liga, tu prestigio, la tabla; más
+  `proposalFactors` por la oferta). Si ambos dicen que sí, `DtEngine.sign` cierra; si no, la charla queda en
+  `ManagerState.talks` (`Talk`: ronda, temperaturas, respuesta, pretensiones que suben) y a la tercera cortan. Las
+  charlas valen solo para la ventana en curso (`talksWindow`). `Negotiation.blocker` revisa antes las reglas de la liga.
+- **Reglas y plata** (`engine/LeagueRules.kt`): `LeagueRulesBook.forClub` da las reglas de la liga del club
+  (`squadMax`, `maxForeign` y si cuenta por continente, multiplicadores de masa salarial y tope de gasto);
+  `ClubFinance` calcula el presupuesto (`budget`: valor del once × tamaño dentro de la liga × lo que mueve la liga),
+  la masa salarial máxima (`wageCap`; en la MLS es la misma para todos), el tope de gasto (`spendCap`) y el premio
+  por título (`prizeFor`). Cada `DtPlayer` lleva `country`, `wage` y `contractEnd`; `DtEngine.migrate` los completa
+  en partidas viejas. `ManagerState.spentThisSeason` acumula lo gastado.
+- **Títulos** (`DtEngine.addTrophy`): una copa (`resolveCup` deja `champion`), la liga (`closeSeason`), un torneo
+  corto (`CareerEngine.torneoChampion`) o el ascenso (`startNewSeason`) agregan un `Trophy` a `ManagerState.trophies`,
+  lo dejan en `pendingTrophy` para que `ui/dt/TrophyScreens.kt` lo festeje encima del menú (y `dismissTrophy` lo
+  apague), y suman el premio al presupuesto.
+- **Prensa** (`engine/DtNews.kt`): titulares que escribe el juego (resultados, mercado, rumores, títulos, dirigencia,
+  resumen semanal) en `ManagerState.news` (las últimas 40); los dibuja `ui/dt/PressCard.kt`.
+- **Ficha de jugador**: `PlayerCards.of(nombre, línea, edad, nivel)` deriva estrellas globales, potencial, estilo,
+  rasgos y atributos de forma determinista (del nombre); la dibuja `ui/dt/PlayerProfile.kt`. No se guarda nada.
+- **Misiones y logros** se filtran por modo (`MissionDef.modes`, `Achievement.modes`).
+
 ## 5. Decisiones de diseño que conviene conocer
 
 - **El idioma no toca la lógica.** Todo texto se escribe en español; `ui/I18nText.kt` reemplaza al `Text` de
@@ -180,6 +231,14 @@ A mitad de temporada (día 63, `midSeasonMarket`) el club puede rescindirte, ced
 | Agregar una copa | `engine/Competitions.kt` (`BY_LEAGUE`) |
 | Agregar una pregunta de prensa | `engine/Press.kt` |
 | Agregar un minijuego | `ui/training/TrainingMini*.kt` (base `Mini`) y `TrainingVariants` |
+| Agregar una decisión del banco (modo DT) | `engine/DtMatchEngine.kt` (`maybeDecision` y `decide`) |
+| Cambiar cuánto rinde un plan de entrenamiento del DT o el objetivo | `engine/DtEngine.kt` (`doPlan`, `objectiveFor`) |
+| Cambiar el presupuesto, la masa salarial o el tope de gasto de los clubes (modo DT) | `engine/LeagueRules.kt` (`ClubFinance`) |
+| Cambiar las reglas de una liga (plantel, extranjeros) o agregar una liga nueva a las reglas | `engine/LeagueRules.kt` (`LeagueRulesBook.RULES`) |
+| Cambiar cómo se negocia un fichaje (qué pesa, cuántos intentos) | `engine/Negotiation.kt` (`playerFactors`, `proposalFactors`, `MAX_ROUNDS`) |
+| Agregar un titular de la prensa del DT | `engine/DtNews.kt` |
+| Agregar algo al cuerpo técnico del DT | `engine/DtEngine.kt` (`STAFF`) |
+| Cambiar las estrellas, estilos o rasgos de la ficha de jugador (modo DT) | `engine/PlayerCard.kt` (`PlayerCards`) |
 | Cambiar colores o fuentes | `ui/Theme.kt` (`C`, `T`) |
 | Agregar un texto en inglés | `assets/i18n/en.tsv` |
 
@@ -192,5 +251,5 @@ A mitad de temporada (día 63, `midSeasonMarket`) el club puede rescindirte, ced
 ```
 
 Los tests cubren el balance del progreso, que ningún partido se repite, que la partida guardada se recupera igual,
-las ligas y copas reales, la cinta de capitán, los minijuegos "a ciegas", la voz del relator y las plantillas de
-traducción.
+las ligas y copas reales, la cinta de capitán, los minijuegos "a ciegas", las plantillas de traducción y la historia
+del DT (`DtModeTest`: una temporada entera con partidos, el mercado, el despido y que las partidas viejas sigan cargando).
