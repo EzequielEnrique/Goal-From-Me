@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.GameViewModel
+import com.goalfromme.audio.AvSync
 import com.goalfromme.audio.GameAudio
 import com.goalfromme.audio.Sfx
 import com.goalfromme.engine.Economy
@@ -106,7 +107,8 @@ fun WelcomeOverlay(vm: GameViewModel) {
                 val amount = Rewards.dailyAmount(c, day)
                 PrimaryButton("Cobrar ${Economy.fmt(amount)}", Modifier.fillMaxWidth()) {
                     vm.claimDaily()
-                    GameAudio.play(if (day == Rewards.STREAK_MULT.size) Sfx.PERFECT else Sfx.COMBO)
+                    GameAudio.play(if (day == Rewards.STREAK_MULT.size) Sfx.JACKPOT else Sfx.COIN)
+                    GameAudio.play(if (day == Rewards.STREAK_MULT.size) Sfx.PERFECT else Sfx.COMBO, .6f)
                     fx.confetti(if (day == Rewards.STREAK_MULT.size) 120 else 60)
                     fx.pop("+${Economy.fmt(amount)}", CoinGold, y = .3f, big = true, life = 1.6f)
                 }
@@ -203,7 +205,7 @@ private fun NewsCarousel(c: Career, news: List<NewsLine>) {
         if (n == index) return
         direction = d
         index = n
-        GameAudio.play(Sfx.CLICK)
+        GameAudio.play(Sfx.PAPER, .8f, 1.1f)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         ArrowButton("‹", enabled = index > 0) { go(-1) }
@@ -342,6 +344,8 @@ fun HeadlineSplash(vm: GameViewModel) {
     val spin = remember(h) { Animatable(0f) }
     LaunchedEffect(h) {
         GameAudio.play(Sfx.WHOOSH)
+        GameAudio.play(Sfx.PAPER)
+        delay(AvSync.LEAD_MS)
         spin.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
         GameAudio.play(if (h.party) Sfx.GOAL else Sfx.WHISTLE_SHORT)
         fx.shake(if (h.party) .5f else .8f)

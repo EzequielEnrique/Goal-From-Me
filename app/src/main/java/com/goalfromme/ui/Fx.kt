@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
+import com.goalfromme.audio.AvSync
 import com.goalfromme.audio.GameAudio
 import com.goalfromme.audio.Haptics
 import com.goalfromme.audio.Sfx
@@ -110,7 +111,14 @@ internal val Spice = Color(0xFFFF7A1A)
  * rachas con cartel, papelitos, destellos de color ni sacudidas. Quedan el chispazo chico y el texto corto de cada acierto o
  * fallo (verde o rojo, nada más), los sonidos y la vibración. Los gestos del partido usan el modo completo.
  */
-internal class Fx(private val view: android.view.View?, withCountdown: Boolean = true, seed: Long = 7L, val calm: Boolean = false) {
+internal class Fx(
+    private val view: android.view.View?,
+    withCountdown: Boolean = true,
+    seed: Long = 7L,
+    val calm: Boolean = false,
+    /** Cuánto esperan los efectos visuales al sonido que los acompaña (ver [AvSync]). Los tests usan 0. */
+    private val lead: Float = AvSync.LEAD_S,
+) {
     private val rnd = Random(seed)
     val sparks = ArrayList<Spark>(320)
     val pops = mutableStateListOf<Pop>()
@@ -144,6 +152,31 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 
     private fun sfx(s: Sfx, gain: Float = 1f, rate: Float = 1f) = sound(s, gain, rate)
 
+    /** Lo que se ve espera [lead] segundos: el sonido (y la vibración) salen primero. */
+    private val queued = ArrayList<FloatArray>()
+    private val queuedFx = ArrayList<() -> Unit>()
+
+    private fun visual(block: () -> Unit) {
+        if (lead <= 0f) { block(); return }
+        queued += floatArrayOf(lead)
+        queuedFx += block
+    }
+
+    private fun runQueued(dt: Float) {
+        if (queued.isEmpty()) return
+        var i = 0
+        val due = ArrayList<() -> Unit>()
+        while (i < queued.size) {
+            queued[i][0] -= dt
+            if (queued[i][0] <= 0f) {
+                due += queuedFx[i]
+                queued.removeAt(i)
+                queuedFx.removeAt(i)
+            } else i++
+        }
+        due.forEach { it() }
+    }
+
     /** Segundos que faltan para que arranque el juego (0 = ya está en marcha). */
     var countdown by mutableFloatStateOf(if (withCountdown) COUNT_TOTAL else 0f)
         private set
@@ -159,6 +192,7 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 
     fun tick(dt: Float) {
         clock += dt
+        runQueued(dt)
         if (countdown > 0f) {
             countdown = max(0f, countdown - dt)
             // 3, 2, 1, ¡YA!
@@ -209,7 +243,10 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 
     // ------------------------------------------------------------------ efectos sueltos
 
-    fun burst(x: Float, y: Float, color: Color, count: Int, speed: Float = .6f, size: Float = .012f, gravity: Float = .9f, life: Float = .8f) {
+    fun burst(x: Float, y: Float, color: Color, count: Int, speed: Float = .6f, size: Float = .012f, gravity: Float = .9f, life: Float = .8f) =
+        visual { burstNow(x, y, color, count, speed, size, gravity, life) }
+
+    private fun burstNow(x: Float, y: Float, color: Color, count: Int, speed: Float, size: Float, gravity: Float, life: Float) {
         repeat(count) {
             if (sparks.size >= 300) return
             val a = rnd.nextFloat() * 2f * PI.toFloat()
@@ -222,6 +259,10 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
     /** Lluvia de papelitos desde arriba (rachas, notas altas). */
     fun confetti(count: Int = 70) {
         if (calm) return
+        visual { confettiNow(count) }
+    }
+
+    private fun confettiNow(count: Int) {
         val colors = listOf(C.Lime, Gold, Spice, C.Sky, Color.White, Color(0xFFFF5A8A))
         repeat(count) {
             if (sparks.size >= 300) return
@@ -231,20 +272,22 @@ internal class Fx(private val view: android.view.View?, withCountdown: Boolean =
 
     fun shake(power: Float) {
         if (calm) return
-        shakePower = max(shakePower, power.coerceIn(0f, 1f))
+        visual { shakePower = max(shakePower, power.coerceIn(0f, 1f)) }
     }
 
     fun flash(color: Color, alpha: Float) {
         if (calm) return
-        flashColor = color
-        flashAlpha = max(flashAlpha, alpha)
+        visual {
+            flashColor = color
+            flashAlpha = max(flashAlpha, alpha)
+        }
     }
 
     /** Un texto que salta. En modo calmo es más chico, sin rebote, y no se juntan más de dos a la vez. */
     fun pop(text: String, color: Color, x: Float = .5f, y: Float = .4f, big: Boolean = false, life: Float = .95f) =
         popSized(text, color, x, y, if (big) 62 else if (calm) 26 else 34, life)
 
-    private fun popSized(text: String, color: Color, x: Float, y: Float, size: Int, life: Float) {
+    private fun popSized(text: String, color: Color, x: Float, y: Float, size: Int, life: Float) = visual {
         if (pops.size >= (if (calm) 2 else 6)) pops.removeAt(0)
         pops += Pop(text, color, x.coerceIn(.18f, .82f), y.coerceIn(.14f, .82f), size, life, calm)
     }

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.GameViewModel
+import com.goalfromme.audio.AvSync
 import com.goalfromme.audio.GameAudio
 import com.goalfromme.audio.Sfx
 import com.goalfromme.model.Trophy
@@ -89,6 +90,8 @@ fun TrophyCelebration(vm: GameViewModel) {
         GameAudio.play(Sfx.WHISTLE_END)
         delay(200)
         GameAudio.play(Sfx.GOAL)
+        GameAudio.play(Sfx.APPLAUSE, .7f)
+        delay(AvSync.LEAD_MS)
         drop.animateTo(1f, spring(dampingRatio = .45f, stiffness = Spring.StiffnessLow))
     }
     LaunchedEffect(t) {

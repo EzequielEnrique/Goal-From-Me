@@ -208,7 +208,7 @@ class TrainingFixesTest {
 
     // ------------------------------------------------------------------ efectos
 
-    private fun newFx(countdown: Boolean = true) = Fx(null, countdown, 5L).also { it.sound = { _, _, _ -> } }
+    private fun newFx(countdown: Boolean = true) = Fx(null, countdown, 5L, lead = 0f).also { it.sound = { _, _, _ -> } }
 
     @Test fun `la cuenta regresiva es corta y arranca el juego recien al final`() {
         val fx = newFx()
@@ -277,7 +277,7 @@ class TrainingFixesTest {
 
     // ------------------------------------------------------------------ modo calmo del entrenamiento
 
-    private fun calmFx(countdown: Boolean = false) = Fx(null, countdown, 5L, calm = true).also { it.sound = { _, _, _ -> } }
+    private fun calmFx(countdown: Boolean = false) = Fx(null, countdown, 5L, calm = true, lead = 0f).also { it.sound = { _, _, _ -> } }
 
     @Test fun `en modo calmo la racha se cuenta pero no se anuncia ni se festeja`() {
         val fx = calmFx()

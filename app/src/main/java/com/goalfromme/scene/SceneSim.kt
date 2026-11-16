@@ -1,6 +1,7 @@
 package com.goalfromme.scene
 
 import com.goalfromme.ai.Narrator
+import com.goalfromme.audio.AvSync
 import com.goalfromme.model.Attr
 import com.goalfromme.model.Skill
 import com.goalfromme.model.Trait
@@ -267,13 +268,40 @@ class SceneSim(val spec: SceneSpec) {
     private var ball0x = 0f
     private var ball0y = 0f
     private var outcomeT = 0f
-    private var outcomeAge = 0f
+    /** Segundos desde que se decidió cómo termina la jugada. */
+    var outcomeAge = 0f
+        private set
     private var holder: Actor? = null
     private var holderSince = 0f
     private var flight: Flight? = null
     private var thinkT = 0f
     private var playT = 0f
     private var tasks = mutableListOf<Pair<Float, () -> Unit>>()
+
+    /**
+     * Golpes visuales que esperan su turno: destello, sacudida y red que se mueve arrancan [AvSync.LEAD_S] después del
+     * sonido que los acompaña (cada uno: segundos que faltan, destello, sacudida, red). Son solo imagen: no deciden nada.
+     */
+    private val impulses = ArrayList<FloatArray>()
+
+    private fun impact(flash: Float = 0f, shake: Float = 0f, ripple: Float = 0f) {
+        if (impulses.size < 12) impulses += floatArrayOf(AvSync.LEAD_S, flash, shake, ripple)
+    }
+
+    private fun tickImpulses(realDt: Float) {
+        if (impulses.isEmpty()) return
+        val it = impulses.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            p[0] -= realDt
+            if (p[0] <= 0f) {
+                flash = max(flash, p[1])
+                shake = max(shake, p[2])
+                netRipple = max(netRipple, p[3])
+                it.remove()
+            }
+        }
+    }
     private var carryAim: Pair<Float, Float>? = null
     private var carrySince = 0f
     private var mePassedLast = false
@@ -443,10 +471,10 @@ class SceneSim(val spec: SceneSpec) {
         touchNotes += i.note()
         // Lo que se siente en la cancha (solo visual: el destello, la sacudida y la hinchada no deciden nada).
         when (i.grade) {
-            Grade.PERFECT -> { flash = max(flash, .55f); shake = max(shake, .7f); crowdExcite = max(crowdExcite, .7f) }
-            Grade.GOOD -> { shake = max(shake, .3f); crowdExcite = max(crowdExcite, .4f) }
-            Grade.OK -> shake = max(shake, .15f)
-            Grade.POOR, Grade.FAIL -> { shake = max(shake, .55f); crowdExcite = max(crowdExcite, .3f) }
+            Grade.PERFECT -> { impact(flash = .55f, shake = .7f); crowdExcite = max(crowdExcite, .7f) }
+            Grade.GOOD -> { impact(shake = .3f); crowdExcite = max(crowdExcite, .4f) }
+            Grade.OK -> impact(shake = .15f)
+            Grade.POOR, Grade.FAIL -> { impact(shake = .55f); crowdExcite = max(crowdExcite, .3f) }
         }
     }
 
@@ -501,6 +529,7 @@ class SceneSim(val spec: SceneSpec) {
         flash = max(0f, flash - realDt * 1.6f)
         netRipple = max(0f, netRipple - realDt * .7f)
         shake = max(0f, shake - realDt * 2.4f)
+        tickImpulses(realDt)
         crowdExcite += (.15f - crowdExcite) * min(1f, realDt * .5f)
         when (phase) {
             Phase.INTRO -> {
@@ -702,8 +731,11 @@ class SceneSim(val spec: SceneSpec) {
 
     /** Arma la patada y, en el contacto, suelta la pelota en vuelo desde donde esté en ese instante. */
     private fun release(from: Actor, f: Flight, contact: Float, aimX: Float, aimY: Float, power: Float, pose: Pose = Pose.KICK, shot: Boolean = false, then: () -> Unit = {}) {
-        kick(from, aimX, aimY, contact, power, pose) {
+        // El golpe suena un instante antes de que la pelota salga (ver AvSync); en cámara lenta el instante se estira igual.
+        after((contact - AvSync.LEAD_S * timeScale).coerceAtLeast(0f)) {
             if (sounds.size < 16) sounds.addLast(if (shot) SceneSound.SHOT else SceneSound.PASS)
+        }
+        kick(from, aimX, aimY, contact, power, pose) {
             f.fx = ball.x
             f.fy = ball.y
             f.fz = ball.z
@@ -2327,8 +2359,7 @@ class SceneSim(val spec: SceneSpec) {
             inside -> {
                 looseFrom(f, .55f)
                 ball.inNet = true
-                netRipple = 1f
-                flash = 1f
+                impact(flash = 1f, ripple = 1f)
                 endShot(f, SceneOutcome.GOAL, "")
             }
             post -> {
@@ -2349,7 +2380,7 @@ class SceneSim(val spec: SceneSpec) {
                 // Pasó rozando: la tribuna se agarra la cabeza.
                 if (f.from === me && (wide in 0f..0.6f || over in 0f..0.45f)) {
                     crowdExcite = max(crowdExcite, .9f)
-                    shake = max(shake, .55f)
+                    impact(shake = .55f)
                     say(Narrator.nearMiss(rng))
                 }
                 endShot(f, SceneOutcome.MISSED, "")
@@ -2553,11 +2584,11 @@ class SceneSim(val spec: SceneSpec) {
             touches = touchNotes.toList(),
         )
         when (outcome) {
-            SceneOutcome.GOAL, SceneOutcome.ASSIST -> { crowdExcite = 1f; shake = 1f }
-            SceneOutcome.CONCEDED -> { crowdExcite = .7f; shake = .5f }
-            SceneOutcome.POST -> { crowdExcite = max(crowdExcite, .85f); shake = .8f }
-            SceneOutcome.SAVED, SceneOutcome.BLOCKED, SceneOutcome.MISSED -> { crowdExcite = max(crowdExcite, .65f); shake = max(shake, .3f) }
-            SceneOutcome.TACKLED, SceneOutcome.WON_BALL, SceneOutcome.FOUL_WON, SceneOutcome.FOUL_COMMITTED -> shake = max(shake, .35f)
+            SceneOutcome.GOAL, SceneOutcome.ASSIST -> { crowdExcite = 1f; impact(shake = 1f) }
+            SceneOutcome.CONCEDED -> { crowdExcite = .7f; impact(shake = .5f) }
+            SceneOutcome.POST -> { crowdExcite = max(crowdExcite, .85f); impact(shake = .8f) }
+            SceneOutcome.SAVED, SceneOutcome.BLOCKED, SceneOutcome.MISSED -> { crowdExcite = max(crowdExcite, .65f); impact(shake = .3f) }
+            SceneOutcome.TACKLED, SceneOutcome.WON_BALL, SceneOutcome.FOUL_WON, SceneOutcome.FOUL_COMMITTED -> impact(shake = .35f)
             else -> Unit
         }
         outcomeT = when (outcome) {

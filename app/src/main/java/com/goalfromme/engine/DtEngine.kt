@@ -35,7 +35,7 @@ enum class DtPlan(val label: String, val blurb: String, val energy: Float) {
 }
 
 /** Lo que dejó un día del DT: la carrera y una nota para la pantalla. */
-data class DtDayReport(val career: Career, val note: String)
+data class DtDayReport(val career: Career, val note: String, val drop: BonusDrop? = null)
 
 /** Un jugador que se puede fichar en la ventana. [price] es lo que pide su club por el pase; [country], su nacionalidad. */
 data class MarketPlayer(val name: String, val short: String, val line: Int, val age: Int, val skill: Float, val fromClubId: Int, val price: Long, val country: String = "")
@@ -367,7 +367,7 @@ object DtEngine {
      * Cuánto ataca y cuánto defiende un once. Cada jugador aporta según su línea (los delanteros al ataque, los defensas
      * y el arquero a la defensa, los medios a las dos cosas). [skills] son los niveles efectivos (ya con cansancio).
      */
-    fun strength(lines: List<Int>, skills: List<Float>, tactics: Tactics, phil: Philosophy, cohesion: Float, gkBonus: Float = 0f): Strength {
+    fun strength(lines: List<Int>, skills: List<Float>, tactics: Tactics, phil: Philosophy, cohesion: Float, gkBonus: Float = 0f, morale: Float = 50f): Strength {
         var attW = 0f; var attS = 0f; var defW = 0f; var defS = 0f
         for (i in lines.indices) {
             val s = skills[i] + if (lines[i] == 0) gkBonus else 0f
@@ -384,7 +384,7 @@ object DtEngine {
         val fAtt = 1f + (nAtt - 2) * .03f + (nMid - 4) * .01f + tilt.first
         val fDef = 1f + (nDef - 4) * .03f + tilt.second
         val (pa, pd) = philosophyTilt(phil)
-        val coh = .92f + cohesion / 100f * .12f
+        val coh = (.92f + cohesion / 100f * .12f) * TeamMorale.factor(morale)
         val att = attBase * fAtt * tactics.mentality.att * tactics.pressing.gain * pa * coh
         val def = defBase * fDef * tactics.mentality.def * tactics.pressing.gain * pd * coh
         return Strength(att.coerceIn(20f, 99f), def.coerceIn(20f, 99f))
@@ -396,7 +396,7 @@ object DtEngine {
         val xi = starters(c)
         if (xi.isEmpty()) return Strength(c.club.attack, c.club.defense)
         val skills = xi.map { it.skill * (.72f + .28f * (it.energy / 100f).coerceIn(0f, 1f)) * (.96f + it.morale / 2500f) }
-        return strength(xi.map { it.line }, skills, dt.tactics, dt.philosophy, dt.cohesion, if (hasStaff(c, "arqueros")) 2f else 0f)
+        return strength(xi.map { it.line }, skills, dt.tactics, dt.philosophy, dt.cohesion, if (hasStaff(c, "arqueros")) 2f else 0f, TeamMorale.ofXi(xi))
     }
 
     /** Puntos que "deberías" sacar contra ese rival: 3 por la probabilidad de ganar más 1 por la de empatar. */
@@ -452,6 +452,8 @@ object DtEngine {
         ))
         next = if (plan == DtPlan.REGENERATIVO) Metrics.bump(next, Metrics.RESTS) else Metrics.bump(next, Metrics.TRAININGS)
         if (plan == DtPlan.TACTICA) next = Metrics.bump(next, Metrics.TACTIC_SESSIONS)
+        val drop = Bonus.dtPlan(c)
+        if (drop != null) next = next.copy(money = next.money + drop.amount)
         injured?.let { next = ensureEleven(next.addDiary("Lesión en la práctica", "${it.name} se lesionó entrenando: ${it.injuryDays} días afuera.", DiaryKind.LESION)) }
         val note = when (plan) {
             DtPlan.ATAQUE -> "Trabajo de ataque: los de arriba se van contentos."
@@ -460,7 +462,7 @@ object DtEngine {
             DtPlan.TACTICA -> "Pizarra y video: el equipo se conoce un poco más."
             DtPlan.REGENERATIVO -> "Pileta y masajes. Energía recuperada."
         } + if (same > 0) " Ya es la ${same + 1}ª vez esta semana: rinde menos." else ""
-        return DtDayReport(advanceDay(next), note)
+        return DtDayReport(advanceDay(next), note, drop)
     }
 
     /**
@@ -489,7 +491,7 @@ object DtEngine {
     /** Una noche: energía, lesiones que curan, ánimo que vuelve al medio. */
     private fun overnight(c: Career, dt: ManagerState): ManagerState {
         val rec = nightRecovery(c)
-        return dt.copy(squad = dt.squad.map { p ->
+        return TeamMorale.overnight(dt).copy(squad = dt.squad.map { p ->
             p.copy(
                 energy = (p.energy + rec).coerceAtMost(100f),
                 injuryDays = (p.injuryDays - 1).coerceAtLeast(0),
@@ -668,16 +670,20 @@ object DtEngine {
         )
         val prev = c.rivalNotes[script.oppId] ?: com.goalfromme.model.RivalNote()
         c = c.copy(
-            dt = dtNow.copy(
-                squad = squad,
-                boardTrust = trust.coerceIn(0f, 100f),
-                fans = fans.coerceIn(0f, 100f),
-                cohesion = (dtNow.cohesion + 1.5f).coerceAtMost(100f),
-                matchesInCharge = dtNow.matchesInCharge + 1,
+            dt = TeamMorale.afterMatch(
+                dtNow.copy(
+                    squad = squad,
+                    boardTrust = trust.coerceIn(0f, 100f),
+                    fans = fans.coerceIn(0f, 100f),
+                    cohesion = (dtNow.cohesion + 1.5f).coerceAtMost(100f),
+                    matchesInCharge = dtNow.matchesInCharge + 1,
+                ),
+                rep.myGoals, rep.oppGoals, TeamMorale.of(dt0),
             ),
             reputation = reputation.coerceIn(0f, 100f),
             stats = stats,
-            money = c.money + (if (won) c.contract.perAppearance else if (!lost) c.contract.perAppearance / 3 else 0L),
+            money = c.money + (if (won) c.contract.perAppearance else if (!lost) c.contract.perAppearance / 3 else 0L) +
+                Bonus.total(Bonus.dtMatch(c0, rep.myGoals, rep.oppGoals)),
             rivalNotes = c.rivalNotes + (script.oppId to prev.copy(goalsFor = rep.myGoals, goalsAgainst = rep.oppGoals, rating = rep.rating)),
             ledger = rep.seen.toList(),
             recentRatings = (c.recentRatings + rep.rating).takeLast(5),

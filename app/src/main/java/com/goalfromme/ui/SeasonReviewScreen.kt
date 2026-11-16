@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.GameViewModel
+import com.goalfromme.audio.AvSync
 import com.goalfromme.audio.GameAudio
 import com.goalfromme.audio.Sfx
 import com.goalfromme.model.Career
@@ -48,8 +50,12 @@ fun SeasonReviewOverlay(vm: GameViewModel) {
     val enter = remember(r.season) { Animatable(0f) }
     LaunchedEffect(r.season) {
         GameAudio.play(Sfx.WHISTLE_END)
+        delay(AvSync.LEAD_MS)
         enter.animateTo(1f, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow))
-        if (good) fx.confetti(90)
+        if (good) {
+            GameAudio.play(Sfx.APPLAUSE)
+            fx.confetti(90)
+        }
     }
     BackHandler(onBack = vm::dismissSeasonReview)
     FxHost(fx, Modifier.fillMaxSize().background(Color(0xF2040F0C))) {

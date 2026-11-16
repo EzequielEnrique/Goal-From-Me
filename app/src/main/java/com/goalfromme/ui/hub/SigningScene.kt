@@ -1,6 +1,10 @@
 package com.goalfromme.ui.hub
 
 import com.goalfromme.ui.*
+import com.goalfromme.audio.AvSync
+import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Sfx
+import kotlinx.coroutines.launch
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -87,12 +91,24 @@ fun SigningOverlay(player: String, club: Club, kind: String, onDone: () -> Unit)
     val stamp = remember { Animatable(0f) }
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(Unit) {
-        delay(450)
+        delay(450 - AvSync.LEAD_MS)
+        // La birome raspa mientras se dibuja la firma (el sonido arranca apenas antes que el trazo).
+        launch {
+            for (i in 0 until 3) {
+                GameAudio.play(Sfx.PEN, rate = .95f + i * .06f)
+                delay(800)
+            }
+        }
+        delay(AvSync.LEAD_MS)
         pen.animateTo(1f, tween(2300, easing = LinearEasing))
         under.animateTo(1f, tween(380, easing = LinearEasing))
         delay(120)
+        // El sello: el golpe suena y vibra un instante antes de que se vea caer.
+        GameAudio.play(Sfx.SAVE, .8f, .8f)
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        delay(AvSync.LEAD_MS)
         stamp.animateTo(1f, spring(dampingRatio = .4f, stiffness = Spring.StiffnessMedium))
+        GameAudio.play(Sfx.APPLAUSE, .5f)
         delay(1000)
         onDone()
     }

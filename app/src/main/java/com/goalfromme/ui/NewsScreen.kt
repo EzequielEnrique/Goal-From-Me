@@ -342,6 +342,7 @@ private enum class NewsFilter(val label: String, val kinds: Set<String>?) {
 fun NewsScreen(vm: GameViewModel) {
     BackHandler(onBack = vm::closeNews)
     val c = vm.career ?: return
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.goalfromme.audio.GameAudio.play(com.goalfromme.audio.Sfx.PAPER) }
     var filter by remember { mutableStateOf(NewsFilter.ALL) }
     val all = c.news.asReversed()
     val shown = when (filter) {

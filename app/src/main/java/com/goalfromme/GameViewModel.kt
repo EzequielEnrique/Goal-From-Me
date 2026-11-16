@@ -147,6 +147,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var lastDay by mutableStateOf<DayReport?>(null)
         private set
+
+    /** Un premio sorpresa del entrenamiento que se muestra arriba un momento (ver `engine/Bonus.kt`). */
+    var bonusToast by mutableStateOf<com.goalfromme.engine.BonusDrop?>(null)
+        private set
+
+    fun dismissBonus() {
+        bonusToast = null
+    }
     var message by mutableStateOf<String?>(null)
         private set
     var engine by mutableStateOf<MatchEngine?>(null)
@@ -525,6 +533,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val day = CareerEngine.doActivity(c, a, trainingIntensity, grade)
         lastDay = day
         message = null
+        bonusToast = day.drop
         update(day.career)
     }
 
@@ -733,6 +742,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val r = DtEngine.doPlan(c, plan)
         lastDay = null
         message = r.note
+        bonusToast = r.drop
         update(r.career)
     }
 

@@ -217,7 +217,17 @@ fun MatchScreen(vm: GameViewModel) {
 
     val spec = occasion
     if (spec != null) {
-        SceneScreen(spec) { result ->
+        SceneScreen(
+            spec,
+            extraFor = { goal ->
+                val st = e.career.stats
+                GoalExtra(
+                    com.goalfromme.engine.Bonus.contribution(e.career, e.contributions.size, goal),
+                    if (goal) "goles en la temporada" else "asistencias en la temporada",
+                    if (goal) st.goals + e.line.goals else st.assists + e.line.assists,
+                )
+            },
+        ) { result ->
             e.applyScene(result)
             board.afterScene(result.outcome, spec.type.defensive)
             version++
@@ -366,6 +376,12 @@ fun PostMatchScreen(vm: GameViewModel) {
     val scoreAway = if (r.script.meIsHome) r.oppGoals else r.myGoals
     val won = r.myGoals > r.oppGoals
     val lost = r.myGoals < r.oppGoals
+    val drops = remember(r) { com.goalfromme.engine.Bonus.playerMatch(e.career, r) }
+    // La tribuna festeja la victoria (y aplaude a la figura).
+    LaunchedEffect(r) {
+        if (won) GameAudio.play(Sfx.CHEER)
+        if (r.motm) { delay(900); GameAudio.play(Sfx.APPLAUSE, .7f) }
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     Column(
@@ -421,6 +437,10 @@ fun PostMatchScreen(vm: GameViewModel) {
                     )
                 }
             }
+        }
+        if (drops.isNotEmpty()) {
+            Vspace(14.dp)
+            com.goalfromme.ui.BonusList(drops)
         }
         Vspace(14.dp)
         if (r.minutes > 0) {

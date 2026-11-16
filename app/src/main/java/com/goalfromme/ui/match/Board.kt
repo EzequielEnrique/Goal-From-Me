@@ -280,6 +280,8 @@ class BoardSim(private val e: BoardFeed, seed: Long = 7L) {
         to.maxSpeed = 8.4f
     }
 
+    private var arrivalHeard = false
+
     private fun launchShot(from: BPlayer, scripted: Boolean) {
         shotTeam = from.team
         val gx = goalX(from.team)
@@ -289,6 +291,7 @@ class BoardSim(private val e: BoardFeed, seed: Long = 7L) {
         val d = hypot(passTX - bx, passTY - by)
         passDur = max(.25f, d / (21f + rnd.nextFloat() * 5f))
         onSound(Sfx.SHOT)
+        arrivalHeard = false
         shotOutcome = if (scripted) 3 else when (rnd.nextFloat()) { in 0f..0.5f -> 0; in 0.5f..0.85f -> 1; else -> 2 }
         holder = null
         passFrom = from
@@ -512,13 +515,17 @@ class BoardSim(private val e: BoardFeed, seed: Long = 7L) {
                 bx = passX0 + (passTX - passX0) * u
                 by = passY0 + (passTY - passY0) * u
                 bz = sin(PI.toFloat() * u) * .6f
+                // El gol o la atajada suenan un instante antes de que la pelota llegue (ver AvSync).
+                if (!arrivalHeard && passDur - modeT <= com.goalfromme.audio.AvSync.LEAD_S) {
+                    arrivalHeard = true
+                    when (shotOutcome) { 3 -> onSound(Sfx.GOAL); 0 -> onSound(Sfx.SAVE) }
+                }
                 if (u >= 1f) {
                     val gk = teamPlayers(1 - shotTeam)[0]
                     when (shotOutcome) {
                         3 -> {
                             // Gol: la pelota se queda en la red y todos lo festejan.
                             bvx = 0f; bvy = 0f; mode = Mode.CELEBRATE; modeT = 0f
-                            onSound(Sfx.GOAL)
                             val s = scorer ?: passFrom
                             val mates = teamPlayers(shotTeam).filter { !it.gk && it !== s }.sortedBy { dist(it, s?.x ?: bx, s?.y ?: by) }
                             for ((i, m) in mates.take(4).withIndex()) {
@@ -526,7 +533,7 @@ class BoardSim(private val e: BoardFeed, seed: Long = 7L) {
                                 m.tx = (s?.x ?: bx) + cos(ang) * 2.2f; m.ty = (s?.y ?: by) + sin(ang) * 2.2f; m.maxSpeed = 8.4f
                             }
                         }
-                        0 -> { onSound(Sfx.SAVE); bvx = 0f; bvy = 0f; gk.x = bx; gk.y = by; giveBall(gk) }
+                        0 -> { bvx = 0f; bvy = 0f; gk.x = bx; gk.y = by; giveBall(gk) }
                         1 -> { // Se va afuera: saque del arquero.
                             bvx = 0f; bvy = 0f
                             gk.x = goalX(shotTeam) - dir(shotTeam) * 5f; gk.y = W / 2f

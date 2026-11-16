@@ -33,6 +33,8 @@ data class DayReport(
     val career: Career,
     val gains: Map<Attr, Float>,
     val note: String,
+    /** El premio sorpresa del día, si cayó uno (ver [Bonus]). */
+    val drop: BonusDrop? = null,
 )
 
 object CareerEngine {
@@ -108,10 +110,13 @@ object CareerEngine {
             if (grade == Grade.A) t = Metrics.bump(t, Metrics.TRAIN_A)
             t
         }
+        // Entrenar de verdad (con el minijuego) a veces deja un premio sorpresa.
+        val drop = if (activity != Activity.REST && grade != null) Bonus.training(c) else null
+        if (drop != null) next = next.copy(money = next.money + drop.amount)
         if (out.injuryDays > 0) {
             next = next.addDiary("Lesión en la práctica", "Una mala pisada: ${out.injuryDays} días afuera.", DiaryKind.LESION)
         }
-        return DayReport(advanceDay(next), out.gains, out.note)
+        return DayReport(advanceDay(next), out.gains, out.note, drop)
     }
 
     /** Un día de recuperación obligatoria cuando estás lesionado. */
@@ -337,7 +342,7 @@ object CareerEngine {
             trust = trust.coerceIn(0f, 100f),
             reputation = rep2.coerceIn(0f, 100f),
             stats = stats,
-            money = c.money + if (played) matchBonus(c.contract, rep) else 0,
+            money = c.money + (if (played) matchBonus(c.contract, rep) else 0) + Bonus.total(Bonus.playerMatch(c0, rep)),
             habits = c.habits.copy(
                 shotsLeft = c.habits.shotsLeft + rep.shotsLeft,
                 shotsRight = c.habits.shotsRight + rep.shotsRight,

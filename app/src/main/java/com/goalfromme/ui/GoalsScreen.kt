@@ -1,5 +1,7 @@
 package com.goalfromme.ui
 
+import com.goalfromme.audio.Sfx
+import com.goalfromme.audio.GameAudio
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,7 +136,10 @@ private fun DailyRewardCard(vm: GameViewModel, c: Career, today: Int) {
             }
             Vspace(12.dp)
             if (!claimed) {
-                PrimaryButton("Cobrar ${Economy.fmt(Rewards.dailyAmount(c, day))}", onClick = vm::claimDaily)
+                PrimaryButton("Cobrar ${Economy.fmt(Rewards.dailyAmount(c, day))}") {
+                    GameAudio.play(if (day == Rewards.STREAK_MULT.size) Sfx.JACKPOT else Sfx.COIN)
+                    vm.claimDaily()
+                }
             } else {
                 Text("Ya cobraste hoy.", style = T.Body.copy(color = C.Lime))
             }
@@ -167,7 +172,10 @@ private fun MissionsSection(vm: GameViewModel, c: Career, today: Int) {
                 Hspace(10.dp)
                 when {
                     m.claimed -> Text("✓", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
-                    ready -> SecondaryButton("Cobrar") { vm.claimMission(m.id) }
+                    ready -> SecondaryButton("Cobrar") {
+                        GameAudio.play(Sfx.COIN)
+                        vm.claimMission(m.id)
+                    }
                 }
             }
         }
@@ -209,6 +217,7 @@ private fun AchievementsSection(c: Career) {
 /** El aviso que baja desde arriba cuando se consigue un logro. Toca para cerrarlo; si no, se va solo. */
 @Composable
 fun AchievementToast(a: Achievement, onDone: () -> Unit) {
+    LaunchedEffect(a.id) { GameAudio.play(Sfx.PERFECT, .8f) }
     LaunchedEffect(a.id) {
         delay(3800)
         onDone()

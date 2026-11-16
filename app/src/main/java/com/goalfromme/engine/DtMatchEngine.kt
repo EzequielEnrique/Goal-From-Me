@@ -238,7 +238,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     fun strength(): DtEngine.Strength {
         val xi = lineup
         if (xi.isEmpty()) return DtEngine.Strength(25f, 25f)
-        val base = DtEngine.strength(xi.map { it.line }, xi.map { it.effective() }, tactics, dt.philosophy, dt.cohesion, gkBonus)
+        val base = DtEngine.strength(xi.map { it.line }, xi.map { it.effective() }, tactics, dt.philosophy, dt.cohesion, gkBonus, TeamMorale.ofXi(xi.map { it.base }))
         val adapting = if (minute < adaptUntil) .92f else 1f
         val men = 11f / xi.size.coerceAtLeast(7)
         val short = if (xi.size < 11) 1f / men else 1f
@@ -549,7 +549,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     fun previewStrength(t: Tactics): DtEngine.Strength {
         val xi = lineup
         if (xi.isEmpty()) return DtEngine.Strength(25f, 25f)
-        return DtEngine.strength(xi.map { it.line }, xi.map { it.effective() }, t, dt.philosophy, dt.cohesion, gkBonus)
+        return DtEngine.strength(xi.map { it.line }, xi.map { it.effective() }, t, dt.philosophy, dt.cohesion, gkBonus, TeamMorale.ofXi(xi.map { it.base }))
     }
 
     /**

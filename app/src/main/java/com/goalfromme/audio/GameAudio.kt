@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import com.goalfromme.R
 
 /**
- * Efectos de sonido. Los archivos se generan con `tools/make_sounds.py` y, los de los gestos y minijuegos
- * (TAP en adelante), con `tools/make_fx_sounds.ps1`.
+ * Efectos de sonido. Los archivos se generan con `tools/make_sounds.py`; los de los gestos y minijuegos
+ * (TAP a GO), con `tools/make_fx_sounds.ps1`; y los de COIN en adelante, con `tools/make_more_sounds.py`.
  */
 enum class Sfx(val gain: Float) {
     CLICK(.55f), PASS(.55f), SHOT(.9f), POST(.9f), SAVE(.8f),
@@ -41,10 +41,34 @@ enum class Sfx(val gain: Float) {
     /** Cuenta regresiva: los tres avisos y el "¡YA!". */
     BEEP(.7f),
     GO(.85f),
+
+    /** Premio chico: una moneda. */
+    COIN(.7f),
+
+    /** Premio grande: lluvia de monedas. */
+    JACKPOT(.9f),
+
+    /** Aplausos (fin de temporada, títulos, fin de la rueda de prensa). */
+    APPLAUSE(.7f),
+
+    /** Festejo corto de la tribuna, sin voces. */
+    CHEER(.8f),
+
+    /** Cámara de fotos. */
+    CAMERA(.6f),
+
+    /** Diario que se abre o se da vuelta. */
+    PAPER(.6f),
+
+    /** Llegó algo para decidir (un evento, una oferta). */
+    NOTIFY(.6f),
+
+    /** Firma de un contrato. */
+    PEN(.7f),
 }
 
-/** Qué suena de fondo: la música del menú, la hinchada durante el partido, o nada. */
-enum class Bed { MENU, STADIUM, NONE }
+/** Qué suena de fondo: la música del menú, la hinchada durante el partido, el murmullo de la sala de prensa, o nada. */
+enum class Bed { MENU, STADIUM, PRESS, NONE }
 
 /**
  * Todo el sonido del juego: efectos, música del menú, ambiente de estadio y los volúmenes que elige el jugador
@@ -64,6 +88,7 @@ object GameAudio {
     private val sounds = HashMap<Sfx, Int>()
     private var music: Loop? = null
     private var stadium: Loop? = null
+    private var press: Loop? = null
     private var bed = Bed.NONE
     private var foreground = true
     private val main = Handler(Looper.getMainLooper())
@@ -78,7 +103,7 @@ object GameAudio {
         dropRelatorLeftovers(c, p)
 
         pool = SoundPool.Builder()
-            .setMaxStreams(6)
+            .setMaxStreams(8)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)
@@ -91,6 +116,7 @@ object GameAudio {
             }
         music = Loop(c, R.raw.music_menu, 1f)
         stadium = Loop(c, R.raw.amb_stadium, .55f)
+        press = Loop(c, R.raw.amb_press, .6f)
         tick()
     }
 
@@ -123,6 +149,14 @@ object GameAudio {
         Sfx.COMBO -> R.raw.sfx_combo
         Sfx.BEEP -> R.raw.sfx_beep
         Sfx.GO -> R.raw.sfx_go
+        Sfx.COIN -> R.raw.sfx_coin
+        Sfx.JACKPOT -> R.raw.sfx_jackpot
+        Sfx.APPLAUSE -> R.raw.sfx_applause
+        Sfx.CHEER -> R.raw.sfx_cheer
+        Sfx.CAMERA -> R.raw.sfx_camera
+        Sfx.PAPER -> R.raw.sfx_paper
+        Sfx.NOTIFY -> R.raw.sfx_notify
+        Sfx.PEN -> R.raw.sfx_pen
     }
 
     // ------------------------------------------------------------ ajustes
@@ -154,6 +188,17 @@ object GameAudio {
 
     fun click() = play(Sfx.CLICK)
 
+    private val heard = HashSet<String>()
+
+    /**
+     * Suena [s] una sola vez por [key] mientras la app está abierta: un aviso (un evento, una oferta) no vuelve a sonar
+     * cada vez que la pantalla se redibuja o se cambia de pestaña.
+     */
+    fun once(key: String, s: Sfx, gain: Float = 1f) {
+        if (heard.size > 200) heard.clear()
+        if (heard.add(key)) play(s, gain)
+    }
+
     // ------------------------------------------------------------ música y ambiente
 
     fun setBed(b: Bed) {
@@ -173,6 +218,7 @@ object GameAudio {
         val st = stadium ?: return
         m.target = if (foreground && bed == Bed.MENU) musicVol else 0f
         st.target = if (foreground && bed == Bed.STADIUM) musicVol else 0f
+        press?.target = if (foreground && bed == Bed.PRESS) musicVol else 0f
         main.removeCallbacks(stepper)
         stepper.run()
     }
@@ -181,7 +227,8 @@ object GameAudio {
         override fun run() {
             val a = music?.step() ?: false
             val b = stadium?.step() ?: false
-            if (a || b) main.postDelayed(this, 40)
+            val p = press?.step() ?: false
+            if (a || b || p) main.postDelayed(this, 40)
         }
     }
 

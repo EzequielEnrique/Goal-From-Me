@@ -1,5 +1,8 @@
 package com.goalfromme.ui.dt
 
+import androidx.compose.runtime.LaunchedEffect
+import com.goalfromme.audio.Sfx
+import com.goalfromme.audio.GameAudio
 import com.goalfromme.ui.*
 
 import androidx.compose.foundation.Canvas
@@ -146,7 +149,11 @@ private fun DtTodayTab(vm: GameViewModel, c: Career) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Meter("Confianza", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
             Meter("Hinchada", dt.fans, C.Sky, Modifier.weight(1f))
+        }
+        Vspace(8.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Meter("Cohesión", dt.cohesion, C.Amber, Modifier.weight(1f))
+            TeamMoraleMeter(dt, Modifier.weight(1f))
         }
         Vspace(4.dp)
         Text("Objetivo: ${dt.objective.lowercase()} · presupuesto ${money(dt.budget)}", style = T.Small)
@@ -160,7 +167,10 @@ private fun DtTodayTab(vm: GameViewModel, c: Career) {
             }
         }
         when {
-            dt.sacked || c.pendingOffers.isNotEmpty() -> DtOffersCard(vm, c)
+            dt.sacked || c.pendingOffers.isNotEmpty() -> {
+                if (c.pendingOffers.isNotEmpty()) LaunchedEffect(c.day) { GameAudio.once("of:${c.seed}:${c.day}", Sfx.NOTIFY) }
+                DtOffersCard(vm, c)
+            }
             c.pendingEvent != null -> EventCard(vm, c)
             c.hasMatchToday -> DtMatchDayCard(vm, c)
             else -> DtTrainingCard(vm, c)
@@ -748,7 +758,7 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
                                     Modifier
                                         .clip(PxShape)
                                         .background(if (can) C.Lime else C.Surface2)
-                                        .tapClickable(enabled = can) { vm.dtBuyStaff(s.id) }
+                                        .tapClickable(enabled = can) { GameAudio.play(Sfx.COIN, .8f, .85f); vm.dtBuyStaff(s.id) }
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
                                 ) {
                                     Text("Contratar · ${money(price)}", style = T.Body.copy(color = if (can) C.Bg else C.Faint))

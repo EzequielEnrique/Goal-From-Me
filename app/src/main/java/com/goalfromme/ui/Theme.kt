@@ -336,6 +336,7 @@ fun Vspace(h: Dp) = Spacer(Modifier.height(h))
 @Composable
 fun SkillUnlockCard(skills: List<com.goalfromme.model.Skill>, onDismiss: () -> Unit) {
     if (skills.isEmpty()) return
+    androidx.compose.runtime.LaunchedEffect(skills) { com.goalfromme.audio.GameAudio.play(com.goalfromme.audio.Sfx.PERFECT) }
     Column(
         Modifier
             .fillMaxWidth()

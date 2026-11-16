@@ -1,5 +1,7 @@
 package com.goalfromme.ui.hub
 
+import com.goalfromme.audio.Sfx
+import com.goalfromme.audio.GameAudio
 import com.goalfromme.ui.*
 
 import androidx.compose.foundation.background
@@ -241,7 +243,10 @@ private fun TodayTab(vm: GameViewModel, c: Career) {
         when {
             c.retired -> RetiredCard(vm, c)
             c.pendingEvent != null -> EventCard(vm, c)
-            c.pendingOffers.isNotEmpty() -> OffersCard(vm, c)
+            c.pendingOffers.isNotEmpty() -> {
+                LaunchedEffect(c.day) { GameAudio.once("of:${c.seed}:${c.day}", Sfx.NOTIFY) }
+                OffersCard(vm, c)
+            }
             c.hasMatchToday -> MatchDayCard(vm, c)
             p.isInjured -> InjuryCard(vm, c)
             else -> TrainingCard(vm, c)
@@ -309,6 +314,7 @@ private fun InjuryCard(vm: GameViewModel, c: Career) {
 @Composable
 internal fun EventCard(vm: GameViewModel, c: Career) {
     val e = c.pendingEvent ?: return
+    LaunchedEffect(e.id, c.day) { GameAudio.once("ev:${c.seed}:${c.day}:${e.id}", Sfx.NOTIFY) }
     Panel {
         Column {
             SectionLabel("Algo pasó hoy")

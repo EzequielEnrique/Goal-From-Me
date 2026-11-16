@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.goalfromme.audio.AvSync
 import com.goalfromme.audio.GameAudio
 import com.goalfromme.audio.Sfx
 import com.goalfromme.scene.Grade
@@ -64,6 +65,8 @@ fun SceneScreen(
     debugFreeze: Boolean = false,
     /** Los gestos son la esencia del juego y siempre se piden. Solo la depuración con avance (para capturas) los apaga. */
     interactive: Boolean = true,
+    /** Lo que suma un gol (true) o una asistencia (false) tuya: el premio y la cuenta de la temporada. */
+    extraFor: ((Boolean) -> GoalExtra)? = null,
     onFinished: (SceneResult) -> Unit,
 ) {
     val sim = remember(spec) { SceneSim(spec).also { it.interactive = interactive && debugAdvance <= 0f } }
@@ -83,6 +86,8 @@ fun SceneScreen(
     var showResult by remember { mutableStateOf(false) }
     var goalHit by remember { mutableStateOf(false) }
     var outcomeHeard by remember { mutableStateOf(false) }
+    // El grito en pantalla aparece apenas después de que suena (ver AvSync).
+    var shoutOn by remember { mutableStateOf(false) }
     // El resultado entra al partido una sola vez, aunque se toque dos veces o el temporizador coincida con el toque.
     var finished by remember(spec) { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -131,6 +136,7 @@ fun SceneScreen(
                     outcomeHeard = true
                     playOutcome(o)
                 }
+                if (!shoutOn && outcomeHeard && sim.outcomeAge >= AvSync.LEAD_S) shoutOn = true
                 if (sim.caption != caption) caption = sim.caption
             }
         }
@@ -214,7 +220,7 @@ fun SceneScreen(
                 }
                 // Grito de gol.
                 val o = sim.result?.outcome
-                val shout = phase == SceneSim.Phase.OUTCOME && o != null && !showResult
+                val shout = phase == SceneSim.Phase.OUTCOME && o != null && !showResult && shoutOn
                 if (shout && o != null) {
                     val age by animateFloatAsState(1f, tween(280), label = "shoutIn")
                     Text(
@@ -269,7 +275,7 @@ fun SceneScreen(
 
         if (showResult) {
             sim.result?.let { r ->
-                ResultCard(spec, r) {
+                ResultCard(spec, r, extraFor) {
                     if (!finished) {
                         finished = true
                         onFinished(r)
@@ -277,6 +283,33 @@ fun SceneScreen(
                 }
             }
         }
+    }
+}
+
+/** Lo que suma un gol o una asistencia: el premio sorpresa y cuántos llevabas en la temporada antes de este. */
+class GoalExtra(val drop: com.goalfromme.engine.BonusDrop, val label: String, val before: Int)
+
+/** "8 goles": el número viejo se va para arriba y entra el nuevo, con un rebote. */
+@Composable
+private fun TallyFlip(label: String, before: Int) {
+    val flip = remember(label, before) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(label, before) {
+        delay(260)
+        GameAudio.play(Sfx.TAP, .8f, 1.25f)
+        delay(AvSync.LEAD_MS)
+        flip.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .45f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+    }
+    Row(
+        Modifier.clip(PxShape).background(C.Surface2).border(2.dp, C.Lime, PxShape).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(width = 34.dp, height = 30.dp).clip(PxShape), contentAlignment = Alignment.Center) {
+            val v = flip.value
+            Text("$before", style = T.Display.copy(fontSize = 28.sp, color = C.Muted), modifier = Modifier.graphicsLayer { translationY = -v * 40f; alpha = (1f - v).coerceIn(0f, 1f) })
+            Text("${before + 1}", style = T.Display.copy(fontSize = 28.sp, color = C.Lime), modifier = Modifier.graphicsLayer { translationY = (1f - v) * 40f; alpha = v.coerceIn(0f, 1f) })
+        }
+        Hspace(6.dp)
+        Text(label, style = T.Small)
     }
 }
 
@@ -294,7 +327,9 @@ private fun playOutcome(o: SceneOutcome) {
 }
 
 @Composable
-private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) {
+private fun ResultCard(spec: SceneSpec, r: SceneResult, extraFor: ((Boolean) -> GoalExtra)?, onContinue: () -> Unit) {
+    val mine = r.outcome == SceneOutcome.GOAL || r.outcome == SceneOutcome.ASSIST
+    val extra = remember(r) { if (mine) extraFor?.invoke(r.outcome == SceneOutcome.GOAL) else null }
     // Sigue solo a los pocos segundos: el partido no se detiene por mucho rato.
     LaunchedEffect(r) {
         delay(7000)
@@ -340,6 +375,15 @@ private fun ResultCard(spec: SceneSpec, r: SceneResult, onContinue: () -> Unit) 
         ) {
             Text(r.outcome.headline, style = T.Display.copy(color = accent, fontSize = 36.sp))
             if (perfectPlay) Text("¡JUGADA PERFECTA!", style = T.Title.copy(color = Gold))
+            // Lo que suma: la cuenta de la temporada que sube y el premio que cae.
+            extra?.let { x ->
+                Vspace(8.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TallyFlip(x.label, x.before)
+                    Hspace(10.dp)
+                    BonusChip(x.drop, delayMs = 420L, fx = fx, showWhy = false)
+                }
+            }
             Vspace(4.dp)
             Text(r.line, style = T.Title.copy(color = C.Text))
             Vspace(14.dp)

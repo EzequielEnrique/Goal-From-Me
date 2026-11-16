@@ -697,6 +697,10 @@ data class ManagerState(
     val talks: Map<String, Talk> = emptyMap(),
     /** A qué ventana pertenecen [talks] ("temporada/ventana"); si cambia, se descartan. */
     val talksWindow: String = "",
+    /** La moral del equipo antes del último partido (-1: todavía no se jugó), para ver si sube o baja. Ver `engine/TeamMorale.kt`. */
+    val moraleLast: Float = -1f,
+    /** Los últimos cinco resultados, el más nuevo al final: G, E o P. */
+    val form: String = "",
 )
 
 /** Un título ganado como DT. [kind]: LIGA, COPA, TORNEO (Apertura/Clausura) o ASCENSO. */

@@ -52,7 +52,13 @@ class MainActivity : ComponentActivity() {
                 val vm: GameViewModel = viewModel()
                 // Música del menú en todas las pantallas menos el partido, donde suena la hinchada.
                 LaunchedEffect(vm.screen) {
-                    GameAudio.setBed(if (vm.screen == Screen.Match) Bed.STADIUM else Bed.MENU)
+                    GameAudio.setBed(
+                        when (vm.screen) {
+                            Screen.Match -> Bed.STADIUM
+                            Screen.Press -> Bed.PRESS
+                            else -> Bed.MENU
+                        },
+                    )
                 }
                 Box(Modifier.fillMaxSize().background(C.Bg)) {
                     AnimatedContent(
@@ -89,6 +95,7 @@ class MainActivity : ComponentActivity() {
                     }
                     vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }
                     vm.achievementQueue.firstOrNull()?.let { com.goalfromme.ui.AchievementToast(it, vm::dismissAchievement) }
+                        ?: vm.bonusToast?.let { com.goalfromme.ui.BonusToast(it, vm::dismissBonus) }
                 }
             }
         }

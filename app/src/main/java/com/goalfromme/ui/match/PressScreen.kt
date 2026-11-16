@@ -15,7 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import com.goalfromme.audio.AvSync
+import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Sfx
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +52,38 @@ fun PressScreen(vm: GameViewModel) {
     val q = vm.pressQuestions.getOrNull(vm.pressIndex) ?: return
     val answer = vm.pressAnswer
     val last = vm.pressIndex + 1 >= vm.pressQuestions.size
+    // El flash de las cámaras: suena el obturador y, apenas después, la pantalla destella un poco.
+    val flash = remember { Animatable(0f) }
+    suspend fun shoot(gain: Float = 1f, rate: Float = 1f) {
+        GameAudio.play(Sfx.CAMERA, gain, rate)
+        delay(AvSync.LEAD_MS)
+        flash.snapTo(.22f * gain)
+        flash.animateTo(0f, tween(260))
+    }
+    // Cada pregunta nueva: dos o tres fotógrafos disparan.
+    LaunchedEffect(vm.pressIndex) {
+        delay(250)
+        repeat(2 + vm.pressIndex % 2) { i ->
+            shoot(if (i == 0) 1f else .7f, .9f + i * .12f)
+            delay(220L + i * 90L)
+        }
+    }
+    // Cómo reacciona la sala a tu respuesta (sin voces: murmullo, cámaras, algún aplauso).
+    LaunchedEffect(answer) {
+        val (opt, res) = answer ?: return@LaunchedEffect
+        when {
+            res.backfired -> GameAudio.play(Sfx.CHANCE, .45f, .9f)
+            opt.tone == Tone.POLEMICO || opt.tone == Tone.ARROGANTE -> repeat(4) { shoot(.8f, 1f + it * .08f); delay(110) }
+            opt.tone == Tone.GRACIOSO -> GameAudio.play(Sfx.CHEER, .35f, 1.15f)
+            else -> shoot(.7f)
+        }
+        if (last) {
+            delay(700)
+            GameAudio.play(Sfx.APPLAUSE, .45f)
+        }
+    }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             Modifier
@@ -127,6 +167,8 @@ fun PressScreen(vm: GameViewModel) {
                 PrimaryButton(if (last) "Salir de la sala" else "Siguiente pregunta", onClick = vm::nextPress)
             }
         }
+    }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = flash.value }.background(Color.White))
     }
 }
 

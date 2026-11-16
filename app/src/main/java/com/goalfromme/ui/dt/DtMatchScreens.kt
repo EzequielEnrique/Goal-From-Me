@@ -134,6 +134,10 @@ fun DtPreMatchScreen(vm: GameViewModel) {
                     }
                     Vspace(6.dp)
                     Text("Puntos esperados: ${dec(e.expectedPoints)}", style = T.Small)
+                    c.dt?.let { dt ->
+                        Vspace(8.dp)
+                        TeamMoraleMeter(dt, Modifier.fillMaxWidth())
+                    }
                 }
             }
             Vspace(10.dp)
@@ -187,10 +191,18 @@ fun DtMatchScreen(vm: GameViewModel) {
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var ended by remember { mutableStateOf(e.ended) }
     val board = remember(e) { BoardSim(e) }
+    // Cada gol de tu equipo puede dejar un premio sorpresa: aparece cuando la pelota entra en el tablero.
+    var goalsPaid by remember(e) { mutableIntStateOf(e.myGoals) }
+    var liveDrop by remember { mutableStateOf<com.goalfromme.engine.BonusDrop?>(null) }
 
     SideEffect {
         board.onSound = { s ->
             if (s != Sfx.PASS) GameAudio.play(s) else if (speed == 1) GameAudio.play(Sfx.PASS, .6f)
+            if (s == Sfx.GOAL && e.myGoals > goalsPaid) {
+                val k = goalsPaid
+                goalsPaid = e.myGoals
+                com.goalfromme.engine.Bonus.dtGoal(e.career, k)?.let { liveDrop = it }
+            }
         }
     }
     LaunchedEffect(e) { GameAudio.play(Sfx.WHISTLE_SHORT) }
@@ -225,7 +237,16 @@ fun DtMatchScreen(vm: GameViewModel) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             val live = remember(version) { DtLive(e.clock, e.homeGoals, e.awayGoals, e.momentum, e.subsLeft, e.tactics) }
             ScoreBar(e.home, e.away, live)
-            LiveBoard(board, speed, Modifier.fillMaxWidth().height(210.dp).padding(horizontal = 12.dp))
+            Box {
+                LiveBoard(board, speed, Modifier.fillMaxWidth().height(210.dp).padding(horizontal = 12.dp))
+                // El chip aparece después del grito de gol (que ya sonó): no lo tapa.
+                liveDrop?.let { d ->
+                    Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
+                        LaunchedEffect(d) { delay(2800); liveDrop = null }
+                        com.goalfromme.ui.BonusChip(d, delayMs = 700L)
+                    }
+                }
+            }
             BenchStrip(live, speed, onSpeed = { speed = it }, onTactics = { sheet = Sheet.TACTICS }, onSubs = { sheet = Sheet.SUBS })
             Box(Modifier.fillMaxWidth().height(1.dp).background(C.Line))
             val feed = remember(version) { e.feed.toList() }
@@ -536,6 +557,8 @@ fun DtPostMatchScreen(vm: GameViewModel) {
     val won = r.myGoals > r.oppGoals
     val lost = r.myGoals < r.oppGoals
     val points = if (won) 3f else if (lost) 0f else 1f
+    val drops = remember(r) { com.goalfromme.engine.Bonus.dtMatch(e.career, r.myGoals, r.oppGoals) }
+    LaunchedEffect(r) { if (won) GameAudio.play(Sfx.CHEER) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             Modifier
@@ -575,12 +598,18 @@ fun DtPostMatchScreen(vm: GameViewModel) {
                     )
                 }
             }
+            if (drops.isNotEmpty()) {
+                Vspace(14.dp)
+                com.goalfromme.ui.BonusList(drops)
+            }
             Vspace(14.dp)
             c.dt?.let { dt ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Meter("Confianza", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
                     Meter("Hinchada", dt.fans, C.Sky, Modifier.weight(1f))
                 }
+                Vspace(8.dp)
+                TeamMoraleMeter(dt, Modifier.fillMaxWidth())
             }
             r.motm?.let {
                 Vspace(10.dp)

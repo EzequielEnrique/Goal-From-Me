@@ -1,5 +1,7 @@
 package com.goalfromme.ui.hub
 
+import com.goalfromme.audio.Sfx
+import com.goalfromme.audio.GameAudio
 import com.goalfromme.ui.*
 
 import androidx.compose.foundation.Canvas
@@ -396,7 +398,7 @@ private fun ShopSection(vm: GameViewModel, c: Career, cat: ShopCat) {
     }
     available.forEach { item ->
         if (item.rentable) RentableRow(vm, c, item)
-        else ShopRow(item, have = false, can = c.money >= item.price) { vm.buyItem(item.id) }
+        else ShopRow(item, have = false, can = c.money >= item.price) { GameAudio.play(Sfx.COIN, .8f, .85f); vm.buyItem(item.id) }
     }
     if (mine.isNotEmpty()) {
         Vspace(6.dp)
@@ -467,8 +469,8 @@ private fun RentableRow(vm: GameViewModel, c: Career, item: com.goalfromme.engin
         }
         Vspace(8.dp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ShopButton(Shop.rentLabel(item, left > 0), moneyText(item.rentPrice), canRent, Modifier.weight(1f)) { vm.rentItem(item.id) }
-            ShopButton("Para siempre", moneyText(item.price), canBuy, Modifier.weight(1f)) { vm.buyItem(item.id) }
+            ShopButton(Shop.rentLabel(item, left > 0), moneyText(item.rentPrice), canRent, Modifier.weight(1f)) { GameAudio.play(Sfx.COIN, .8f, .85f); vm.rentItem(item.id) }
+            ShopButton("Para siempre", moneyText(item.price), canBuy, Modifier.weight(1f)) { GameAudio.play(Sfx.COIN, .8f, .85f); vm.buyItem(item.id) }
         }
     }
 }

@@ -71,6 +71,8 @@ data class MatchReport(
     val seen: Set<Long>,
     val verdict: String,
     val lastScene: SceneType?,
+    /** Tus goles (true) y asistencias (false) en el orden en que pasaron: cada uno paga su premio (ver `Bonus`). */
+    val contributions: List<Boolean> = emptyList(),
 )
 
 data class Tick(
@@ -241,6 +243,7 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
         oppGoals = o
         line.goals = 0
         line.assists = 0
+        contributions.clear()
         rating = rating.coerceAtMost(5f)
         ended = true
         pendingOccasion = null
@@ -446,6 +449,9 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
         return w.first().first
     }
 
+    /** Tus goles (true) y asistencias (false) de este partido, en orden. */
+    val contributions = ArrayList<Boolean>()
+
     /** Vuelve de una cinemática y sus consecuencias entran al partido. */
     fun applyScene(result: SceneResult) {
         steps += MatchStep(ticks, MatchStep.SCENE, scene = result)
@@ -468,6 +474,7 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
             SceneOutcome.GOAL -> {
                 myGoals++
                 line.goals++
+                contributions += true
                 push(FeedItem(label, result.line, FeedKind.GOAL_MINE, result.ratingDelta, mine = true))
                 ballY = .02f
                 ballX = .5f
@@ -475,6 +482,7 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
             SceneOutcome.ASSIST -> {
                 myGoals++
                 line.assists++
+                contributions += false
                 push(FeedItem(label, result.line, FeedKind.GOAL_MINE, result.ratingDelta, mine = true))
                 ballY = .02f
                 ballX = .5f
@@ -536,6 +544,7 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
             seen = seen,
             verdict = Narrator.coachVerdict(rng, finalRating, minutesPlayed),
             lastScene = usedTypes.lastOrNull(),
+            contributions = contributions.toList(),
         )
     }
 
