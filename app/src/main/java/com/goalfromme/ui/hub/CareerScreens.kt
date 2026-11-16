@@ -121,6 +121,61 @@ fun PlayStyleCard(c: Career) {
     }
 }
 
+// ------------------------------------------------------------------ personalidad
+
+/** Radar de siete puntas con los tonos que usas en la prensa: la forma es tu personalidad. */
+@Composable
+fun PersonaHeptagon(c: Career, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val labelStyle = T.Label.copy(fontSize = 8.sp, color = C.Muted)
+    val shape = com.goalfromme.engine.Personality.shape(c)
+    val axes = com.goalfromme.engine.Personality.ORDER
+    val n = axes.size
+    Canvas(modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val r = min(size.width, size.height) / 2f - 30.dp.toPx()
+        fun pt(i: Int, k: Float): Offset {
+            val a = -PI / 2 + i * 2 * PI / n
+            return Offset(cx + (cos(a) * r * k).toFloat(), cy + (sin(a) * r * k).toFloat())
+        }
+        fun poly(k: (Int) -> Float): Path = Path().also { path ->
+            axes.indices.forEach { i -> pt(i, k(i)).let { if (i == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }
+            path.close()
+        }
+        for (ring in listOf(.34f, .67f, 1f)) drawPath(poly { ring }, C.Line, style = Stroke(2.dp.toPx()))
+        axes.indices.forEach { i -> drawLine(C.Line, Offset(cx, cy), pt(i, 1f), 1.dp.toPx()) }
+        if (com.goalfromme.engine.Personality.total(c) > 0) {
+            val p = poly { i -> (shape[axes[i]] ?: 0f).coerceIn(.06f, 1f) }
+            drawPath(p, C.Amber.copy(alpha = .30f))
+            drawPath(p, C.Amber, style = Stroke(3.dp.toPx()))
+        }
+        axes.forEachIndexed { i, t ->
+            val lp = pt(i, 1.2f)
+            val name = measurer.measure(com.goalfromme.i18n.I18n.pixelSafe(com.goalfromme.i18n.I18n.tr(t.label).uppercase()), labelStyle)
+            drawText(name, topLeft = Offset(lp.x - name.size.width / 2f, lp.y - name.size.height / 2f))
+        }
+    }
+}
+
+@Composable
+fun PersonalityCard(c: Career) {
+    val P = com.goalfromme.engine.Personality
+    val dom = P.dominant(c)
+    Panel {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            SectionLabel("Personalidad")
+            Text(if (dom != null) up(P.title(dom)) else "SIN DEFINIR", style = T.Display.copy(fontSize = 34.sp, color = C.Amber))
+            PersonaHeptagon(c, Modifier.fillMaxWidth().height(230.dp))
+            if (dom != null) {
+                Text(P.perk(dom, c.isManager), style = T.Body.copy(color = C.Lime))
+            } else {
+                Text("Respuestas en la prensa: ${P.total(c)} de ${P.MIN_ANSWERS}", style = T.Small)
+            }
+        }
+    }
+}
+
 // ------------------------------------------------------------------ contrato
 
 @Composable

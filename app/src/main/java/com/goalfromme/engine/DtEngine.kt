@@ -508,7 +508,7 @@ object DtEngine {
         )
         if (c.seasonDay % 7 == 0) c = WorldNews.weekly(c.copy(dt = c.dt!!.copy(weekPlans = emptyMap())))
         if (c.isPayday && !c.freeAgent) {
-            c = c.copy(money = c.money + c.contract.monthlyWage)
+            c = Personality.monthly(c.copy(money = c.money + c.contract.monthlyWage))
             // El club paga los sueldos del plantel; si la masa salarial supera lo que permite la liga, la dirigencia se enoja.
             val bill = LeagueRulesBook.wageBill(c.dt!!.squad)
             val cap = ClubFinance.wageCap(c, c.club)
@@ -518,12 +518,13 @@ object DtEngine {
         if (!c.retired && !c.dt!!.sacked && (c.seasonDay == CareerEngine.MID_SEASON_DAY || c.seasonDay == ROUNDS_PER_SEASON * 7)) c = DtNews.windowOpen(c)
         if (c.seasonDay == CareerEngine.MID_SEASON_DAY && !c.retired) c = midSeasonReview(SquadMarket.winter(c, CareerEngine.dayRng(c, 811L), keep = c.clubId))
         c = WorldNews.daily(c)
-        if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = closeSeason(c)
-        if (c.day % SEASON_DAYS == 0 && c.day > 0) c = startNewSeason(c)
+        if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = SeasonReviews.draft(closeSeason(c))
+        if (c.day % SEASON_DAYS == 0 && c.day > 0) c = SeasonReviews.complete(c, startNewSeason(c))
         if (!c.retired && c.pendingEvent == null && !c.hasMatchToday && c.pendingOffers.isEmpty()) {
             val rng = CareerEngine.dayRng(c, 78L)
             if (rng.nextFloat() < .06f) c = c.copy(pendingEvent = rollEvent(c, rng))
         }
+        c = CareerEngine.lifeDay(c)
         return c
     }
 
@@ -546,6 +547,7 @@ object DtEngine {
 
     fun resolveEvent(c: Career, optionA: Boolean): Pair<Career, String> {
         val e = c.pendingEvent ?: return c to ""
+        if (LifeEvents.owns(e.id)) return LifeEvents.resolve(c, optionA)
         val dt = c.dt ?: return c.copy(pendingEvent = null) to ""
         var d = dt
         var next = c
@@ -803,7 +805,7 @@ object DtEngine {
     /** Clubes que te quieren. Con [bigger] se buscan mejores que el tuyo; si no, parecidos o más chicos. */
     private fun offersFor(c: Career, r: Random, limit: Int, bigger: Boolean, mid: Boolean): List<TransferOffer> {
         val myQ = c.club.quality
-        val reach = 40f + c.reputation * .5f
+        val reach = 40f + c.reputation * .5f + LifeEvents.reach(c)
         val pool = c.clubs.filter { it.id != c.clubId && it.tier in 0..3 && (c.realWorld == null || it.country.isNotEmpty() || it.tier < 3) }
         val base = if (bigger) pool.filter { it.quality > myQ + 1f && it.quality <= reach + 6f } else pool.filter { it.quality <= maxOf(reach, myQ + 2f) }
         // Si nadie encaja (un DT sin prestigio en un club muy chico), llaman los clubes más parecidos al tuyo: nunca te quedas sin banco.

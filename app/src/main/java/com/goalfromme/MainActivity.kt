@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
                         vm.pendingLive != null && vm.screen == Screen.Hub -> com.goalfromme.ui.LiveMatchDialog(vm)
                         vm.showWelcome && vm.screen == Screen.Hub -> com.goalfromme.ui.WelcomeOverlay(vm)
                         trophy && vm.career?.isManager == true && calm -> com.goalfromme.ui.dt.TrophyCelebration(vm)
+                        vm.career?.seasonReview?.ready == true && calm -> com.goalfromme.ui.SeasonReviewOverlay(vm)
                         vm.headlines.isNotEmpty() && (calm || vm.screen == Screen.PreMatch) -> com.goalfromme.ui.HeadlineSplash(vm)
                     }
                     vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }

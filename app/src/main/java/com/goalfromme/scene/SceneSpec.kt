@@ -16,6 +16,10 @@ enum class SceneType(val label: String, val defensive: Boolean = false) {
     FREE_KICK("Tiro libre"),
     PENALTY("Penal"),
     CORNER_HEADER("Córner a favor"),
+    /** El córner lo pateas tú: el centro va a la cabeza de un compañero. */
+    CORNER_KICK("Córner: lo pateas tú"),
+    /** Despejan un centro y la pelota te cae del cielo en la puerta del área: de volea. */
+    VOLLEY("Volea en la puerta del área"),
     RECOVERY("Contragolpe rival", true),
     AERIAL_DEFENSE("Córner en contra", true),
 }

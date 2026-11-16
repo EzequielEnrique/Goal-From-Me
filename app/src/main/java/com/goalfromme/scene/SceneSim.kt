@@ -23,6 +23,9 @@ import kotlin.random.Random
 const val GOAL_HALF = 3.66f
 const val GOAL_H = 2.44f
 
+/** Probabilidad de que un remate tuyo que se iba lejos termine en el palo o rozándolo (ver `nearMiss`). */
+const val NEAR_MISS = .4f
+
 /** Paso fijo de la física de la jugada. */
 private const val STEP = 1f / 120f
 
@@ -188,6 +191,8 @@ private class Flight(
     var skill: Skill? = null
     /** Vaselina: pasa por arriba de las manos del arquero. */
     var chip = false
+    /** Un "casi" (va al palo o rozándolo): el arquero la ve pasar. */
+    var nearMiss = false
 }
 
 /** Una jugada autónoma. Nadie la controla: el jugador decide y ejecuta según sus estadísticas. */
@@ -197,6 +202,8 @@ class SceneSim(val spec: SceneSpec) {
     val rng = Random(spec.seed)
     /** Azar sólo para lo que se ve (efecto de la pelota, gestos): no altera el resultado de la jugada. */
     private val vrng = Random(spec.seed xor 0x5EED5L)
+    /** Sorteo aparte para el "casi" (palo o roce): no altera el resto de la jugada. */
+    private val nearRng = Random(spec.seed xor 0x90575L)
     val actors: List<Actor> = spec.actors.map { Actor(it) }
     val me: Actor = actors.first { it.side == Side.ME }
     val keeper: Actor = actors.first { it.isKeeper }
@@ -346,7 +353,11 @@ class SceneSim(val spec: SceneSpec) {
                 ball.x = t.x - sign(t.x) * .7f
                 ball.y = t.y + .6f
             }
-            SceneType.RECOVERY -> giveBall(rivals.first { it.spec.role == Role.TARGET })
+            SceneType.CORNER_KICK -> {
+                ball.x = me.x - sign(me.x) * .7f
+                ball.y = me.y + .6f
+            }
+            SceneType.RECOVERY, SceneType.VOLLEY -> giveBall(rivals.first { it.spec.role == Role.TARGET })
             else -> giveBall(me)
         }
         ballFollow()
@@ -621,6 +632,27 @@ class SceneSim(val spec: SceneSpec) {
                 val t = actors.first { it.spec.role == Role.TAKER }
                 say(Narrator.cornerUp(rng, spec.myName))
                 after(1.1f) { launchCross(t, me) }
+            }
+            SceneType.CORNER_KICK -> {
+                val tgt = mates.firstOrNull { it.spec.role == Role.TARGET } ?: mates.first()
+                say(Narrator.cornerTaker(rng, spec.myName, tgt.spec.short))
+                me.pose = Pose.IDLE
+                // Pegarle a tiempo afina el centro: la pelota cae más cerca de la cabeza del compañero.
+                after(1.3f) {
+                    askFor(Touches.shot(s, touchDifficulty(), askSeed(), "¡CENTRO!", "Córner")) { t ->
+                        val pass = s[Attr.PASSING]
+                        var sigma = .35f + (1f - pass / 100f) * 1.9f
+                        if (t != null) sigma *= TouchTuning.sigmaMul(t.quality)
+                        mePassedLast = true
+                        launchCross(me, tgt, sigma = sigma)
+                    }
+                }
+            }
+            SceneType.VOLLEY -> {
+                val c = holder!!
+                say(Narrator.volleySetup(rng, spec.myName, c.spec.short))
+                // El despeje sale mordido y cae justo en la puerta del área, a media altura.
+                after(.9f) { launchCross(c, me, endZ = .75f) }
             }
             SceneType.AERIAL_DEFENSE -> {
                 val t = actors.first { it.spec.role == Role.TAKER }
@@ -992,7 +1024,7 @@ class SceneSim(val spec: SceneSpec) {
             for (a in actors) {
                 if (a.isKeeper) continue
                 if (a.spec.role == Role.WALL || a.spec.role == Role.TAKER) continue
-                if ((type == SceneType.FREE_KICK || type == SceneType.PENALTY) && a === me) continue
+                if ((type == SceneType.FREE_KICK || type == SceneType.PENALTY || type == SceneType.CORNER_KICK) && a === me) continue
                 script(a, a.x + r(-2.5f, 2.5f), a.y + r(-2.5f, 2.5f))
             }
         }
@@ -1022,7 +1054,7 @@ class SceneSim(val spec: SceneSpec) {
         }
         val defensive = spec.type.defensive
         val setPiece = spec.type == SceneType.FREE_KICK || spec.type == SceneType.PENALTY ||
-            spec.type == SceneType.CORNER_HEADER || spec.type == SceneType.AERIAL_DEFENSE
+            spec.type == SceneType.CORNER_HEADER || spec.type == SceneType.AERIAL_DEFENSE || spec.type == SceneType.CORNER_KICK
         val baseY = if (setPiece) 22f else max(16f, min(60f, me.y + 6f))
         val foes = if (defensive) Side.MATE else Side.RIVAL
         val friends = if (defensive) Side.RIVAL else Side.MATE
@@ -1615,9 +1647,7 @@ class SceneSim(val spec: SceneSpec) {
         after(wait) { if (holder === a) launchShot(a, false) }
     }
 
-    private fun launchCross(from: Actor, to: Actor) {
-        val quality = from.spec.skill
-        val sigma = .4f + (1f - quality / 100f) * 1.8f
+    private fun launchCross(from: Actor, to: Actor, sigma: Float = .4f + (1f - from.spec.skill / 100f) * 1.8f, endZ: Float = 2.25f) {
         val tx = to.x + gauss() * sigma
         val ty = to.y + gauss() * sigma
         // El que ejecuta se acomoda detrás de la pelota, mirando hacia donde va el centro.
@@ -1631,19 +1661,21 @@ class SceneSim(val spec: SceneSpec) {
         val fl = Flight(
             FlightKind.CROSS, ball.x, ball.y, .11f,
             (ball.x + tx) / 2, (ball.y + ty) / 2 + sign(from.x) * 1.5f,
-            tx, ty, 2.25f, (dist * .22f).coerceIn(3.4f, 6f), dist / 15f, from, to,
+            tx, ty, endZ, (dist * .22f).coerceIn(3.4f, 6f), dist / 15f, from, to,
         )
         fl.decel = .05f
         to.tx = tx
         to.ty = ty
         release(from, fl, contact, tx, ty, .9f) { setCam(CamShot.FOLLOW) }
         after(max(.1f, contact + dist / 15f - .42f)) {
-            val duelists = actors.filter { !it.isKeeper && it.side != Side.MATE || it === me }
+            // La volea se pega desde el piso: nadie salta.
+            if (spec.type == SceneType.VOLLEY) return@after
+            val duelists = actors.filter { !it.isKeeper && it.side != Side.MATE || it === me || it === to }
                 .filter { hypot(it.x - to.x, it.y - to.y) < 2.2f }
             for (d in duelists) {
                 d.zv = 3.8f
                 d.z = .01f
-                d.pose = if (d === me) Pose.HEADER else Pose.JUMP
+                d.pose = if (d === me || d === to) Pose.HEADER else Pose.JUMP
                 d.poseT = 0f
             }
         }
@@ -1651,6 +1683,11 @@ class SceneSim(val spec: SceneSpec) {
 
     private fun crossArrives(f: Flight) {
         flight = null
+        when (spec.type) {
+            SceneType.CORNER_KICK -> { cornerArrives(f); return }
+            SceneType.VOLLEY -> { volleyArrives(f); return }
+            else -> Unit
+        }
         // Con la pelota en el aire y todos saltando, la persona elige el momento del salto.
         if (interactive && !jumpAsked && ask == null) {
             jumpAsked = true
@@ -1699,6 +1736,41 @@ class SceneSim(val spec: SceneSpec) {
                 tacklesLost++
                 launchShot(tgt, true)
             }
+        }
+    }
+
+    /** Mi córner llega al área: el compañero pelea el cabezazo contra su marca. Lo bien que cayó el centro pesa mucho. */
+    private fun cornerArrives(f: Flight) {
+        val tgt = f.to ?: mates.first()
+        val marker = rivals.filter { it.spec.role == Role.MARKER }.minByOrNull { hypot(it.x - tgt.x, it.y - tgt.y) }
+        val off = hypot(ball.x - tgt.x, ball.y - tgt.y)
+        var chance = .5f + (tgt.spec.skill - (marker?.spec?.skill ?: 50f)) * .01f + (s[Attr.PASSING] - 50f) * .005f
+        chance -= (off - .8f).coerceAtLeast(0f) * .16f
+        if (rng.nextFloat() < chance.coerceIn(.1f, .88f)) {
+            tgt.pose = Pose.HEADER
+            tgt.poseT = 0f
+            launchShot(tgt, true)
+        } else {
+            marker?.let { nemesis = it.spec.short }
+            clearBall(marker ?: keeper)
+            finish(
+                SceneOutcome.INTERCEPTED, Attr.PASSING,
+                Narrator.explainCornerCleared(rng, s[Attr.PASSING].toInt(), marker?.spec?.short ?: keeper.spec.short), -.05f,
+            )
+        }
+    }
+
+    /** La pelota cae a la puerta del área: si llegaste, le pegas de volea (con gesto); si no, se pierde. */
+    private fun volleyArrives(f: Flight) {
+        if (hypot(me.x - ball.x, me.y - ball.y) > 2.6f) {
+            looseFrom(f, .5f)
+            finish(SceneOutcome.LOST_DUEL, Attr.PACE, Narrator.explainVolleyLate(rng, s[Attr.PACE].toInt()), -.05f)
+            return
+        }
+        askFor(Touches.shot(s, touchDifficulty() + .08f, askSeed(), "¡DE VOLEA!", "Volea")) { t ->
+            jumpQuality = t?.quality
+            me.z = .01f; me.zv = 1.4f; me.pose = Pose.KICK; me.poseT = 0f; me.kickContact = .15f
+            launchShot(me, true, Skill.VOLEA)
         }
     }
 
@@ -2016,8 +2088,10 @@ class SceneSim(val spec: SceneSpec) {
         val errZ = gauss() * sigma * .55f
         val dur = dist / speed
         val wind = spec.env.windX * dur * .45f
-        val tx = aimX + errX + wind
-        val tz = if (chip) (.75f + errZ * .3f).coerceIn(.2f, 1.6f) else (aimZ + errZ).coerceAtLeast(.05f)
+        var tx = aimX + errX + wind
+        var tz = if (chip) (.75f + errZ * .3f).coerceIn(.2f, 1.6f) else (aimZ + errZ).coerceAtLeast(.05f)
+        var near = false
+        if (isMe) nearMiss(tx, tz)?.let { (nx, nz) -> tx = nx; tz = nz; near = true }
 
         val dx = tx - ball.x
         val dy = -ball.y
@@ -2036,6 +2110,7 @@ class SceneSim(val spec: SceneSpec) {
             it.decel = .03f
             it.chip = chip
             it.skill = shotSkill
+            it.nearMiss = near
         }
         if (header) {
             // El cabezazo sale de golpe: el salto ya empezó antes, durante el centro.
@@ -2044,6 +2119,26 @@ class SceneSim(val spec: SceneSpec) {
             beginShot(f, shooter, isMe, aimSide)
         } else {
             release(shooter, f, .25f, tx, 0f, (speed - 16f) / 14f, shot = true) { beginShot(f, shooter, isMe, aimSide) }
+        }
+    }
+
+    /**
+     * El "casi": un remate tuyo que se iba claramente afuera, a veces se acerca al arco y pega en el palo o pasa rozándolo.
+     * No cambia cuántos goles hay (afuera sigue siendo afuera); cambia lo que se vive. Usa su propio sorteo para no tocar
+     * el del resto de la jugada.
+     */
+    private fun nearMiss(tx: Float, tz: Float): Pair<Float, Float>? {
+        val wide = abs(tx) - (GOAL_HALF + .17f)
+        val over = tz - (GOAL_H + .16f)
+        if (wide <= 0f && over <= 0f) return null
+        if (nearRng.nextFloat() >= NEAR_MISS) return null
+        val frame = nearRng.nextFloat() < .6f
+        return if (wide >= over) {
+            val x = sign(tx) * if (frame) GOAL_HALF + .02f + nearRng.nextFloat() * .08f else GOAL_HALF + .25f + nearRng.nextFloat() * .3f
+            x to if (frame) tz.coerceIn(.2f, GOAL_H - .3f) else tz.coerceAtMost(GOAL_H - .1f)
+        } else {
+            val z = if (frame) GOAL_H + .02f + nearRng.nextFloat() * .08f else GOAL_H + .2f + nearRng.nextFloat() * .25f
+            tx.coerceIn(-GOAL_HALF + .4f, GOAL_HALF - .4f) to z
         }
     }
 
@@ -2191,7 +2286,7 @@ class SceneSim(val spec: SceneSpec) {
             var reach = 1.2f + k.spec.skill * .004f + closeUp * 1.25f + if (k.pose == Pose.DIVE) .35f else 0f
             if (ball.z > 1.7f) reach -= .22f
             if (ball.z > (if (f.chip) 1.8f else 2.5f)) reach = 0f
-            if (dx < reach) {
+            if (dx < reach && !f.nearMiss) {
                 val closeness = 1f - dx / reach
                 var save = lerp(.45f, .98f, closeness)
                 save += (k.spec.skill - 50f) * .005f
@@ -2251,6 +2346,12 @@ class SceneSim(val spec: SceneSpec) {
                     else -> ""
                 }
                 looseFrom(f, .7f)
+                // Pasó rozando: la tribuna se agarra la cabeza.
+                if (f.from === me && (wide in 0f..0.6f || over in 0f..0.45f)) {
+                    crowdExcite = max(crowdExcite, .9f)
+                    shake = max(shake, .55f)
+                    say(Narrator.nearMiss(rng))
+                }
                 endShot(f, SceneOutcome.MISSED, "")
             }
         }
@@ -2264,7 +2365,7 @@ class SceneSim(val spec: SceneSpec) {
             if (onGoal) onTarget++
             when (raw) {
                 SceneOutcome.GOAL -> {
-                    f.skill?.let { sk ->
+                    f.skill?.takeIf { it in s.skills }?.let { sk ->
                         useSkill(sk, when (sk) { Skill.CHILENA -> .3f; Skill.VASELINA -> .15f; Skill.PALOMITA -> .15f; else -> .12f })
                     }
                     finish(raw, Attr.SHOOTING, Narrator.explainGoal(rng, myValue, spec.type, keeper.spec.short), .9f)

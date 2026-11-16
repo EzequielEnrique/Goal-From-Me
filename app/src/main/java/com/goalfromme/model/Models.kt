@@ -406,6 +406,12 @@ data class Career(
     val news: List<NewsLine> = emptyList(),
     /** Todo lo del modo DT (plantel, táctica, dirigencia); null en la historia de jugador. Ver `engine/DtEngine.kt`. */
     val dt: ManagerState? = null,
+    /** La vida fuera de la cancha: lo que dejaron las decisiones personales y todavía no se notó. Ver `engine/LifeEvents.kt`. */
+    val life: LifeState = LifeState(),
+    /** Cuántas respuestas de cada tono (nombre de `Tone`) se dieron en la prensa: arma la personalidad. Ver `engine/Personality.kt`. */
+    val persona: Map<String, Int> = emptyMap(),
+    /** El resumen de la temporada que terminó, pendiente de mostrar. Ver `engine/SeasonReviews.kt`. */
+    val seasonReview: SeasonReview? = null,
 ) {
     val isManager get() = mode == CareerMode.DT
     fun tierName(t: Int): String = leagues.getOrNull(t)?.name ?: TIER_NAMES.getOrElse(t) { "" }
@@ -731,4 +737,51 @@ data class Talk(
     val closed: Boolean = false,
     val askWage: Long = 0,
     val askFee: Long = 0,
+)
+
+/** Una consecuencia de una decisión personal que todavía no llegó: se aplica en silencio el día [day]. */
+@Serializable
+data class LifeEcho(val day: Int, val key: String, val amount: Float)
+
+/**
+ * Lo que no se ve de la vida fuera de la cancha. [image] es cómo te ven los otros clubes (-30 mala fama … 30 ejemplar):
+ * pesa cuando te buscan. Nunca se muestra en pantalla.
+ */
+@Serializable
+data class LifeState(
+    val image: Float = 0f,
+    val echoes: List<LifeEcho> = emptyList(),
+    /** Los últimos eventos de vida que salieron (para no repetirlos seguido). */
+    val recent: List<String> = emptyList(),
+)
+
+/**
+ * El resumen de una temporada. Se arma en dos tiempos: al cerrar la tabla (posiciones, títulos, copas, objetivo) y al
+ * empezar la siguiente (ascenso o descenso, a qué copas clasificaste, dónde juegas). Se muestra cuando está [ready].
+ */
+@Serializable
+data class SeasonReview(
+    val season: Int,
+    /** Una fila por club en el que estuviste esta temporada (más de una si cambiaste a mitad de año). */
+    val rows: List<SeasonStats>,
+    /** Los títulos ganados (lo que dice el diario: "¡Campeones!", "¡Campeón de …!"). */
+    val titles: List<String> = emptyList(),
+    /** Cada copa jugada y cómo terminó (nombre, resultado). */
+    val cups: List<Pair<String, String>> = emptyList(),
+    /** Solo DT: el objetivo de la dirigencia y si se cumplió. */
+    val objective: String = "",
+    val objectiveMet: Boolean? = null,
+    /** El club con el que terminaste la temporada. */
+    val clubId: Int,
+    /** +1 ascenso, -1 descenso, 0 nada. */
+    val move: Int = 0,
+    /** La división a la que sube o baja ese club. */
+    val moveLeague: String = "",
+    /** La temporada que viene: club, liga y copas. */
+    val nextClub: String = "",
+    val nextLeague: String = "",
+    val nextCups: List<String> = emptyList(),
+    val retired: Boolean = false,
+    val sacked: Boolean = false,
+    val ready: Boolean = false,
 )

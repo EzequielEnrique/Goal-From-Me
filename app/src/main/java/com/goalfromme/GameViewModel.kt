@@ -250,6 +250,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (seen !== c) update(seen)
     }
 
+    /** Ya se vio el resumen de la temporada. */
+    fun dismissSeasonReview() {
+        val c = career ?: return
+        if (c.seasonReview == null) return
+        update(c.copy(seasonReview = null))
+    }
+
     /** Tapas del diario pendientes de mostrar (títulos, clasificaciones, clásicos), de a una. */
     var headlines by mutableStateOf<List<Headline>>(emptyList())
         private set
@@ -529,8 +536,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startPress() {
         val c = career ?: return
-        val r = report ?: return
-        pressQuestions = Press.conference(c, r)
+        pressQuestions = if (c.isManager) Press.dtConference(c, dtReport ?: return) else Press.conference(c, report ?: return)
         pressIndex = 0
         pressAnswer = null
         pressTotals = Triple(0f, 0f, 0f)
@@ -545,7 +551,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         pressAnswer = option to res
         val (f, m, t) = pressTotals
         pressTotals = Triple(f + res.fame, m + res.morale, t + res.trust)
-        update(Press.apply(c, res, q.text))
+        update(Press.apply(c, res, q.text, option.tone))
     }
 
     fun nextPress() {

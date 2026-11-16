@@ -115,25 +115,37 @@ object Press {
     /** Aplica una respuesta: el temple pesa en las que son arriesgadas. */
     fun resolve(c: Career, option: PressOption, rng: Random): PressResult {
         val composure = c.player.attr(Attr.COMPOSURE)
-        val chance = option.risk * (1.25f - composure / 100f).coerceIn(.35f, 1.1f)
+        val chance = option.risk * (1.25f - composure / 100f).coerceIn(.35f, 1.1f) * Personality.backfireMult(c)
+        val trustLoss = Personality.trustLossMult(c)
         if (option.risk > 0f && rng.nextFloat() < chance) {
             return PressResult(
                 fame = -(kotlin.math.abs(option.fame) * .8f + .4f),
                 morale = -3f,
-                trust = -(kotlin.math.abs(option.trust) + .8f),
+                trust = -(kotlin.math.abs(option.trust) + .8f) * trustLoss,
                 reply = option.backfire.ifEmpty { "Cayó mal. Mañana lo van a recordar." },
                 backfired = true,
             )
         }
-        return PressResult(scaleFame(option.fame, c.reputation), option.morale, option.trust, option.reply, false)
+        val fame = scaleFame(option.fame, c.reputation).let { if (it > 0f) it * Personality.fameMult(c) else it }
+        val trust = if (option.trust < 0f) option.trust * trustLoss else option.trust
+        return PressResult(fame, option.morale, trust, option.reply, false)
     }
 
     /** Cuanto más famoso, menos mueve la aguja una buena nota. */
     private fun scaleFame(f: Float, rep: Float) = if (f > 0f) f * (1.15f - rep / 150f).coerceIn(.5f, 1.15f) else f
 
-    fun apply(c: Career, res: PressResult, question: String): Career {
+    fun apply(c: Career, res: PressResult, question: String, tone: Tone? = null): Career {
         val p = c.player
-        var next = c.copy(
+        val dt = c.dt
+        val base = if (tone != null) Personality.record(c, tone) else c
+        // En la historia del DT, la confianza es la de la dirigencia y el ánimo es el del vestuario.
+        var next = if (c.isManager && dt != null) base.copy(
+            reputation = (c.reputation + res.fame).coerceIn(0f, 100f),
+            dt = dt.copy(
+                boardTrust = (dt.boardTrust + res.trust).coerceIn(0f, 100f),
+                squad = dt.squad.map { it.copy(morale = (it.morale + res.morale).coerceIn(0f, 100f)) },
+            ),
+        ) else base.copy(
             reputation = (c.reputation + res.fame).coerceIn(0f, 100f),
             trust = (c.trust + res.trust).coerceIn(0f, 100f),
             player = p.copy(morale = (p.morale + res.morale).coerceIn(0f, 100f)),
@@ -151,6 +163,108 @@ object Press {
         }
         return next
     }
+
+    // ------------------------------------------------------------ la rueda de prensa del DT
+
+    /** Las preguntas al DT después de su partido. Misma carrera y mismo día: mismas preguntas. */
+    fun dtConference(c: Career, r: DtMatchReport): List<PressQuestion> {
+        val rng = Random(c.seed xor (c.day.toLong() * 104729L) xor 0xD7E55L)
+        val opp = c.clubById(r.script.oppId)
+        val won = r.myGoals > r.oppGoals
+        val lost = r.myGoals < r.oppGoals
+        val first = when {
+            won -> dtWin(opp.name, r)
+            lost -> dtLoss(opp.name, r)
+            else -> dtDraw(opp.name, r)
+        }
+        val pool = ArrayList<() -> Pair<String, List<PressOption>>>()
+        pool += { dtTactics(r.tactics.label) }
+        if (r.subsUsed > 0) pool += { dtSubs() }
+        r.motm?.let { m -> pool += { dtMotm(m.substringAfterLast(' ')) } }
+        if ((c.dt?.boardTrust ?: 50f) < 40f) pool += { dtBoard() }
+        if (c.reputation >= 15f) pool += { dtFuture() }
+        pool += { dtFans() }
+        pool += { dtMarket() }
+        pool += { dtReferee() }
+        pool.shuffle(rng)
+        val order = listOf(first) + pool.take(QUESTIONS - 1).map { it() }
+        val people = JOURNALISTS.shuffled(rng)
+        return order.mapIndexed { i, (text, options) -> PressQuestion(people[i].first, people[i].second, text, options) }
+    }
+
+    private fun dtWin(opp: String, r: DtMatchReport) = "¡Victoria ${r.myGoals}-${r.oppGoals} ante $opp! ¿Qué le dijo al grupo?" to listOf(
+        PressOption("El mérito es de los jugadores. Yo solo acompaño.", Tone.HUMILDE, .3f, 2.5f, .6f, "\"Un DT que no se la cree\", destaca la radio."),
+        PressOption("Jugamos bien, pero todavía hay errores que corregir.", Tone.SINCERO, .2f, .5f, 1f, "La dirigencia valora la autocrítica."),
+        PressOption("Que vayan a festejar… pero mañana se entrena a las ocho.", Tone.GRACIOSO, .6f, 2f, .2f, "Risas en la sala. El momento se comparte en las redes."),
+        PressOption("Con este equipo vamos a pelear todo. Que se preparen los demás.", Tone.ARROGANTE, 1.2f, 1f, -.5f, "Título de tapa: \"El DT va por todo\".", .3f, "Los rivales pegan el recorte en su vestuario."),
+    )
+
+    private fun dtLoss(opp: String, r: DtMatchReport) = "Derrota ${r.myGoals}-${r.oppGoals} ante $opp. ¿Qué falló?" to listOf(
+        PressOption("La responsabilidad es mía. Me equivoqué en el planteo.", Tone.SINCERO, .3f, 2f, .4f, "Se valora que dé la cara."),
+        PressOption("El árbitro nos perjudicó en las jugadas clave.", Tone.POLEMICO, .8f, 1f, -1.2f, "La frase recorre todos los programas.", .45f, "La liga abre un expediente. La dirigencia no está contenta."),
+        PressOption("Hay jugadores que no estuvieron a la altura.", Tone.ARROGANTE, .5f, -4f, .3f, "El vestuario lee la nota con cara larga.", .3f, "Un jugador te contesta por las redes. Escándalo."),
+        PressOption("Prefiero no hablar en caliente. Lo vamos a analizar.", Tone.EVASIVO, 0f, .5f, .2f, "Respuesta corta. Nadie titula nada."),
+    )
+
+    private fun dtDraw(opp: String, r: DtMatchReport) = "Empate ${r.myGoals}-${r.oppGoals} con $opp. ¿Sabe a poco?" to listOf(
+        PressOption("Es un punto que vale. El rival también juega.", Tone.DIPLOMATICO, .2f, 1f, .5f, "\"Mesura en el banco\", escribe el diario."),
+        PressOption("Merecimos ganar. Nos faltó contundencia.", Tone.SINCERO, .3f, 1.5f, .3f, "Los hinchas coinciden."),
+        PressOption("Si nos daban el penal que no cobraron, hablábamos de otra cosa.", Tone.POLEMICO, .7f, 1f, -.8f, "El penal no cobrado es el tema de la semana.", .4f, "El árbitro te responde en un comunicado."),
+        PressOption("Un empate es como bailar con tu hermana. Pero bueno, sumamos.", Tone.GRACIOSO, .6f, 1.5f, 0f, "La frase se vuelve viral.", .15f, "A tu hermana no le causó gracia. A la dirigencia tampoco."),
+    )
+
+    private fun dtTactics(label: String) = "Hoy salió con $label. ¿Por qué ese planteo?" to listOf(
+        PressOption("Estudiamos al rival toda la semana: era lo que pedía el partido.", Tone.DIPLOMATICO, .3f, .5f, .8f, "\"Un DT que estudia\", destacan."),
+        PressOption("Porque es el mejor sistema del mundo. Punto.", Tone.ARROGANTE, .8f, 0f, -.6f, "Los analistas discuten tu frase toda la semana.", .3f, "Te recuerdan cada partido que perdiste con ese sistema."),
+        PressOption("Eso queda entre el cuerpo técnico y yo.", Tone.EVASIVO, .1f, .5f, .2f, "Nadie sacó nada en limpio."),
+        PressOption("Lo dibujé en una servilleta en el desayuno y salió así.", Tone.GRACIOSO, .6f, 1.5f, -.2f, "La servilleta ya es un clásico de las redes."),
+    )
+
+    private fun dtSubs() = "¿Por qué hizo los cambios en ese momento?" to listOf(
+        PressOption("Veía al equipo cansado y había que refrescarlo.", Tone.SINCERO, .2f, 1f, .5f, "Explicación clara, sin vueltas."),
+        PressOption("Los que entraron se lo ganaron en la semana.", Tone.HUMILDE, .2f, 2.5f, .3f, "El banco de suplentes sonríe."),
+        PressOption("Si les explico todo, el próximo rival se entera.", Tone.EVASIVO, .2f, 0f, .3f, "Los periodistas se miran entre ellos."),
+    )
+
+    private fun dtMotm(name: String) = "$name fue la figura. ¿Qué tiene de especial?" to listOf(
+        PressOption("Es un ejemplo de trabajo. Se lo merece.", Tone.HUMILDE, .3f, 3f, .3f, "$name agradece en las redes."),
+        PressOption("Lo descubrí yo, que conste en actas.", Tone.ARROGANTE, .7f, -1f, -.2f, "El titular es tuyo, no de $name.", .2f, "En el vestuario no cayó bien que te quedaras con el mérito."),
+        PressOption("Que no se la crea: mañana entrena como todos.", Tone.GRACIOSO, .4f, 1f, .4f, "Risas. $name también se ríe."),
+    )
+
+    private fun dtBoard() = "Se dice que la dirigencia está impaciente. ¿Se siente respaldado?" to listOf(
+        PressOption("Hablo todos los días con el presidente. Estamos en sintonía.", Tone.DIPLOMATICO, .2f, .5f, 1.5f, "El presidente asiente desde el palco."),
+        PressOption("Mientras gane, me van a sostener. Así es el fútbol.", Tone.SINCERO, .3f, 1f, 0f, "Una verdad que nadie discute."),
+        PressOption("Los dirigentes no saben de fútbol.", Tone.POLEMICO, 1.2f, 1f, -3f, "La frase abre todos los noticieros.", .5f, "El presidente lo leyó. Silencio en el club."),
+        PressOption("Sobre eso no voy a contestar.", Tone.EVASIVO, 0f, 0f, .2f, "Pasan a otra pregunta."),
+    )
+
+    private fun dtFuture() = "Dicen que otros clubes preguntan por usted. ¿Se queda?" to listOf(
+        PressOption("Estoy feliz acá. No pienso en otra cosa.", Tone.HUMILDE, .2f, 1.5f, 1.2f, "La hinchada lo agradece."),
+        PressOption("Uno nunca sabe en el fútbol.", Tone.EVASIVO, .4f, -.5f, -.8f, "La respuesta alimenta los rumores.", .2f, "La dirigencia empieza a buscar reemplazante, por las dudas."),
+        PressOption("Si llaman los grandes, habrá que escuchar.", Tone.ARROGANTE, 1f, -1.5f, -1.5f, "Los grandes tomaron nota.", .25f, "En el club se sienten usados."),
+        PressOption("A mí me llaman hasta para el fútbol de los jueves.", Tone.GRACIOSO, .6f, 1f, .2f, "Carcajadas en la sala."),
+    )
+
+    private fun dtFans() = "¿Qué le dice a la hinchada?" to listOf(
+        PressOption("Gracias. Sin ellos no somos nada.", Tone.HUMILDE, .4f, 2f, .4f, "Aplausos en las redes del club."),
+        PressOption("Que confíen: esto recién empieza.", Tone.SINCERO, .3f, 1f, .5f, "Ilusión en la tribuna."),
+        PressOption("Que vengan más a la cancha, que hay lugar.", Tone.GRACIOSO, .5f, 1f, .1f, "Algunos se ríen, otros no tanto.", .15f, "La hinchada no entendió el chiste."),
+        PressOption("Que se acostumbren a ganar conmigo.", Tone.ARROGANTE, .9f, .5f, -.4f, "La frase se canta en la tribuna… por ahora.", .25f, "Te la van a recordar en la primera derrota."),
+    )
+
+    private fun dtMarket() = "¿Se viene algún refuerzo?" to listOf(
+        PressOption("Estamos trabajando, pero no voy a dar nombres.", Tone.EVASIVO, .2f, .5f, .5f, "Misterio total."),
+        PressOption("Le pedí tres al presidente. Veremos cuántos llegan.", Tone.POLEMICO, .6f, .5f, -1f, "La presión pasa al escritorio del presidente.", .3f, "El presidente no quiere que se negocie en público."),
+        PressOption("Estoy conforme con el plantel que tengo.", Tone.DIPLOMATICO, .2f, 2.5f, .6f, "El vestuario se siente respaldado."),
+        PressOption("Si viene un crack, le hacemos lugar.", Tone.GRACIOSO, .7f, 1f, 0f, "Las redes ya arman la lista de deseos."),
+    )
+
+    private fun dtReferee() = "¿Cómo vio el arbitraje?" to listOf(
+        PressOption("No hablo de árbitros. Hablo de mi equipo.", Tone.DIPLOMATICO, .3f, .5f, .7f, "Respuesta de manual."),
+        PressOption("Fue un escándalo, y lo saben todos.", Tone.POLEMICO, 1f, 1.5f, -1f, "El vestuario te banca.", .45f, "La liga te multa por tus declaraciones. La dirigencia, furiosa."),
+        PressOption("Lo vi bien. ¿Usted lo vio mal?", Tone.GRACIOSO, .5f, .5f, .1f, "El periodista no sabe qué contestar."),
+    )
 
     // ------------------------------------------------------------ preguntas
 

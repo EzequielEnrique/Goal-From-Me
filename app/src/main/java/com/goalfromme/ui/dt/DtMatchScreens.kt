@@ -635,6 +635,10 @@ fun DtPostMatchScreen(vm: GameViewModel) {
             }
         }
         Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+            if (!vm.pressDone) {
+                SecondaryButton("Rueda de prensa (opcional)", Modifier.fillMaxWidth(), onClick = vm::startPress)
+                Vspace(8.dp)
+            }
             PrimaryButton("Seguir con mi historia", onClick = vm::leavePostMatch)
         }
     }

@@ -353,19 +353,22 @@ object AiDirector {
         val base: MutableMap<SceneType, Float> = when (p.position) {
             Position.DELANTERO -> mutableMapOf(
                 SceneType.BREAKAWAY to 16f, SceneType.EDGE_SHOT to 11f, SceneType.ONE_TWO to 12f, SceneType.CORNER_HEADER to 10f,
-                SceneType.DRIBBLE_DUEL to 8f, SceneType.TAP_IN to 12f, SceneType.FREE_KICK to 3f,
+                SceneType.DRIBBLE_DUEL to 8f, SceneType.TAP_IN to 12f, SceneType.FREE_KICK to 3f, SceneType.VOLLEY to 7f,
+                SceneType.CORNER_KICK to 2f,
             )
             Position.EXTREMO -> mutableMapOf(
                 SceneType.DRIBBLE_DUEL to 16f, SceneType.CUTBACK to 18f, SceneType.EDGE_SHOT to 10f, SceneType.BREAKAWAY to 8f,
-                SceneType.ONE_TWO to 10f, SceneType.TAP_IN to 6f, SceneType.FREE_KICK to 4f,
+                SceneType.ONE_TWO to 10f, SceneType.TAP_IN to 6f, SceneType.FREE_KICK to 4f, SceneType.CORNER_KICK to 9f,
+                SceneType.VOLLEY to 5f,
             )
             Position.MEDIOCAMPISTA -> mutableMapOf(
                 SceneType.THROUGH_BALL to 18f, SceneType.EDGE_SHOT to 12f, SceneType.ONE_TWO to 10f, SceneType.FREE_KICK to 8f,
-                SceneType.RECOVERY to 8f, SceneType.CUTBACK to 4f, SceneType.DRIBBLE_DUEL to 5f,
+                SceneType.RECOVERY to 8f, SceneType.CUTBACK to 4f, SceneType.DRIBBLE_DUEL to 5f, SceneType.CORNER_KICK to 9f,
+                SceneType.VOLLEY to 7f,
             )
             Position.DEFENSOR -> mutableMapOf(
                 SceneType.RECOVERY to 22f, SceneType.AERIAL_DEFENSE to 14f, SceneType.CORNER_HEADER to 10f,
-                SceneType.THROUGH_BALL to 6f, SceneType.EDGE_SHOT to 3f, SceneType.FREE_KICK to 1f,
+                SceneType.THROUGH_BALL to 6f, SceneType.EDGE_SHOT to 3f, SceneType.FREE_KICK to 1f, SceneType.VOLLEY to 2f,
             )
         }
         // Se adapta al rival: cómo juega decide qué tipo de jugadas aparecen.
@@ -375,10 +378,10 @@ object AiDirector {
             ClubStyle.CONTRA -> bump(SceneType.RECOVERY, 1.7f)
             ClubStyle.POSESION -> { bump(SceneType.RECOVERY, 1.3f); bump(SceneType.ONE_TWO, .8f) }
             ClubStyle.FISICO -> { bump(SceneType.CORNER_HEADER, 1.4f); bump(SceneType.AERIAL_DEFENSE, 1.6f); bump(SceneType.FREE_KICK, 1.3f) }
-            ClubStyle.BLOQUE_BAJO -> { bump(SceneType.EDGE_SHOT, 1.6f); bump(SceneType.FREE_KICK, 1.4f); bump(SceneType.BREAKAWAY, .6f) }
+            ClubStyle.BLOQUE_BAJO -> { bump(SceneType.VOLLEY, 1.5f); bump(SceneType.CORNER_KICK, 1.3f); bump(SceneType.EDGE_SHOT, 1.6f); bump(SceneType.FREE_KICK, 1.4f); bump(SceneType.BREAKAWAY, .6f) }
         }
         val trailing = ctx.myGoals < ctx.oppGoals
-        if (ctx.minute >= 78 && trailing) { bump(SceneType.CORNER_HEADER, 1.6f); bump(SceneType.EDGE_SHOT, 1.3f) }
+        if (ctx.minute >= 78 && trailing) { bump(SceneType.CORNER_KICK, 1.5f); bump(SceneType.CORNER_HEADER, 1.6f); bump(SceneType.EDGE_SHOT, 1.3f) }
         if (ctx.myGoals > ctx.oppGoals && ctx.minute >= 70) { bump(SceneType.BREAKAWAY, 1.5f); bump(SceneType.RECOVERY, 1.4f) }
         if (ctx.script.weather == Weather.VIENTO) bump(SceneType.CORNER_HEADER, .7f)
 
@@ -625,6 +628,23 @@ object AiDirector {
                 out += c.rival(s * f(-7f, 7f), f(4f, 11f), Role.MARKER)
                 repeat(r.nextInt(1, 3)) { out += c.mate(s * f(-8f, 8f), f(7f, 13f), Role.NONE) }
                 if (massive || r.nextFloat() < .5f) out += c.rival(s * f(-5f, 8f), f(3f, 7f), Role.MARKER)
+                out += c.keeperOf(c.rivKeeper)
+            }
+            SceneType.CORNER_KICK -> {
+                out += c.meAt(s * 33.5f, .8f)
+                out += c.mate(s * f(-5f, 3f), f(5.5f, 9.5f), Role.TARGET)
+                out += c.rival(s * f(-5f, 3f), f(5f, 9f), Role.MARKER)
+                out += c.rival(s * f(-7f, 7f), f(4f, 11f), Role.MARKER)
+                repeat(r.nextInt(1, 3)) { out += c.mate(s * f(-8f, 8f), f(7f, 13f), Role.NONE) }
+                if (massive || r.nextFloat() < .5f) out += c.rival(s * f(-5f, 8f), f(3f, 7f), Role.MARKER)
+                out += c.keeperOf(c.rivKeeper)
+            }
+            SceneType.VOLLEY -> {
+                out += c.meAt(s * f(-7f, 7f), f(17.5f, 21f))
+                out += c.rival(s * f(-4f, 4f), f(5f, 8f), Role.TARGET)
+                out += c.rival(s * f(-9f, 9f), f(9f, 13f), Role.MARKER)
+                if (massive || r.nextFloat() < .6f) out += c.rival(s * f(-6f, 6f), f(12f, 15f), Role.MARKER)
+                repeat(2) { out += c.mate(s * f(-9f, 9f), f(4f, 11f), Role.NONE) }
                 out += c.keeperOf(c.rivKeeper)
             }
             SceneType.RECOVERY -> {

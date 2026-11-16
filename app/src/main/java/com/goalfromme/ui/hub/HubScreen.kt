@@ -512,6 +512,8 @@ private fun ProfilePage(vm: GameViewModel, c: Career) {
     SectionLabel("Estilo de juego")
     Vspace(8.dp)
     PlayStyleCard(c)
+    Vspace(12.dp)
+    PersonalityCard(c)
     Vspace(16.dp)
     SectionLabel("Contrato")
     Vspace(8.dp)

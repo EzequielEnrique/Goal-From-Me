@@ -83,6 +83,24 @@ object Narrator {
         "$me pelea el lugar. Va el tiro de esquina.",
     )
 
+    fun cornerTaker(r: Random, me: String, tgt: String) = r.of(
+        "$me acomoda la pelota en el banderín. $tgt pide en el segundo palo.", "Córner. Lo va a patear $me; $tgt se suelta de la marca.",
+        "$me levanta la mano: va el centro a la cabeza de $tgt.",
+    )
+
+    fun volleySetup(r: Random, me: String, rival: String) = r.of(
+        "Centro al área y $rival la saca como puede…", "Rechazo corto de $rival. La pelota sube y $me la espera.",
+        "$rival despeja mordido. Cae en la puerta del área, donde está $me.",
+    )
+
+    fun explainCornerCleared(r: Random, v: Int, rival: String) = r.of(
+        "Pase $v: el centro no cayó donde lo esperaba tu compañero y $rival la sacó.", "Con Pase $v el córner salió corto: $rival llegó primero.",
+    )
+
+    fun explainVolleyLate(r: Random, v: Int) = "Velocidad $v: no llegaste a acomodarte para la volea."
+
+    fun nearMiss(r: Random) = r.of("¡UUUH! ¡Por centímetros!", "¡Se fue rozando el palo!", "La tribuna se agarra la cabeza. ¡Casi!", "¡Pasó besando el poste!")
+
     fun cornerAgainst(r: Random, me: String, tgt: String) = r.of(
         "Córner en contra. A $me le toca $tgt.", "$me se agarra con $tgt en el área.", "Peligro arriba. $me no se despega de $tgt.",
     )
@@ -197,6 +215,8 @@ object Narrator {
             SceneType.PENALTY -> r.of("¡Penal! El árbitro señala el punto.", "La protesta rival no sirve de nada: penal.", "El VAR no existe en esta liga. Penal igual.")
             SceneType.CORNER_HEADER -> r.of("Córner a favor. Suben los grandotes.", "Empujones en el área chica.", "Se viene el centro al corazón del área.")
             SceneType.RECOVERY -> r.of("Pérdida en mitad de cancha. Se viene la contra.", "El equipo quedó largo. Peligro.", "Sale rápido el rival. Pocos atrás.")
+            SceneType.CORNER_KICK -> r.of("Córner a favor y la pelota es tuya.", "Tiro de esquina. Te toca ponerla en el área.", "Los grandotes suben. El centro lo pones tú.")
+            SceneType.VOLLEY -> r.of("Centro al área y rechazo corto.", "La pelota queda viva en el aire.", "Un despeje que sale mordido.")
             SceneType.AERIAL_DEFENSE -> r.of("Córner en contra. Todos al área.", "Pelota parada del rival. Hay que ganar arriba.", "Viene el centro al área propia.")
         }
         val extra = when {

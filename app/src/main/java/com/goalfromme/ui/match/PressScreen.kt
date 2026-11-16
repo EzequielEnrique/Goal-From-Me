@@ -97,8 +97,8 @@ fun PressScreen(vm: GameViewModel) {
                     Vspace(10.dp)
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Eff("Fama", res.fame)
-                        Eff("Ánimo", res.morale)
-                        Eff("Confianza DT", res.trust)
+                        Eff(if (c.isManager) "Vestuario" else "Ánimo", res.morale)
+                        Eff(if (c.isManager) "Dirigencia" else "Confianza DT", res.trust)
                     }
                 }
                 if (last) {
@@ -110,8 +110,8 @@ fun PressScreen(vm: GameViewModel) {
                             Vspace(4.dp)
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Eff("Fama", f)
-                                Eff("Ánimo", m)
-                                Eff("Confianza DT", t)
+                                Eff(if (c.isManager) "Vestuario" else "Ánimo", m)
+                                Eff(if (c.isManager) "Dirigencia" else "Confianza DT", t)
                             }
                             Vspace(4.dp)
                             Text("Ahora eres: ${Fame.title(c.reputation)}", style = T.Body.copy(color = C.Amber))

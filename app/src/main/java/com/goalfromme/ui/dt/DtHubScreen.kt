@@ -855,6 +855,8 @@ private fun DtStoryTab(c: Career) {
         Vspace(18.dp)
         TrophyCabinet(c.dt?.trophies.orEmpty())
         Vspace(18.dp)
+        com.goalfromme.ui.hub.PersonalityCard(c)
+        Vspace(18.dp)
         SectionLabel("Temporadas")
         Vspace(6.dp)
         all.asReversed().forEach { s ->

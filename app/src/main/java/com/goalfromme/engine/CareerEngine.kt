@@ -140,7 +140,7 @@ object CareerEngine {
 
         // Lunes: empieza otra semana de entrenamiento. El sueldo se cobra una vez por mes (12 veces por temporada).
         if (c.seasonDay % 7 == 0) c = c.copy(weekFocus = emptyMap())
-        if (c.isPayday && !c.freeAgent) c = c.copy(money = c.money + c.contract.monthlyWage)
+        if (c.isPayday && !c.freeAgent) c = Personality.monthly(c.copy(money = c.money + c.contract.monthlyWage))
 
         // A mitad de temporada abre el mercado de invierno: rescisiones, cesiones y ofertas (y los demás clubes también se mueven).
         if (c.seasonDay == MID_SEASON_DAY && !c.retired) c = midSeasonMarket(SquadMarket.winter(c, dayRng(c, 811L), keep = c.clubId))
@@ -150,13 +150,14 @@ object CareerEngine {
         c = WorldNews.daily(c)
 
         // Terminó la temporada: mercado y balance.
-        if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = closeSeason(c)
-        if (c.day % SEASON_DAYS == 0 && c.day > 0) c = Captaincy.review(startNewSeason(c))
+        if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = SeasonReviews.draft(closeSeason(c))
+        if (c.day % SEASON_DAYS == 0 && c.day > 0) c = SeasonReviews.complete(c, Captaincy.review(startNewSeason(c)))
 
         if (!c.retired && c.pendingEvent == null && !c.hasMatchToday && !c.player.isInjured) {
             val rng = dayRng(c, 77L)
             if (rng.nextFloat() < .07f) c = c.copy(pendingEvent = rollEvent(c, rng))
         }
+        c = lifeDay(c)
         return c
     }
 
@@ -177,8 +178,22 @@ object CareerEngine {
         return pool[r.nextInt(pool.size)]
     }
 
+    /**
+     * Lo de la vida personal, común a las dos historias: llegan en silencio las consecuencias de decisiones viejas y, algunos
+     * días tranquilos, aparece una decisión nueva (ver [LifeEvents]).
+     */
+    internal fun lifeDay(c0: Career): Career {
+        var c = LifeEvents.tick(c0)
+        if (!c.retired && c.pendingEvent == null && !c.hasMatchToday && c.pendingOffers.isEmpty()) {
+            val rng = dayRng(c, 79L)
+            if (rng.nextFloat() < LifeEvents.DAILY_CHANCE) LifeEvents.roll(c, rng)?.let { c = c.copy(pendingEvent = it) }
+        }
+        return c
+    }
+
     fun resolveEvent(c: Career, optionA: Boolean): Pair<Career, String> {
         val e = c.pendingEvent ?: return c to ""
+        if (LifeEvents.owns(e.id)) return LifeEvents.resolve(c, optionA)
         var p = c.player
         var next = c
         fun bump(a: Attr, d: Float) { p = p.copy(attrs = p.attrs + (a to (p.attr(a) + d).coerceAtMost(99f))) }
@@ -592,7 +607,7 @@ object CareerEngine {
     private fun generateOffers(c: Career, r: Random, expiring: Boolean): List<TransferOffer> {
         val out = mutableListOf<TransferOffer>()
         val ovr = c.player.overall
-        val pull = ovr + c.reputation / 12f
+        val pull = ovr + c.reputation / 12f + LifeEvents.pull(c)
         val avg = c.stats.avgRating
         val agent = Shop.has(c, "agent")
 
@@ -639,7 +654,7 @@ object CareerEngine {
     /** Ofertas de otros clubes. En invierno (`mid`) el contrato ya cuenta la temporada en curso y el cambio es inmediato. */
     private fun transferOffers(c: Career, r: Random, expiring: Boolean, mid: Boolean, limit: Int): List<TransferOffer> {
         val ovr = c.player.overall
-        val pull = ovr + c.reputation / 12f
+        val pull = ovr + c.reputation / 12f + LifeEvents.pull(c)
         val candidates = c.clubs
             .filter { it.id != c.clubId && it.tier in 0..3 && it.quality > c.club.quality + .5f && it.quality <= pull + 4f && it.tier <= c.club.tier + 2 }
             // Con una liga real elegida, las ofertas llegan de clubes reales de esa liga.
@@ -678,7 +693,7 @@ object CareerEngine {
         if (c.pendingOffers.isNotEmpty() || c.freeAgent) return c
         val r = dayRng(c, 505L)
         val ovr = c.player.overall
-        val pull = ovr + c.reputation / 12f
+        val pull = ovr + c.reputation / 12f + LifeEvents.pull(c)
         val big = Prestige.of(c.club) >= Prestige.GRANDE
 
         // 1. Rescisión.
