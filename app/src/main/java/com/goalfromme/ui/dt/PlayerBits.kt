@@ -15,8 +15,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,9 +41,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.goalfromme.engine.DtEngine
+import com.goalfromme.model.DtPlayer
 import com.goalfromme.model.Formation
 import com.goalfromme.model.Mentality
 import com.goalfromme.model.Pressing
+import com.goalfromme.model.Spot
 import com.goalfromme.model.Tactics
 
 // ---------------------------------------------------------------- dorsal, media y energía
@@ -109,19 +125,12 @@ fun PlayerLegend() {
 data class TacticPreset(val label: String, val blurb: String, val tactics: Tactics)
 
 val TACTIC_PRESETS = listOf(
-    TacticPreset("Equilibrio", "4-4-2, equilibrada, presión media. Lo de siempre.", Tactics(Formation.F442, Mentality.EQUILIBRADA, Pressing.MEDIA)),
-    TacticPreset("Dominar el medio", "4-2-3-1 y presión media: la pelota es tuya.", Tactics(Formation.F4231, Mentality.EQUILIBRADA, Pressing.MEDIA)),
-    TacticPreset("Contragolpe", "4-3-3 defensivo, presión baja: esperar y salir rápido.", Tactics(Formation.F433, Mentality.DEFENSIVA, Pressing.BAJA)),
-    TacticPreset("Cerrar el partido", "5-3-2 defensivo, presión baja: para cuidar un resultado.", Tactics(Formation.F532, Mentality.DEFENSIVA, Pressing.BAJA)),
-    TacticPreset("Ir a buscarlo", "3-4-3 ofensivo, presión alta: cuando hace falta un gol.", Tactics(Formation.F343, Mentality.OFENSIVA, Pressing.ALTA)),
+    TacticPreset("Equilibrio", "4-4-2, equilibrada, presión media.", Tactics(Formation.F442, Mentality.EQUILIBRADA, Pressing.MEDIA)),
+    TacticPreset("Dominar el medio", "4-2-3-1, equilibrada, presión media.", Tactics(Formation.F4231, Mentality.EQUILIBRADA, Pressing.MEDIA)),
+    TacticPreset("Contragolpe", "4-3-3, defensiva, presión baja.", Tactics(Formation.F433, Mentality.DEFENSIVA, Pressing.BAJA)),
+    TacticPreset("Cerrar el partido", "5-4-1, defensiva, presión baja.", Tactics(Formation.F541, Mentality.DEFENSIVA, Pressing.BAJA)),
+    TacticPreset("Ir a buscarlo", "3-4-3, ofensiva, presión alta.", Tactics(Formation.F343, Mentality.OFENSIVA, Pressing.ALTA)),
 )
-
-/** Cuánto cansa cada presión, en palabras. */
-private fun fatigueLabel(p: Pressing) = when (p) {
-    Pressing.BAJA -> "Cansa poco"
-    Pressing.MEDIA -> "Cansa normal"
-    Pressing.ALTA -> "Cansa mucho"
-}
 
 /** "ATA +3 · DEF −2": lo que cambia frente a la táctica de ahora. */
 @Composable
@@ -134,7 +143,7 @@ private fun DeltaLine(now: DtEngine.Strength, then: DtEngine.Strength, selected:
     val dd = (then.def - now.def).let { kotlin.math.round(it).toInt() }
     Row {
         Text("ATA ${sign(da)}", style = T.Small.copy(fontSize = 13.sp, color = deltaColor(da)))
-        Text(" · ", style = T.Small.copy(fontSize = 13.sp, color = C.Faint))
+        Hspace(6.dp)
         Text("DEF ${sign(dd)}", style = T.Small.copy(fontSize = 13.sp, color = deltaColor(dd)))
     }
 }
@@ -144,28 +153,44 @@ private fun deltaColor(v: Int) = if (v > 0) C.Lime else if (v < 0) C.Red else C.
 
 /** La formación dibujada en una canchita: un punto por jugador. */
 @Composable
-fun MiniFormation(f: Formation, modifier: Modifier = Modifier, dot: Color = C.Lime) {
-    val slots = formationSlots(f)
+fun MiniFormation(t: Tactics, modifier: Modifier = Modifier, dot: Color = C.Lime) {
+    val slots = t.slots()
     Canvas(modifier) {
         drawRect(Color(0xFF1E7A3A), Offset.Zero, size)
         drawRect(Color(0x66F6F2E2), Offset(0f, size.height / 2f), Size(size.width, 1.5f))
         val d = size.minDimension * .12f
-        for ((u, v) in slots) drawRect(dot, Offset(u * size.width - d / 2f, v * size.height - d / 2f), Size(d, d))
+        for (s in slots) drawRect(dot, Offset(s.x * size.width - d / 2f, s.y * size.height - d / 2f), Size(d, d))
     }
+}
+
+/** Energía que gasta un jugador de campo en un partido entero con esa táctica. */
+@Composable
+private fun EnergyCost(t: Tactics, color: Color = C.Amber) {
+    Text("−${DtEngine.matchEnergyCost(t)} energía", style = T.Small.copy(fontSize = 13.sp, color = color))
 }
 
 /**
  * Elegir la táctica: planes rápidos, formación (con su dibujo), mentalidad y presión. Cada opción dice cuánto cambia el
- * ataque y la defensa de tu once frente a lo que está elegido ahora ([preview] calcula la fuerza con otra táctica).
+ * ataque y la defensa de tu once frente a lo que está elegido ahora ([preview] calcula la fuerza con otra táctica) y
+ * cuánta energía gasta por partido. [board] es la pizarra para armar una táctica propia (no está en pleno partido).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TacticsEditor(current: Tactics, preview: (Tactics) -> DtEngine.Strength, onChange: (Tactics) -> Unit) {
+fun TacticsEditor(
+    current: Tactics,
+    preview: (Tactics) -> DtEngine.Strength,
+    board: (@Composable () -> Unit)? = null,
+    onChange: (Tactics) -> Unit,
+) {
     val now = preview(current)
     Panel(padding = 12.dp) {
         Column {
-            Text("${current.formation.label} · ${current.mentality.label.lowercase()} · presión ${current.pressing.label.lowercase()}", style = T.Title.copy(color = C.Lime))
-            Text("Con esta táctica tu once ataca ${now.att.toInt()} y defiende ${now.def.toInt()}.", style = T.Small)
+            Text("${current.label} · ${current.mentality.label.lowercase()} · presión ${current.pressing.label.lowercase()}", style = T.Title.copy(color = C.Lime))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Ataque ${now.att.toInt()}", style = T.Body)
+                Text("Defensa ${now.def.toInt()}", style = T.Body)
+                Text("Energía por partido −${DtEngine.matchEnergyCost(current)}", style = T.Body.copy(color = C.Amber))
+            }
         }
     }
     Vspace(12.dp)
@@ -181,36 +206,43 @@ fun TacticsEditor(current: Tactics, preview: (Tactics) -> DtEngine.Strength, onC
     Formation.entries.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { f ->
-                val sel = current.formation == f
+                val sel = !current.custom && current.formation == f
+                val t = current.copy(formation = f, spots = emptyList())
                 Column(
                     Modifier
                         .weight(1f)
                         .clip(PxShape)
                         .background(if (sel) C.Surface2 else C.Surface)
                         .border(2.dp, if (sel) C.Lime else C.Line, PxShape)
-                        .tapClickable { onChange(current.copy(formation = f)) }
+                        .tapClickable { onChange(t) }
                         .padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    MiniFormation(f, Modifier.fillMaxWidth().height(54.dp), dot = if (sel) C.Lime else C.Text)
+                    MiniFormation(t, Modifier.fillMaxWidth().height(54.dp), dot = if (sel) C.Lime else C.Text)
                     Vspace(4.dp)
-                    Text(f.label, style = T.Title.copy(fontSize = 18.sp, color = if (sel) C.Lime else C.Text))
-                    DeltaLine(now, preview(current.copy(formation = f)), sel)
+                    Text(f.label, style = T.Title.copy(fontSize = 17.sp, color = if (sel) C.Lime else C.Text), maxLines = 1)
+                    DeltaLine(now, preview(t), sel)
                 }
             }
             repeat(3 - row.size) { Box(Modifier.weight(1f)) }
         }
     }
-    Text(current.formation.blurb, style = T.Small)
+    if (!current.custom) Text(current.formation.blurb, style = T.Small)
+    if (board != null) {
+        Vspace(14.dp)
+        SectionLabel("Pizarra")
+        Vspace(6.dp)
+        board()
+    }
     Vspace(14.dp)
     SectionLabel("Mentalidad")
     Vspace(6.dp)
-    OptionRow(Mentality.entries, { it == current.mentality }, { it.label }, { now to preview(current.copy(mentality = it)) }) { onChange(current.copy(mentality = it)) }
+    OptionRow(Mentality.entries, { it == current.mentality }, { it.label }, { now to preview(current.copy(mentality = it)) }, cost = { current.copy(mentality = it) }) { onChange(current.copy(mentality = it)) }
     Text(current.mentality.blurb, style = T.Small)
     Vspace(14.dp)
     SectionLabel("Presión")
     Vspace(6.dp)
-    OptionRow(Pressing.entries, { it == current.pressing }, { it.label }, { now to preview(current.copy(pressing = it)) }, extra = { fatigueLabel(it) }) { onChange(current.copy(pressing = it)) }
+    OptionRow(Pressing.entries, { it == current.pressing }, { it.label }, { now to preview(current.copy(pressing = it)) }, cost = { current.copy(pressing = it) }) { onChange(current.copy(pressing = it)) }
     Text(current.pressing.blurb, style = T.Small)
 }
 
@@ -220,7 +252,7 @@ private fun <E> OptionRow(
     selected: (E) -> Boolean,
     label: (E) -> String,
     strengths: (E) -> Pair<DtEngine.Strength, DtEngine.Strength>,
-    extra: ((E) -> String)? = null,
+    cost: (E) -> Tactics,
     onPick: (E) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,8 +271,104 @@ private fun <E> OptionRow(
             ) {
                 Text(label(e), style = T.Title.copy(fontSize = 18.sp, color = if (sel) C.Lime else C.Text))
                 DeltaLine(a, b, sel)
-                extra?.let { Text(it(e), style = T.Small.copy(fontSize = 13.sp, color = C.Faint)) }
+                EnergyCost(cost(e), color = if (sel) C.Amber else C.Faint)
             }
         }
+    }
+}
+
+/**
+ * La pizarra: los diez titulares de campo sobre la cancha, cada uno se arrastra adonde quieras. La altura decide la
+ * línea (las franjas marcan defensa, medio y ataque) y al soltar queda guardada como táctica propia.
+ */
+@Composable
+fun TacticsBoard(
+    tactics: Tactics,
+    starters: List<DtPlayer>,
+    onLayout: (List<Pair<String, Spot>>) -> Unit,
+    onReset: () -> Unit,
+) {
+    val field = starters.drop(1)
+    val slots = tactics.slots().drop(1)
+    // Posiciones mientras arrastras: arrancan donde está cada uno y se guardan al soltar.
+    val pos = remember(tactics, starters.map { it.name }) {
+        mutableStateMapOf<String, Spot>().apply { field.forEachIndexed { i, p -> put(p.name, slots.getOrElse(i) { Spot(.5f, .5f) }) } }
+    }
+    val shape = listOf(1, 2, 3).map { l -> pos.values.count { it.line == l } }
+    fun commit() = onLayout(field.map { it.name to (pos[it.name] ?: Spot(.5f, .5f)) })
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("${shape[0]}-${shape[1]}-${shape[2]}", style = T.Title.copy(color = if (tactics.custom) C.Lime else C.Text), modifier = Modifier.weight(1f))
+        SecondaryButton("Desde cero") {
+            field.forEachIndexed { i, p -> pos[p.name] = Spot((i % 5 + 1f) / 6f, if (i < 5) .42f else .52f) }
+            commit()
+        }
+        if (tactics.custom) {
+            Hspace(8.dp)
+            SecondaryButton(tactics.formation.label, onClick = onReset)
+        }
+    }
+    Vspace(6.dp)
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .height(360.dp)
+            .clip(PxShape)
+            .background(Color(0xFF1E7A3A)),
+    ) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        Canvas(Modifier.fillMaxSize()) {
+            val line = Color(0xCCF6F2E2)
+            for (i in 0 until 6) if (i % 2 == 0) drawRect(Color(0xFF176330), Offset(0f, h * i / 6f), Size(w, h / 6f))
+            drawRect(line, Offset(w * .04f, h * .03f), Size(w * .92f, h * .94f), style = Stroke(3f))
+            drawRect(line, Offset(w * .3f, h * .03f), Size(w * .4f, h * .12f), style = Stroke(3f))
+            drawRect(line, Offset(w * .3f, h * .85f), Size(w * .4f, h * .12f), style = Stroke(3f))
+            // Las dos fronteras entre líneas, punteadas.
+            for (y in listOf(Tactics.ATT_UNTIL, Tactics.DEF_FROM)) {
+                var x = w * .04f
+                while (x < w * .96f) { drawRect(Color(0x99FFE45C), Offset(x, h * y - 1f), Size(10f, 3f)); x += 18f }
+            }
+        }
+        Text("ATAQUE", style = T.Label.copy(fontSize = 7.sp, color = Color(0xCCFFE45C)), modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+        Text("MEDIO", style = T.Label.copy(fontSize = 7.sp, color = Color(0xCCFFE45C)), modifier = Modifier.offset { IntOffset((w * .03f).roundToInt(), (h * (Tactics.ATT_UNTIL + .02f)).roundToInt()) })
+        Text("DEFENSA", style = T.Label.copy(fontSize = 7.sp, color = Color(0xCCFFE45C)), modifier = Modifier.offset { IntOffset((w * .03f).roundToInt(), (h * (Tactics.DEF_FROM + .02f)).roundToInt()) })
+        val box = 58.dp
+        val boxPx = with(LocalDensity.current) { box.toPx() }
+        // El arquero no se mueve.
+        starters.firstOrNull()?.let { gk -> BoardTile(gk, .5f * w - boxPx / 2f, .9f * h - boxPx / 2f, box, fixed = true) }
+        field.forEach { p ->
+            val s = pos[p.name] ?: return@forEach
+            key(p.name) {
+                BoardTile(
+                    p, s.x * w - boxPx / 2f, s.y * h - boxPx / 2f, box,
+                    Modifier.pointerInput(p.name, w, h) {
+                        detectDragGestures(onDragEnd = { commit() }, onDragCancel = { commit() }) { change, drag ->
+                            change.consume()
+                            val cur = pos[p.name] ?: return@detectDragGestures
+                            pos[p.name] = Spot((cur.x + drag.x / w).coerceIn(.06f, .94f), (cur.y + drag.y / h).coerceIn(.1f, .8f))
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardTile(p: DtPlayer, x: Float, y: Float, box: Dp, modifier: Modifier = Modifier, fixed: Boolean = false) {
+    Column(
+        Modifier
+            .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+            .width(box)
+            .clip(PxShape)
+            .background(Color(0xE607130E))
+            .border(2.dp, if (fixed) C.Line else C.Lime, PxShape)
+            .then(modifier)
+            .padding(3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ShirtNumber(p.number, 18.dp)
+        Text(p.short, style = T.Small.copy(fontSize = 13.sp, lineHeight = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(DtPlayer.LINE_SHORT[p.line], style = T.Label.copy(fontSize = 6.sp, color = C.Muted))
     }
 }

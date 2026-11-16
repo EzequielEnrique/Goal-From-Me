@@ -255,9 +255,9 @@ object WorldGen {
                 primary = rc.primary, secondary = rc.secondary, seed = rng.nextLong(), country = real.country,
             )
         }
-        // Abajo: la pirámide real si la hay (Argentina), si no, tres divisiones inventadas.
-        if (real.lower.isEmpty()) return out + generateClubs(rng, 0..2, startId = out.size)
-        real.lower.forEachIndexed { i, div ->
+        // Abajo: las divisiones reales que haya (Argentina tiene tres, otras ligas una) y las que faltan, inventadas.
+        val real2 = real.lower.take(3)
+        real2.forEachIndexed { i, div ->
             val tier = 2 - i
             div.clubs.forEach { rc ->
                 val style = rc.style ?: Names.STYLES[((rc.name.hashCode() % 5) + 5) % 5]
@@ -269,7 +269,8 @@ object WorldGen {
                 )
             }
         }
-        return out
+        val invented = 2 - real2.size
+        return if (invented >= 0) out + generateClubs(rng, 0..invented, startId = out.size) else out
     }
 
     private fun makePlayer(input: NewPlayerInput, rng: Random): PlayerState {

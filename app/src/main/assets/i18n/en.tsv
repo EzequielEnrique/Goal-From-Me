@@ -986,7 +986,6 @@ Me quedo en {0}	I stay at {0}
 Oferta de contrato	Contract offer
 Cesión a préstamo	Loan
 Contrato profesional	Professional contract
-Tienes {0}. Cobras el sueldo una vez por mes (12 pagos por temporada) y primas por partido.	You have {0}. You get paid once a month (12 payments per season) plus match bonuses.
 Esta temporada	This season
 Copas de la temporada	Cups this season
 miércoles	Wednesday
@@ -1018,7 +1017,6 @@ Sin partidos hasta la próxima temporada	No matches until next season
 día	day
 días	days
 ¿Qué haces hoy?	What do you do today?
-Cada entrenamiento es un minijuego: tu nota (A–D) decide cuánto mejoras.	Every training session is a minigame: your grade (A–D) decides how much you improve.
 Estás sin piernas. Entrenar así puede lesionarte.	You have no legs left. Training like this can injure you.
 +{0} energía	+{0} energy
  · {0}x esta semana	 · {0}x this week
@@ -1029,7 +1027,6 @@ Media {0}	Overall {0}
 Siguiente: {0} · confianza del DT {1}	Next: {0} · manager's trust {1}
 Fama: {0} ({1})	Fame: {0} ({1})
 Estilo de juego	Playing style
-El número chico es lo que ya llevas hacia el próximo punto. Los resaltados pesan más en tu media.	The small number is what you've already put toward the next point. Highlighted ones weigh more in your overall.
  · pasiva	 · passive
 Se desbloquea con {0} {1}. Llevas {2}.	Unlocks at {0} {1}. You're at {2}.
 Ganarás tu primer rasgo al llegar a media {0}.	You'll earn your first trait when you reach an overall of {0}.
@@ -1039,8 +1036,6 @@ Tu pinta	Your look
 Número de camiseta	Shirt number
 Ver el tutorial	View the tutorial
 Volver al menú	Back to the menu
-Temporada {0} · sin descensos en este formato	Season {0} · no relegation in this format
-Temporada {0} · ascienden el primero, desciende el último	Season {0} · the first goes up, the last goes down
 Última fecha ({0})	Last matchday ({0})
 TU HISTORIA	YOUR STORY
 Capítulo {0} · {1}	Chapter {0} · {1}
@@ -1060,7 +1055,6 @@ Repetir lo mismo toda la semana rinde cada vez menos. Combina ejercicios.	Repeat
 Los partidos	The matches
 Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y la juegas tú con los dedos: pegarle a tiempo, dar la fuerza justa al pase, dibujar la gambeta, tocar rápido para correr. Tus estadísticas hacen las zonas más anchas y los trazos más fáciles.	You watch the match on the board. When a chance of yours comes up, it cuts to the play and you play it with your fingers: time the shot, give the pass the right power, draw the dribble, tap fast to run. Your stats make the zones wider and the traces easier.
 No hay dos partidos iguales: el clima, el rival, el marcador y tu situación cambian lo que te toca vivir.	No two matches are alike: the weather, the opponent, the score and your situation change what you get to live.
-Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional).	At the end you get a rating. Good ratings raise your trust with the manager, your fame and your mood. Afterward you can give the press conference (optional).
 Ganarte el puesto	Earning your place
 Que juegues de titular, entres desde el banco o te quedes afuera depende de tu media comparada con la del club, la confianza del DT y tu forma.	Whether you start, come off the bench or stay out depends on your overall compared to the club's, the manager's trust and your form.
 En un club más grande el lugar cuesta más: pueden pasar temporadas hasta ganártelo. En uno más chico juegas antes.	At a bigger club the place is harder to earn: it can take seasons. At a smaller one you play sooner.
@@ -1123,7 +1117,6 @@ Seguir con mi historia	Continue with my story
 Rueda de prensa · pregunta {0} de {1}	Press conference · question {0} of {1}
 MICRÓFONOS	MICROPHONES
 Fama · {0}	Fame · {0}
-Tu temple ({0}) ayuda a no meter la pata con las respuestas picantes.	Your composure ({0}) helps you avoid slipping on the spicy answers.
 Confianza DT	Manager trust
 Balance de la rueda de prensa	Press conference summary
 Ahora eres: {0}	You are now: {0}
@@ -1169,7 +1162,6 @@ Fichar por un club real	Sign for a real club
 Elige un continente, una liga y el club de primera división con su camiseta. Empiezas entre los suplentes.	Choose a continent, a league and the first-division club with its kit. You start among the substitutes.
 Copas: 	Cups: 
 Club ({0})	Club ({0})
-Tus estadísticas iniciales se sortean: todas bajas; con suerte alguna destaca, y si no, arrancas parejo.	Your starting stats are drawn at random: all low; with luck one stands out, and if not, you start balanced.
 Color de pelo	Hair color
 Muñequera izq.	Left wristband
 Muñequera der.	Right wristband
@@ -1568,9 +1560,6 @@ Brazos cruzados	Arms crossed
 Es el que verás cuando anotes tú. Toca uno para probarlo.	This is the one you'll see when you score. Tap one to try it.
 Cinta de capitán	Captain's armband
 Capitán de {0}	Captain of {0}
-Te la dio el club por tu experiencia y tu nivel. Si el DT deja de confiar en ti, te la saca.	The club gave it to you for your experience and level. If the coach stops trusting you, he takes it away.
-Con la cinta no se juega a préstamo ni sin club: hay que ganársela en el equipo donde juegas.	You can't wear it on loan or without a club: you have to earn it at the team you play for.
-No se elige: te la da el club cuando te ganas el vestuario.	You can't pick it: the club gives it to you when you win over the dressing room.
 Partidos en el club: {0} / {1}	Matches at the club: {0} / {1}
 Confianza del DT: {0} / {1}	Coach's trust: {0} / {1}
 Edad: {0} / {1}	Age: {0} / {1}
@@ -1583,8 +1572,6 @@ El DT ya no confía en ti: {0} le dio la cinta a otro.	The coach no longer trust
 ¡{0} te dio la cinta de capitán!	{0} gave you the captain's armband!
 El DT te sacó la cinta de capitán.	The coach took your captain's armband away.
 División	Division
-Jugando abajo no hay copas, pero se sube y se baja: la pirámide es real.	There are no cups down here, but you go up and down: the pyramid is real.
-Temporada {0} · desciende el último; a la primera se llega por pase	Season {0} · the last one is relegated; you reach the top flight by transfer
 Planteles reales	Real squads
 Actualizar por Internet: sí	Update over the Internet: yes
 Actualizar por Internet: no	Update over the Internet: no
@@ -1606,23 +1593,17 @@ Federal A	Federal A
 Festejos y cinta de capitán	Celebrations and captain's armband
 En JUGADOR > Tu pinta eliges tu festejo entre 13 (baile, voltereta, deslizarte de rodillas, besar el escudo…) y lo pruebas en vivo. Lo ves en la jugada cada vez que metes un gol.	In PLAYER > Your look you pick your celebration from 13 (dance, flip, knee slide, kiss the badge…) and try it live. You see it in the play every time you score.
 La cinta de capitán no se elige: te la da el club cuando te ganas el vestuario. Piden partidos en el club, confianza del DT, edad, una media a la altura del plantel y buena nota reciente. En JUGADOR ves qué te falta.	The captain's armband can't be picked: the club gives it to you when you win over the dressing room. They ask for matches at the club, the coach's trust, age, a rating on par with the squad and good recent form. In PLAYER you see what's missing.
-La cinta es del club que te la dio: si te vas o te prestan, se queda. Y si el DT deja de confiar en ti, te la saca.	The armband belongs to the club that gave it to you: if you leave or go on loan, it stays. And if the coach stops trusting you, he takes it away.
 Clubes y jugadores reales	Real clubs and players
 Al fichar por un club real, los planteles son de verdad: nombres y posiciones actuales en 14 ligas. Lo que se estima es el nivel de cada jugador. En las demás ligas los jugadores son inventados.	When you sign for a real club, the squads are the real ones: current names and positions in 14 leagues. What is estimated is each player's level. In the other leagues the players are made up.
-En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.	In Argentina you can start in the Liga Profesional, the Primera Nacional, the Primera B Metropolitana or the Federal A. Down there you go up and down; you reach the top flight by transfer, through offers.
 Cada vez que empiezas una carrera nueva se bajan los planteles actuales por Internet (puedes apagarlo en Ajustes; sin conexión se usan los que trae el juego). Después cambian solos: cada temporada hay pases, cesiones y retiros, y el diario cuenta lo más llamativo.	Every time you start a new career the current squads are downloaded over the Internet (you can turn it off in Settings; without a connection the ones bundled with the game are used). After that they change on their own: every season there are transfers, loans and retirements, and the diary tells the most striking ones.
 Hay música, efectos y el ambiente del estadio durante el partido. En Ajustes puedes bajar el volumen de la música y de los efectos. En el relato de la pantalla solo se resalta lo que hace tu personaje.	There is music, sound effects and the stadium atmosphere during the match. In Settings you can lower the volume of the music and the effects. In the on-screen commentary only what your character does is highlighted.
 METAS	GOALS
-Cobra tu premio de cada día, cumple misiones y consigue logros.	Collect your prize every day, complete missions and earn achievements.
 Recompensa diaria	Daily reward
 Racha: {0} día	Streak: {0} day
 Racha: {0} días	Streak: {0} days
-Premio en dólares. El día 7 paga lo más. Si te saltas un día, la racha vuelve a empezar.	Prize in dollars. Day 7 pays the most. If you skip a day, the streak starts over.
 Cobrar {0}	Collect {0}
 Cobrar	Collect
-Ya cobraste hoy. Vuelve mañana: el premio crece cada día seguido.	You already collected today. Come back tomorrow: the prize grows every day in a row.
 Misiones de hoy	Today's missions
-Se renuevan cada día. Cobra el premio apenas las completas.	They renew every day. Collect the prize as soon as you complete them.
 Ya colgaste los botines: no hay misiones.	You hung up your boots: there are no missions.
 Hoy no hay misiones.	There are no missions today.
 Logros	Achievements
@@ -1854,7 +1835,6 @@ Renovar una temporada	Renew for a season
 Para siempre	Forever
 Activo · quedan {0} días	Active · {0} days left
 Activo · queda 1 día	Active · 1 day left
-Lo que es para siempre cuesta muchos sueldos: ahorra, o alquila por unos días mientras juntas.	Forever items cost many salaries: save up, or rent for a few days while you do.
  Lo hiciste perfecto: esta jugada no te resta nota.	 You did it perfectly: this play doesn't cost you rating.
 Director técnico	Manager
 Jugador	Player
@@ -1885,11 +1865,9 @@ Lo que da el plantel, sin forzar nada.	What the squad gives, without forcing any
 Ofensiva	Attacking
 Todos arriba: más goles de un lado y del otro.	Everyone forward: more goals at both ends.
 Baja	Low
-Esperar atrás. Casi no cansa.	Sit back. Barely tiring.
 Media	Medium
 Presionar en el medio.	Press in midfield.
 Alta	High
-Ahogar al rival en su campo. Rinde, pero el equipo llega fundido al final.	Smother them in their half. It works, but the team is spent by the end.
 Arquero	Goalkeeper
 Arqueros	Goalkeepers
 Defensores	Defenders
@@ -1911,7 +1889,7 @@ Para siempre: el plantel recupera 3 de energía extra cada noche.	Forever: the s
 Analista de video	Video analyst
 Para siempre: los entrenamientos tácticos rinden el doble y antes del partido ves el plan del rival.	Forever: tactical sessions pay double and before the match you see the opponent's plan.
 Ojeador	Scout
-Para siempre: el mercado muestra 4 jugadores más y todos un 10% más baratos.	Forever: the market shows 4 more players and all of them 10% cheaper.
+Para siempre: el mercado muestra 20 jugadores más y todos un 10% más baratos.	Forever: the market shows 20 more players and all of them 10% cheaper.
 Psicólogo deportivo	Sports psychologist
 Para siempre: las charlas de vestuario rinden más y el ánimo cae menos al perder.	Forever: dressing-room talks work better and morale drops less after a loss.
 Curso de táctica avanzada	Advanced tactics course
@@ -2102,7 +2080,6 @@ Objetivo: {0}	Objective: {0}
 Presupuesto para fichar: {0}	Transfer budget: {0}
 Tu sueldo: {0} por mes · contrato hasta la temporada {1}.	Your wage: {0} a month · contract until season {1}.
 Plantel: {0} jugadores · ataque {1} · defensa {2}	Squad: {0} players · attack {1} · defence {2}
-Formación de arranque: {0}. La cambias en EQUIPO.	Starting formation: {0}. Change it in TEAM.
 Son {0} pantallas cortas con lo fundamental: la dirigencia, los entrenamientos del plantel, el once y la táctica, cómo se dirige un partido, el mercado y las ofertas. Después lo puedes volver a ver desde la pestaña Equipo.	{0} short screens with the essentials: the board, squad training, the eleven and tactics, how to manage a match, the market and offers. You can watch it again later from the Team tab.
 Diriges un club. La dirigencia te pone un objetivo por temporada (salir campeón, pelear el ascenso, mantener la categoría…) y un presupuesto para fichar.	You manage a club. The board sets you an objective each season (win the title, fight for promotion, avoid relegation…) and a transfer budget.
 La confianza de la dirigencia sube cuando ganas lo que se esperaba (y más cuando ganas lo que no) y baja cuando pierdes partidos que debías ganar. Por debajo de 20, te echan. Si te echan, otros clubes te llaman.	The board's trust rises when you win what was expected (and more when you win what wasn't) and drops when you lose matches you should have won. Below 20, you're sacked. If you're sacked, other clubs call.
@@ -2116,8 +2093,6 @@ En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada 
 En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.	At key moments the match pauses and you decide: close the flanks, go for the equaliser, sub a spent player, waste time… What you choose changes what happens.
 Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.	At the end you get a manager rating based on what was expected of your team and what you got.
 Mercado y cuerpo técnico	Market and staff
-El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada. Fichas con el presupuesto del club y vendes para juntar más.	The market opens in the first week, for two weeks mid-season and in pre-season. You sign with the club's budget and sell to raise more.
-Una vez por ventana puedes subir un juvenil de la cantera, gratis.	Once per window you can bring up a youngster from the academy, for free.
 Con tu propio sueldo (no con el del club) contratas cuerpo técnico: preparador físico, analista, ojeador, psicólogo, cursos. Son para siempre.	With your own wage (not the club's) you hire staff: fitness coach, analyst, scout, psychologist, courses. They're forever.
 Temporada, copas y ofertas	Season, cups and offers
 Al terminar la temporada la dirigencia revisa el objetivo. Si tu contrato vence, te ofrecen renovar (o no). Si hiciste una gran campaña, llaman clubes más grandes.	At the end of the season the board reviews the objective. If your contract ends, they offer a renewal (or not). If you had a great campaign, bigger clubs call.
@@ -2131,17 +2106,11 @@ Cohesión	Cohesion
 Objetivo: {0} · presupuesto {1}	Objective: {0} · budget {1}
 Estilo: {0} · ataque {1} · defensa {2}	Style: {0} · attack {1} · defence {2}
 Tu once: {0} · ataque {1} · defensa {2}	Your eleven: {0} · attack {1} · defence {2}
-Un titular con poca energía. Revisa el once en EQUIPO.	One starter is low on energy. Check the eleven in TEAM.
-{0} titulares con poca energía. Revisa el once en EQUIPO.	{0} starters are low on energy. Check the eleven in TEAM.
 ¿Qué entrena el plantel hoy?	What does the squad train today?
-Están cansados: un regenerativo les vendría bien.	They're tired: a recovery day would do them good.
 TE ECHARON	YOU'VE BEEN SACKED
 TE TIENTAN	THEY'RE TEMPTING YOU
 TE LLAMAN	THEY'RE CALLING
-Te quedaste sin club. Estos quieren tu firma: elige dónde seguir.	You're without a club. These want your signature: choose where to go on.
 Se termina tu contrato. Lee cada propuesta con calma.	Your contract is ending. Read each proposal calmly.
-Otros clubes quieren que los dirijas. Puedes quedarte donde estás.	Other clubs want you to manage them. You can stay where you are.
-Nadie llama todavía. Avanza un día: las ofertas llegan.	Nobody's calling yet. Move a day forward: the offers come.
 {0} · ataque {1} · defensa {2}	{0} · attack {1} · defence {2}
 {0} por mes · hasta T{1} · {2} por victoria	{0} a month · until S{1} · {2} per win
 No firmo (sigo un año más igual)	I won't sign (I stay a year anyway)
@@ -2151,8 +2120,6 @@ Plantel	Squad
 {0} · {1} · presión {2}	{0} · {1} · {2} pressing
 Ataque {0} · defensa {1} · cohesión {2}	Attack {0} · defence {1} · cohesion {2}
 Auto	Auto
-Toca un titular y después al suplente que entra en su lugar.	Tap a starter and then the sub who takes his place.
-Sale {0}: elige quién entra.	{0} off: choose who comes on.
 Banco ({0})	Bench ({0})
 Formación	Formation
 Mentalidad	Mentality
@@ -2175,25 +2142,20 @@ Prestigio {0}	Prestige {0}
 Prima: {0} por partido ganado.	Bonus: {0} per match won.
 Objetivo de la temporada: {0}.	Season objective: {0}.
 Cuerpo técnico	Staff
-Todavía no contrataste a nadie. Se compra en MERCADO con tu sueldo.	You haven't hired anyone yet. You buy it in MARKET with your wage.
 Presupuesto del club	Club budget
 Tu dinero	Your money
 Ventana abierta: {0}.	Window open: {0}.
 queda 1 día	1 day left
 quedan {0} días	{0} days left
-Ventana cerrada. Abre la primera semana, a mitad de temporada y en la pretemporada.	Window closed. It opens in the first week, mid-season and in pre-season.
 Fichar	Sign
 Vender	Sell
-Vuelve cuando abra la ventana.	Come back when the window opens.
 No hay nadie a tu alcance en esta ventana.	Nobody within your reach in this window.
-Plantel completo ({0}). Vende antes de fichar.	Squad full ({0}). Sell before signing.
 Se cobra el 60% de lo que vale. No puedes bajar de {0} jugadores.	You get 60% of the value. You can't go below {0} players.
 Una vez por ventana puedes subir un juvenil de la cantera, gratis. Sale con el nivel de un pibe de tu club.	Once per window you can bring up a youngster from the academy, for free. He comes up at the level of a kid from your club.
 Una vez por ventana puedes subir un juvenil de la cantera, gratis. Sale con el nivel de un pibe de tu club (y un poco más, por tu filosofía).	Once per window you can bring up a youngster from the academy, for free. He comes up at the level of a kid from your club (and a bit more, thanks to your philosophy).
 Subir un juvenil	Bring up a youngster
 Ya subiste uno en esta ventana.	You already brought one up this window.
 Tus juveniles	Your youngsters
-Se paga con tu sueldo, no con el presupuesto del club. Es para siempre.	Paid with your wage, not the club's budget. It's forever.
 ✔ En tu cuerpo técnico	✔ On your staff
 Contratar · {0}	Hire · {0}
 {0}G {1}E {2}P	{0}W {1}D {2}L
@@ -2206,7 +2168,6 @@ Juegan fuerte: con un árbitro estricto se quedan con diez.	They play rough: wit
 Se encierran: hay que mover la pelota rápido y tirar de afuera.	They sit deep: move the ball quickly and shoot from outside.
 Tu once	Your eleven
 Ataque {0} · defensa {1} · probabilidad de ganar {2}%	Attack {0} · defence {1} · chance of winning {2}%
-Se espera que saques {0} puntos de este partido. Lo que saques de más suma con la dirigencia; lo que saques de menos, resta.	You're expected to take {0} points from this match. Anything above counts with the board; anything below, counts against.
 Retocar el once	Tweak the eleven
 Decisión del banco · {0}	Bench decision · {0}
 ¿Qué les dices?	What do you tell them?
@@ -2214,13 +2175,10 @@ Ver el resumen	See the summary
 Dominio	Control
 Cambios ({0})	Subs ({0})
 TÁCTICA	TACTICS
-El equipo tarda unos minutos en asimilar un cambio: no la toques cada dos minutos.	The team takes a few minutes to adjust to a change: don't touch it every two minutes.
 Sin cambios	No changes
 Aplicar	Apply
 CAMBIOS	SUBSTITUTIONS
 Quedan {0}.	{0} left.
-Toca quién sale.	Tap who comes off.
-Sale {0}: toca quién entra.	{0} off: tap who comes on.
 En cancha	On the pitch
 Banco	Bench
 {0} · nivel {1}	{0} · level {1}
@@ -2318,7 +2276,6 @@ Subió de tu cantera.	Came up from your academy.
 Toca un jugador para ver su ficha: estrellas, forma de jugar y rasgos.	Tap a player to see his card: stars, playing style and traits.
 Se cobra el 60% de lo que vale. No puedes bajar de {0} jugadores. Toca uno: se vende desde su ficha.	You get 60% of the value. You can't go below {0} players. Tap one: he's sold from his card.
 El borde verde marca a los titulares. El número grande es el nivel; el de la derecha, la energía. Toca uno para ver su ficha.	The green border marks the starters. The big number is the level; the one on the right, the energy. Tap one to see his card.
-Toca un titular y después al suplente que entra en su lugar. Un suplente solo: su ficha.	Tap a starter and then the sub who takes his place. A sub on its own: his card.
 Un grande enfrente: un punto sería oro.	A big one in front: a point would be gold.
 Partido para ganar sí o sí: la dirigencia no acepta otra cosa.	A must-win: the board accepts nothing less.
 Parejo: lo decide el banco.	Even: the bench decides it.
@@ -2516,7 +2473,6 @@ Intentos: {0} de {1}	Attempts: {0} of {1}
 Club: {0}	Club: {0}
 Jugador: {0}	Player: {0}
 Lo que dice el ojeador	What the scout says
-Con un ojeador verías qué pesa a favor y en contra antes de ofrecer.	With a scout you'd see what weighs for and against before offering.
 Pase al club	Fee to the club
 Sueldo por mes	Wage per month
 Años de contrato	Contract years
@@ -2549,7 +2505,6 @@ La vuelta olímpica es de {0}. Un año para enmarcar.	The lap of honour belongs 
 Van {0} en tu vitrina.	That's {0} in your cabinet.
 ¡A festejar!	Let's celebrate!
 Vitrina ({0})	Cabinet ({0})
-Todavía vacía. Una copa, una liga o un ascenso van acá.	Still empty. A cup, a league or a promotion go here.
 T{0} · {1}	S{0} · {1}
 hoy	today
 ayer	yesterday
@@ -2558,12 +2513,10 @@ Semana {0} · T{1}	Week {0} · S{1}
 Leer todo ›	Read all ›
 {0} título	{0} title
 {0} títulos	{0} titles
-Toca un jugador para ver su ficha y sentarte a negociar: el pase con su club, el sueldo y los años con él.	Tap a player to see his card and sit down to negotiate: the fee with his club, the wage and the years with him.
  · extranjero	 · foreign
 cortaron	broke off
 charla {0}/{1}	talk {0}/{1}
 pide el club	club asks
-Se cobra el 60% de lo que vale y su sueldo deja de pesar en la masa salarial. No puedes bajar de {0} jugadores. Toca uno: se vende desde su ficha.	You get 60% of the value and his wage no longer counts towards the wage bill. You can't go below {0} players. Tap one: he's sold from his card.
  (extranjero para tu liga)	 (foreign for your league)
 Juega en {0}.	Plays for {0}.
 Pide el club: {0} · pide él: {1} por mes	Club asks: {0} · he asks: {1} per month
@@ -2580,16 +2533,10 @@ Si ganas una copa, la liga, un torneo corto o el ascenso, lo festejas en pantall
 US$ {0} mil M	US$ {0} bn
 US$ {0} M	US$ {0} M
 US$ {0} k	US$ {0} k
-Elige un continente, una liga y un club real. En Argentina también puedes dirigir en el ascenso. Recibes su plantel real, un presupuesto para fichar y un objetivo.	Choose a continent, a league and a real club. In Argentina you can also manage in the lower divisions. You get its real squad, a transfer budget and an objective.
-Elige un continente, una liga y un club real con su camiseta. En Argentina también puedes empezar en el ascenso. Empiezas entre los suplentes.	Pick a continent, a league and a real club with its shirt. In Argentina you can also start in the lower divisions. You start among the substitutes.
-La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Si lo cumples, sigues; si no, pierde la confianza en ti y te puede echar.	The board sets you an objective based on the club's size and a transfer budget. Meet it and you stay; miss it and they lose faith in you and may sack you.
 DT · {0} · temporada {1} · confianza {2}	Manager · {0} · season {1} · trust {2}
 Confianza	Trust
-Confianza: cuánto te banca la dirigencia (por debajo de 20, te echan). Cohesión: cuánto se conoce el equipo.	Trust: how much the board backs you (below 20, you're sacked). Cohesion: how well the team knows each other.
 Energía del plantel	Squad energy
 Energía del once	Starting XI energy
-Es el promedio de tus jugadores sanos; la de cada uno la ves en EQUIPO. Cada plan gasta (o recupera) lo que dice a la derecha, cada noche recuperan +{0} y los partidos cansan según los minutos jugados.	It's the average of your fit players; each one's is in TEAM. Each plan spends (or restores) what it says on the right, they recover +{0} every night and matches tire them by minutes played.
-queda en {0}	leaves {0}
 EL DIARIO	THE PAPER
 El diario	The paper
 Mercado	Market
@@ -2598,7 +2545,6 @@ Partidos	Matches
 Todavía no hay noticias. Juega unos días: el mercado, los partidos y los chismes llenan el diario.	No news yet. Play a few days: the market, the matches and the gossip fill the paper.
 No hay noticias de este tipo por ahora.	No news of this kind for now.
 Las noticias las escribe el juego con lo que pasa en tu partida. Se guardan las últimas {0}.	The news is written by the game from what happens in your save. The last {0} are kept.
-Todavía no hay noticias. Pases, préstamos, chismes y resultados van a salir acá.	No news yet. Transfers, loans, gossip and results will show up here.
 PASE	TRANSFER
 PRÉSTAMO	LOAN
 RETIRO	RETIREMENT
@@ -2616,33 +2562,18 @@ ENERGÍA	ENERGY
 Planes rápidos	Quick plans
 Dominar el medio	Control midfield
 Cerrar el partido	Shut up shop
-4-4-2, equilibrada, presión media. Lo de siempre.	4-4-2, balanced, medium pressing. The usual.
-4-2-3-1 y presión media: la pelota es tuya.	4-2-3-1 and medium pressing: the ball is yours.
-4-3-3 defensivo, presión baja: esperar y salir rápido.	Defensive 4-3-3, low pressing: wait and break fast.
-5-3-2 defensivo, presión baja: para cuidar un resultado.	Defensive 5-3-2, low pressing: to protect a result.
-3-4-3 ofensivo, presión alta: cuando hace falta un gol.	Attacking 3-4-3, high pressing: when you need a goal.
-Cansa poco	Barely tiring
-Cansa normal	Normal fatigue
-Cansa mucho	Very tiring
 Elegida	Selected
 ATA {0}	ATT {0}
 DEF {0}	DEF {0}
-Con esta táctica tu once ataca {0} y defiende {1}.	With these tactics your XI attacks {0} and defends {1}.
 La clásica: dos líneas de cuatro y dos puntas. Sirve para todo.	The classic: two banks of four and two strikers. Works for everything.
 Tres arriba: más llegada por las bandas, menos gente en el medio.	Three up front: more threat down the flanks, fewer bodies in midfield.
-Medio poblado y un solo nueve: manejas la pelota, cuesta hacer goles.	Crowded midfield and a lone striker: you keep the ball, goals are harder.
 Cinco en el medio y dos puntas: ganas el medio, quedas expuesto atrás.	Five in midfield and two strikers: you win the middle, you're exposed at the back.
 Cinco defensores: muy difícil de romper, ataca poco.	Five defenders: very hard to break down, attacks little.
 Todo al ataque: tres puntas y tres atrás. Riesgo alto.	All-out attack: three strikers and three at the back. High risk.
-La táctica se cambia en la pestaña Táctica, arriba.	Tactics are changed in the Tactics tab, above.
 El borde verde marca a los titulares. A la izquierda, el dorsal (número de camiseta) y la media: lo bueno que es el jugador, de 0 a 100. A la derecha, la energía: lo descansado que está. Con poca energía rinde menos y se lesiona más. Toca uno para ver su ficha.	The green border marks the starters. On the left, the shirt number and the rating: how good the player is, from 0 to 100. On the right, energy: how rested he is. With little energy he plays worse and gets injured more. Tap one to see his profile.
-Media {0}: lo bueno que es hoy, de 0 a 100.	Rating {0}: how good he is today, from 0 to 100.
 Media {0}: lo bueno que es hoy, de 0 a 100. Usa la camiseta {1}.	Rating {0}: how good he is today, from 0 to 100. He wears shirt number {1}.
 Cada jugador muestra su dorsal (el número de camiseta), su media (lo bueno que es, de 0 a 100) y su energía (la barra: verde descansado, rojo fundido).	Each player shows his shirt number, his rating (how good he is, from 0 to 100) and his energy (the bar: green rested, red exhausted).
-En EQUIPO > Táctica eliges la formación, la mentalidad y la presión, o un plan rápido. Cada opción te muestra cuánto sube o baja el ataque y la defensa de tu once. La presión alta rinde pero cansa.	In TEAM > Tactics you choose the formation, mentality and pressing, or a quick plan. Each option shows how much your XI's attack and defence go up or down. High pressing pays off but tires.
-Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios, varios a la vez si quieres.	You watch the match on the board with the commentary below. From the bench you can change tactics at any time (the team takes a few minutes to adapt) and make up to 5 substitutions, several at once if you like.
 Ahora: ataque {0} · defensa {1}  →  con el cambio: ataque {2} · defensa {3}	Now: attack {0} · defence {1}  →  after the change: attack {2} · defence {3}
-Quedan {0} de {1}. Sale {2}: toca quién entra.	{0} of {1} left. {2} comes off: tap who comes on.
 Quedan {0} de {1}. Toca quién sale. Puedes armar varios cambios y hacerlos juntos.	{0} of {1} left. Tap who comes off. You can set up several substitutions and make them together.
 Quedan {0} de {1}. No quedan más cambios: confirma los que armaste.	{0} of {1} left. No more substitutions: confirm the ones you set up.
 Cambios armados ({0})	Substitutions ready ({0})
@@ -2745,3 +2676,83 @@ Tarde para el olvido de {0}	A day to forget for {0}
 {0} se va cedido a {1} para sumar minutos.	{0} goes on loan to {1} to get minutes.
 {0} es de {1}	{0} joins {1}
 {0} anunció la llegada de {1}. Lo presentan con la camiseta esta semana.	{0} announced the arrival of {1}. He'll be unveiled in the shirt this week.
+−{0} energía	−{0} energy
+{0} jugadores · mínimo {1}	{0} players · minimum {1}
+{0} · {1} años · media {2}	{0} · {1} years old · overall {2}
+Dorsal {0} · {1} · pie {2}	Shirt {0} · {1} · {2} foot
+{0} titulares con poca energía.	{0} starters are low on energy.
+Un titular con poca energía.	One starter is low on energy.
+4-4-2, equilibrada, presión media.	4-4-2, balanced, medium pressing.
+4-2-3-1, equilibrada, presión media.	4-2-3-1, balanced, medium pressing.
+4-3-3, defensiva, presión baja.	4-3-3, defensive, low pressing.
+5-4-1, defensiva, presión baja.	5-4-1, defensive, low pressing.
+3-4-3, ofensiva, presión alta.	3-4-3, attacking, high pressing.
+abre en {0} días	opens in {0} days
+abre mañana	opens tomorrow
+Ventana cerrada: {0}.	Window closed: {0}.
+Ahogar al rival en su campo: rinde más, pero es la que más energía gasta.	Smother the opponent in their half: it pays off, but it burns the most energy.
+Esperar atrás: se recupera menos la pelota y se gasta menos.	Sit back: you win the ball back less and spend less energy.
+Campeón del Apertura	Apertura champion
+Campeón del Clausura	Clausura champion
+Pasan a octavos	Through to the last 16
+ATAQUE	ATTACK
+MEDIO	MIDFIELD
+DEFENSA	DEFENCE
+Ataque {0}	Attack {0}
+Defensa {0}	Defence {0}
+Energía por partido −{0}	Energy per match −{0}
+Buscar nombre, club o país	Search name, club or country
+Desde cero	From scratch
+Edad	Age
+Precio	Price
+Me alcanza	I can afford it
+Todos	All
+Pizarra	Tactics board
+Propia {0}	Custom {0}
+Mercado cerrado.	Market closed.
+Nadie llama todavía.	Nobody has called yet.
+Otros clubes quieren que los dirijas.	Other clubs want you to manage them.
+Te quedaste sin club.	You're out of a job.
+Plantel completo ({0}).	Squad full ({0}).
+Puntos esperados: {0}	Expected points: {0}
+Quedan {0} de {1}	{0} of {1} left
+Recuperación por noche: +{0}	Overnight recovery: +{0}
+sale {0}	{0} off
+Sale {0}	{0} off
+sin más cambios	no subs left
+Sin cinta a préstamo ni sin club.	No armband on loan or without a club.
+Sin cuerpo técnico.	No backroom staff.
+Tienes {0}	You have {0}
+Todavía no hay noticias.	No news yet.
+Todavía vacía.	Still empty.
+Ya cobraste hoy.	Already collected today.
+mañana: {0}	tomorrow: {0}
+Formación de arranque: {0}	Starting formation: {0}
+Un club real con su camiseta. Empiezas entre los suplentes.	A real club with its shirt. You start among the subs.
+Un club real con su plantel, un presupuesto para fichar y un objetivo.	A real club with its squad, a transfer budget and a target.
+Cinco en el medio en una línea y un nueve solo: para aguantar.	Five across midfield and a lone striker: built to hold on.
+Dos de contención, tres enganches y un nueve: manejas la pelota, cuesta hacer goles.	Two holding midfielders, three playmakers and a striker: you keep the ball, goals are hard to come by.
+El árbol de navidad: tres volantes, dos mediapuntas y un nueve.	The Christmas tree: three midfielders, two attacking midfielders and a striker.
+El colectivo en la puerta del arco: casi imposible de romper, casi no llega.	Parking the bus: almost impossible to break down, barely gets forward.
+El rombo: un cinco, dos interiores, un enganche y dos puntas. Todo por el centro.	The diamond: a holding midfielder, two shuttlers, a playmaker and two strikers. Everything through the middle.
+Tres atrás, carrileros, un enganche y dos puntas: mucha gente cerca del área rival.	Three at the back, wing-backs, a playmaker and two strikers: lots of bodies near the opponent's box.
+Un cinco solo delante de la defensa y cuatro volantes: orden y pelota.	A lone holding midfielder in front of the defence and four midfielders: shape and possession.
+Cuatro arriba: a todo o nada.	Four up front: all or nothing.
+Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional): tu temple ayuda a no meter la pata con las preguntas picantes.	At the end you get a rating. Good ratings raise the manager's trust, your fame and your mood. Afterwards you can give the press conference (optional): your composure helps you avoid slip-ups with the spicy questions.
+Al vender cobras el 60% de lo que vale el jugador y su sueldo deja de pesar en la masa salarial. El plantel no puede bajar de 16. Se vende desde la ficha del jugador.	When you sell you get 60% of the player's value and his wage leaves the wage bill. The squad can't drop below 16. You sell from the player's card.
+Antes de cada partido ves los puntos que se esperan de tu equipo: lo que saques de más suma con la dirigencia; lo que saques de menos, resta.	Before each match you see the points expected from your team: anything above that wins over the board; anything below costs you.
+El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada (cuando está cerrado ves en cuántos días abre). Fichas con el presupuesto del club y vendes para juntar más.	The market opens in the first week, for two weeks mid-season and in pre-season (when it's closed you see how many days until it opens). You sign with the club's budget and sell to raise more.
+En Argentina puedes dirigir desde el Federal A hasta la Liga Profesional; en Brasil, Inglaterra, España, Alemania, Italia y Francia, también en su segunda división.	In Argentina you can manage from the Federal A up to the Liga Profesional; in Brazil, England, Spain, Germany, Italy and France, also in their second division.
+En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. En Brasil, Inglaterra, España, Alemania, Italia y Francia, también en su segunda división. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.	In Argentina you can start in the Liga Profesional, the Primera Nacional, the Primera B Metropolitana or the Federal A. In Brazil, England, Spain, Germany, Italy and France, also in their second division. Lower down there's promotion and relegation; you reach the top flight through a transfer, with offers.
+En cada estadística, el número chico es lo que ya llevas hacia el próximo punto. Las resaltadas son las que más pesan en tu media.	On each stat, the small number is your progress toward the next point. The highlighted ones weigh the most in your overall.
+En EQUIPO > Táctica eliges entre 13 formaciones, la mentalidad y la presión, o un plan rápido. Cada opción muestra cuánto sube o baja el ataque y la defensa de tu once y cuánta energía gasta cada jugador en un partido entero.	In TEAM > Tactics you choose from 13 formations, the mentality and the pressing, or a quick plan. Each option shows how much your eleven's attack and defence go up or down and how much energy each player spends in a full match.
+En Fichar buscas por nombre, club o país, filtras por puesto, ordenas por media, precio o edad y con «Me alcanza» ves solo lo que puedes pagar.	In Sign you search by name, club or country, filter by position, sort by overall, price or age, and with «I can afford it» you only see what you can pay for.
+En la pizarra armas tu propia táctica: arrastra a cada jugador adonde quieras. La altura decide si juega de defensor, de medio o de delantero (las líneas punteadas marcan el límite). «Desde cero» los junta en el medio para empezar de nuevo.	On the tactics board you build your own tactic: drag each player wherever you want. The height decides whether he plays as a defender, midfielder or forward (the dotted lines mark the limits). «From scratch» gathers them in midfield to start again.
+En METAS cobras un premio cada día: crece día a día hasta el séptimo, y si te saltas uno la racha vuelve a empezar. Las misiones se renuevan cada día.	In GOALS you collect a prize every day: it grows each day up to the seventh, and if you skip one the streak starts over. Missions renew every day.
+La cinta es del club que te la dio: si te vas o te prestan, se queda (a préstamo o sin club no hay cinta). Y si el DT deja de confiar en ti, te la saca.	The armband belongs to the club that gave it to you: if you leave or go on loan, it stays (no armband on loan or without a club). And if the manager stops trusting you, he takes it away.
+La energía del plantel es el promedio de los jugadores sanos. Cada plan dice cuánto gasta (o recupera) y con cuánta energía amanecen mañana, ya contando lo que recuperan a la noche.	Squad energy is the average of the fit players. Each plan shows how much it spends (or restores) and how much energy they'll wake up with tomorrow, counting what they recover overnight.
+Las tablas tienen colores suaves: qué puestos van a cada copa, quién asciende, quién desciende y quién pasa de grupo. Abajo de cada tabla dice qué es cada color.	Tables have soft colours: which places go to each cup, who goes up, who goes down and who gets out of the group. Below each table it says what each colour means.
+Lo que es para siempre cuesta muchos sueldos: ahorra, o alquílalo por unos días mientras juntas.	Permanent items cost many wages: save up, or rent them for a few days while you put the money together.
+Los clubes reales juegan su copa local y, si clasifican, una continental. En LIGA ves cómo va todo: la tabla se pinta con colores suaves según la copa, el ascenso o el descenso de cada puesto.	Real clubs play their domestic cup and, if they qualify, a continental one. In LEAGUE you see how it's all going: the table is shaded softly by the cup, promotion or relegation of each place.
+Una vez por ventana puedes subir un juvenil de la cantera, gratis: sale con el nivel de un pibe de tu club (un poco más con la filosofía Cantera).	Once per window you can promote a youth player for free: he comes up at the level of a kid from your club (a bit higher with the Academy philosophy).
+Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla: no la toques cada dos minutos) y hacer hasta 5 cambios, varios a la vez: tocas quién sale, quién entra y confirmas todos juntos.	You watch the match on the board with the commentary below. From the bench you can change tactics at any time (the team takes a few minutes to adapt: don't touch it every two minutes) and make up to 5 substitutions, several at once: tap who goes off, who comes on and confirm them all together.

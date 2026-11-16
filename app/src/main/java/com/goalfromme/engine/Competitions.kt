@@ -103,6 +103,13 @@ object Competitions {
         ),
     )
 
+    /** Una franja de la tabla de primera: los puestos que juegan esa copa. [level] 0 es la copa más importante. */
+    data class Zone(val ranks: IntRange, val name: String, val level: Int)
+
+    /** Qué puestos de la primera de esa liga clasifican a cada copa internacional (para pintar la tabla). */
+    fun zones(leagueKey: String): List<Zone> =
+        BY_LEAGUE[leagueKey].orEmpty().filter { it.continental && !it.everyone }.mapIndexed { i, d -> Zone(d.ranks, d.name, i) }
+
     /** Competiciones que existen en la liga (para mostrarlas al elegir club). */
     fun namesFor(leagueKey: String): List<String> = BY_LEAGUE[leagueKey].orEmpty().map { it.name }
 

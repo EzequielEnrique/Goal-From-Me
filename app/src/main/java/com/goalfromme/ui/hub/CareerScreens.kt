@@ -325,9 +325,7 @@ fun ShopTab(vm: GameViewModel, c: Career) {
                 val cat = page
                 if (cat == null) BootsSection(vm, c) else ShopSection(vm, c, cat)
                 Vspace(14.dp)
-                Text("Tienes ${moneyText(c.money)}. Cobras el sueldo una vez por mes (12 pagos por temporada) y primas por partido.", style = T.Small)
-                Vspace(4.dp)
-                Text("Lo que es para siempre cuesta muchos sueldos: ahorra, o alquila por unos días mientras juntas.", style = T.Small)
+                Text("Tienes ${moneyText(c.money)}", style = T.Small)
             }
         }
     }
@@ -522,14 +520,24 @@ private fun CupCard(c: Career, run: CupRun) {
                     Text("PJ", style = T.Label, modifier = Modifier.width(30.dp))
                     Text("PTS", style = T.Label, modifier = Modifier.width(36.dp))
                 }
-                run.table.sortedWith(compareByDescending<com.goalfromme.model.TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf }).forEach { r ->
+                val pass = TableZone(1..2, "Pasan a octavos", C.Lime)
+                run.table.sortedWith(compareByDescending<com.goalfromme.model.TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf }).forEachIndexed { i, r ->
                     val mine = r.clubId == c.clubId
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    val zone = pass.takeIf { i + 1 in it.ranks }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 1.dp)
+                            .background(zoneTint(C.Surface, zone))
+                            .zoneStripe(zone)
+                            .padding(start = 8.dp, top = 2.dp, bottom = 2.dp),
+                    ) {
                         Text(c.clubById(r.clubId).name, style = T.Small.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, modifier = Modifier.weight(1f))
                         Text("${r.played}", style = T.Small, modifier = Modifier.width(30.dp))
                         Text("${r.points}", style = T.Body, modifier = Modifier.width(36.dp))
                     }
                 }
+                ZoneLegend(listOf(pass))
             }
         }
     }

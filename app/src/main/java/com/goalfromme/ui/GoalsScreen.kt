@@ -89,7 +89,6 @@ fun GoalsTab(vm: GameViewModel, c: Career) {
             .padding(16.dp),
     ) {
         Text("METAS", style = T.Display.copy(fontSize = 34.sp))
-        Text("Cobra tu premio de cada día, cumple misiones y consigue logros.", style = T.Small)
         Vspace(14.dp)
         DailyRewardCard(vm, c, today)
         Vspace(18.dp)
@@ -133,13 +132,11 @@ private fun DailyRewardCard(vm: GameViewModel, c: Career, today: Int) {
                     }
                 }
             }
-            Vspace(4.dp)
-            Text("Premio en dólares. El día 7 paga lo más. Si te saltas un día, la racha vuelve a empezar.", style = T.Small.copy(fontSize = 15.sp))
             Vspace(12.dp)
             if (!claimed) {
                 PrimaryButton("Cobrar ${Economy.fmt(Rewards.dailyAmount(c, day))}", onClick = vm::claimDaily)
             } else {
-                Text("Ya cobraste hoy. Vuelve mañana: el premio crece cada día seguido.", style = T.Body.copy(color = C.Lime))
+                Text("Ya cobraste hoy.", style = T.Body.copy(color = C.Lime))
             }
         }
     }
@@ -148,8 +145,6 @@ private fun DailyRewardCard(vm: GameViewModel, c: Career, today: Int) {
 @Composable
 private fun MissionsSection(vm: GameViewModel, c: Career, today: Int) {
     SectionLabel("Misiones de hoy")
-    Vspace(4.dp)
-    Text("Se renuevan cada día. Cobra el premio apenas las completas.", style = T.Small)
     Vspace(8.dp)
     val missions = if (c.board.missionDay == today) c.board.missions else emptyList()
     if (missions.isEmpty()) {

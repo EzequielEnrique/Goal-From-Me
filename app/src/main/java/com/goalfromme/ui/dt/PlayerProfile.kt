@@ -111,11 +111,6 @@ fun PlayerProfileDialog(
                     MediaBox(skill, 52.dp)
                 }
                 subtitle?.let { Text(it, style = T.Small) }
-                Vspace(6.dp)
-                Text(
-                    "Media ${skill.toInt()}: lo bueno que es hoy, de 0 a 100." + if (number != null) " Usa la camiseta ${number}." else "",
-                    style = T.Small.copy(color = C.Faint, fontSize = 15.sp),
-                )
                 Vspace(10.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

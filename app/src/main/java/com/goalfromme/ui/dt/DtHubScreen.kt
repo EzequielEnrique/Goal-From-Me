@@ -149,8 +149,6 @@ private fun DtTodayTab(vm: GameViewModel, c: Career) {
             Meter("Cohesión", dt.cohesion, C.Amber, Modifier.weight(1f))
         }
         Vspace(4.dp)
-        Text("Confianza: cuánto te banca la dirigencia (por debajo de 20, te echan). Cohesión: cuánto se conoce el equipo.", style = T.Small.copy(fontSize = 15.sp, color = C.Faint))
-        Vspace(4.dp)
         Text("Objetivo: ${dt.objective.lowercase()} · presupuesto ${money(dt.budget)}", style = T.Small)
         Vspace(14.dp)
         NewsPromoCard(vm)
@@ -202,10 +200,10 @@ private fun DtMatchDayCard(vm: GameViewModel, c: Career) {
         Text(opp.name, style = T.Title)
         Text("Estilo: ${opp.style.label.lowercase()} · ataque ${opp.attack.toInt()} · defensa ${opp.defense.toInt()}", style = T.Small)
         Vspace(10.dp)
-        Text("Tu once: ${c.dt?.tactics?.formation?.label} · ataque ${s.att.toInt()} · defensa ${s.def.toInt()}", style = T.Body)
+        Text("Tu once: ${c.dt?.tactics?.label} · ataque ${s.att.toInt()} · defensa ${s.def.toInt()}", style = T.Body)
         val tired = DtEngine.starters(c).count { it.energy < 50f }
-        if (tired == 1) Text("Un titular con poca energía. Revisa el once en EQUIPO.", style = T.Small.copy(color = C.Amber))
-        else if (tired > 1) Text("$tired titulares con poca energía. Revisa el once en EQUIPO.", style = T.Small.copy(color = C.Amber))
+        if (tired == 1) Text("Un titular con poca energía.", style = T.Small.copy(color = C.Amber))
+        else if (tired > 1) Text("$tired titulares con poca energía.", style = T.Small.copy(color = C.Amber))
         Vspace(12.dp)
         PrimaryButton("Ir al estadio", onClick = vm::goToMatch)
     }
@@ -238,24 +236,19 @@ private fun DtTrainingCard(vm: GameViewModel, c: Career) {
         }
     }
     Vspace(16.dp)
-    val avgEnergy = dt.squad.filter { it.injuryDays == 0 }.map { it.energy }.average().toFloat().takeIf { !it.isNaN() } ?: 0f
+    val avgEnergy = DtEngine.squadEnergy(c)
     val xiEnergy = DtEngine.starters(c).map { it.energy }.average().toFloat().takeIf { !it.isNaN() } ?: 0f
     Text("¿Qué entrena el plantel hoy?", style = T.Headline)
     Vspace(8.dp)
-    // La energía: el promedio de los jugadores sanos y el de los titulares (cada uno tiene la suya en EQUIPO).
+    // La energía: el promedio de los jugadores sanos y el de los titulares.
     Panel(padding = 12.dp) {
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Meter("Energía del plantel", avgEnergy, energyColor(avgEnergy), Modifier.weight(1f))
                 Meter("Energía del once", xiEnergy, energyColor(xiEnergy), Modifier.weight(1f))
             }
-            Vspace(6.dp)
-            Text(
-                "Es el promedio de tus jugadores sanos; la de cada uno la ves en EQUIPO. Cada plan gasta (o recupera) lo que dice a la derecha, " +
-                    "cada noche recuperan +${DtEngine.nightRecovery(c).toInt()} y los partidos cansan según los minutos jugados.",
-                style = T.Small,
-            )
-            if (avgEnergy < 55f) Text("Están cansados: un regenerativo les vendría bien.", style = T.Small.copy(color = C.Amber))
+            Vspace(4.dp)
+            Text("Recuperación por noche: +${DtEngine.nightRecovery(c).toInt()}", style = T.Small)
         }
     }
     Vspace(10.dp)
@@ -280,11 +273,11 @@ private fun DtTrainingCard(vm: GameViewModel, c: Career) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    if (plan.energy > 0) "+${plan.energy.toInt()} energía" else "${plan.energy.toInt()} energía",
+                    if (plan.energy > 0) "+${plan.energy.toInt()} energía" else "−${(-plan.energy).toInt()} energía",
                     style = T.Small.copy(fontSize = 16.sp, color = if (onLime) C.Bg else if (plan.energy > 0) C.Sky else C.Muted),
                 )
                 Text(
-                    "queda en ${(avgEnergy + plan.energy).coerceIn(0f, 100f).toInt()}",
+                    "mañana: ${DtEngine.energyTomorrow(c, plan).roundToInt()}",
                     style = T.Small.copy(fontSize = 13.sp, color = if (onLime) C.Bg else C.Faint),
                 )
             }
@@ -310,15 +303,15 @@ private fun DtOffersCard(vm: GameViewModel, c: Career) {
         )
         Text(
             when {
-                dt.sacked -> "Te quedaste sin club. Estos quieren tu firma: elige dónde seguir."
+                dt.sacked -> "Te quedaste sin club."
                 expiring -> "Se termina tu contrato. Lee cada propuesta con calma."
-                else -> "Otros clubes quieren que los dirijas. Puedes quedarte donde estás."
+                else -> "Otros clubes quieren que los dirijas."
             },
             style = T.Body.copy(color = C.Muted),
         )
         Vspace(12.dp)
         if (c.pendingOffers.isEmpty() && dt.sacked) {
-            Panel { Text("Nadie llama todavía. Avanza un día: las ofertas llegan.", style = T.Body) }
+            Panel { Text("Nadie llama todavía.", style = T.Body) }
         }
         c.pendingOffers.forEach { o ->
             val club = c.clubById(o.clubId)
@@ -378,7 +371,12 @@ private fun DtTeamTab(vm: GameViewModel, c: Career) {
             PageScroll {
                 when (page) {
                     TeamPage.ONCE -> LineupPage(vm, c)
-                    TeamPage.TACTICS -> c.dt?.let { dt -> TacticsEditor(dt.tactics, { DtEngine.strengthWith(c, it) }) { vm.dtSetTactics(it) } }
+                    TeamPage.TACTICS -> c.dt?.let { dt ->
+                        TacticsEditor(
+                            dt.tactics, { DtEngine.strengthWith(c, it) },
+                            board = { TacticsBoard(dt.tactics, DtEngine.starters(c), vm::dtSetLayout) { vm.dtSetTactics(dt.tactics.copy(spots = emptyList())) } },
+                        ) { vm.dtSetTactics(it) }
+                    }
                     TeamPage.SQUAD -> SquadPage(c)
                     TeamPage.DT -> ManagerPage(vm, c)
                 }
@@ -398,17 +396,6 @@ private fun ColumnScope.PageScroll(content: @Composable ColumnScope.() -> Unit) 
     ) { content() }
 }
 
-/** Dónde va cada titular en la cancha (0..1), según la formación: arquero abajo, delanteros arriba. */
-internal fun formationSlots(f: Formation): List<Pair<Float, Float>> {
-    val out = ArrayList<Pair<Float, Float>>()
-    out += .5f to .9f
-    fun row(n: Int, y: Float) { for (i in 0 until n) out += ((i + 1f) / (n + 1f)) to y }
-    row(f.def, .7f)
-    row(f.mid, .46f)
-    row(f.att, .2f)
-    return out
-}
-
 /** El once sobre una cancha: se toca un titular y después al suplente que entra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -421,22 +408,19 @@ fun LineupPage(vm: GameViewModel, c: Career) {
     val s = DtEngine.strengthToday(c)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("${dt.tactics.formation.label} · ${dt.tactics.mentality.label} · presión ${dt.tactics.pressing.label.lowercase()}", style = T.Title)
+            Text("${dt.tactics.label} · ${dt.tactics.mentality.label} · presión ${dt.tactics.pressing.label.lowercase()}", style = T.Title)
             Text("Ataque ${s.att.toInt()} · defensa ${s.def.toInt()} · cohesión ${dt.cohesion.toInt()}", style = T.Small)
-            Text("La táctica se cambia en la pestaña Táctica, arriba.", style = T.Small.copy(fontSize = 14.sp, color = C.Faint))
         }
         SecondaryButton("Auto") { picked = null; vm.dtAutoPick() }
     }
     Vspace(8.dp)
     PlayerLegend()
     Vspace(6.dp)
-    Pitch(dt.tactics.formation, starters, picked) { picked = if (picked == it) null else it }
-    Vspace(6.dp)
-    Text(
-        if (picked == null) "Toca un titular y después al suplente que entra en su lugar. Un suplente solo: su ficha."
-        else "Sale ${starters.firstOrNull { it.name == picked }?.short ?: picked}: elige quién entra.",
-        style = T.Small.copy(color = if (picked == null) C.Muted else C.Lime),
-    )
+    Pitch(dt.tactics, starters, picked) { picked = if (picked == it) null else it }
+    picked?.let { out ->
+        Vspace(6.dp)
+        Text("Sale ${starters.firstOrNull { it.name == out }?.short ?: out}", style = T.Small.copy(color = C.Lime))
+    }
     Vspace(10.dp)
     SectionLabel("Banco (${bench.size})")
     Vspace(6.dp)
@@ -452,8 +436,8 @@ fun LineupPage(vm: GameViewModel, c: Career) {
 
 /** La cancha con los once: cada uno es una casilla con su número y su apellido; el borde dice cuánta energía le queda. */
 @Composable
-internal fun Pitch(formation: Formation, starters: List<DtPlayer>, picked: String?, onTap: (String) -> Unit) {
-    val slots = formationSlots(formation)
+internal fun Pitch(tactics: com.goalfromme.model.Tactics, starters: List<DtPlayer>, picked: String?, onTap: (String) -> Unit) {
+    val slots = tactics.slots()
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
@@ -476,7 +460,9 @@ internal fun Pitch(formation: Formation, starters: List<DtPlayer>, picked: Strin
         val box = 62.dp
         val boxPx = with(androidx.compose.ui.platform.LocalDensity.current) { box.toPx() }
         starters.forEachIndexed { i, p ->
-            val (u, v) = slots.getOrElse(i) { .5f to .5f }
+            val spot = slots.getOrElse(i) { com.goalfromme.model.Spot(.5f, .5f) }
+            val u = spot.x
+            val v = spot.y
             val sel = p.name == picked
             // Cada ficha: dorsal (camisetita) y media arriba, apellido en el medio, barra de energía abajo.
             Column(
@@ -562,11 +548,6 @@ private fun SquadPage(c: Career) {
         }
         Vspace(6.dp)
     }
-    Text(
-        "El borde verde marca a los titulares. A la izquierda, el dorsal (número de camiseta) y la media: lo bueno que es el jugador, de 0 a 100. " +
-            "A la derecha, la energía: lo descansado que está. Con poca energía rinde menos y se lesiona más. Toca uno para ver su ficha.",
-        style = T.Small,
-    )
     profile?.let { p -> SquadPlayerDialog(c, p) { profile = null } }
 }
 
@@ -616,7 +597,7 @@ private fun ManagerPage(vm: GameViewModel, c: Career) {
     SectionLabel("Cuerpo técnico")
     Vspace(8.dp)
     val staff = DtEngine.STAFF.filter { DtEngine.hasStaff(c, it.id) }
-    if (staff.isEmpty()) Text("Todavía no contrataste a nadie. Se compra en MERCADO con tu sueldo.", style = T.Small)
+    if (staff.isEmpty()) Text("Sin cuerpo técnico.", style = T.Small)
     staff.forEach { s -> Text("✔ ${s.name}", style = T.Body.copy(color = C.Lime)) }
     Vspace(20.dp)
     SecondaryButton("Ver el tutorial", Modifier.fillMaxWidth(), onClick = vm::openTutorial)
@@ -641,6 +622,7 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
     var negotiating by remember { mutableStateOf<MarketPlayer?>(null) }
     var selling by remember { mutableStateOf<DtPlayer?>(null) }
     var viewing by remember { mutableStateOf<DtPlayer?>(null) }
+    var filter by remember { mutableStateOf(MarketFilter()) }
     val open = DtEngine.windowOpen(c)
     val rules = com.goalfromme.engine.LeagueRulesBook.forCareer(c)
     Column(Modifier.fillMaxSize()) {
@@ -657,7 +639,7 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
             }
             Vspace(4.dp)
             Text(
-                if (open) "Ventana abierta: ${windowLeft(c)}." else "Ventana cerrada. Abre la primera semana, a mitad de temporada y en la pretemporada.",
+                if (open) "Ventana abierta: ${windowLeft(c)}." else "Ventana cerrada: ${windowOpensIn(c)}.",
                 style = T.Small.copy(color = if (open) C.Lime else C.Muted),
             )
             Vspace(8.dp)
@@ -673,10 +655,18 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
                         Vspace(10.dp)
                         val market = DtEngine.market(c)
                         val talks = com.goalfromme.engine.Negotiation.talks(c)
-                        if (!open) Text("Vuelve cuando abra la ventana.", style = T.Body)
+                        if (!open) Text("Mercado cerrado.", style = T.Body)
                         else if (market.isEmpty()) Text("No hay nadie a tu alcance en esta ventana.", style = T.Body)
-                        if (market.isNotEmpty()) Text("Toca un jugador para ver su ficha y sentarte a negociar: el pase con su club, el sueldo y los años con él.", style = T.Small)
-                        market.forEach { m ->
+                        if (market.isNotEmpty()) {
+                            MarketFilters(filter) { filter = it }
+                            Vspace(8.dp)
+                        }
+                        val shown = filter.apply(c, market)
+                        if (market.isNotEmpty()) {
+                            Text("${shown.size} de ${market.size}", style = T.Small)
+                            Vspace(6.dp)
+                        }
+                        shown.forEach { m ->
                             val from = c.clubs.firstOrNull { it.id == m.fromClubId }
                             val talk = talks[m.name]
                             val foreign = com.goalfromme.engine.LeagueRulesBook.isForeign(rules, c.club, m.country)
@@ -692,17 +682,15 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(Modifier.size(34.dp).clip(PxShape).background(C.Surface2), contentAlignment = Alignment.Center) {
-                                    Text(DtPlayer.LINE_SHORT[m.line], style = T.Label.copy(fontSize = 8.sp, color = C.Lime))
-                                }
+                                MediaBox(m.skill, 38.dp)
                                 Hspace(10.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(m.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    StarRow(PlayerCards.stars(m.skill), size = 12.dp)
                                     Text(
-                                        "${m.age} años" + (if (m.country.isNotEmpty()) " · ${m.country}" else "") + (if (foreign) " · extranjero" else "") + (from?.let { " · ${it.short}" } ?: ""),
+                                        DtPlayer.LINE_SHORT[m.line] + " · ${m.age} años" + (if (m.country.isNotEmpty()) " · ${m.country}" else "") + (if (foreign) " · extranjero" else ""),
                                         style = T.Small.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     )
+                                    from?.let { Text(it.name, style = T.Small.copy(fontSize = 14.sp, color = C.Sky), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                                 }
                                 Hspace(8.dp)
                                 Column(horizontalAlignment = Alignment.End) {
@@ -718,18 +706,16 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
                                 }
                             }
                         }
-                        if (dt.squad.size >= rules.squadMax) Text("Plantel completo (${rules.squadMax}). Vende antes de fichar.", style = T.Small.copy(color = C.Amber))
+                        if (dt.squad.size >= rules.squadMax) Text("Plantel completo (${rules.squadMax}).", style = T.Small.copy(color = C.Amber))
                     }
                     MarketPage.SELL -> {
-                        Text("Se cobra el 60% de lo que vale y su sueldo deja de pesar en la masa salarial. No puedes bajar de ${DtEngine.MIN_SQUAD} jugadores. Toca uno: se vende desde su ficha.", style = T.Small)
+                        Text("${dt.squad.size} jugadores · mínimo ${DtEngine.MIN_SQUAD}", style = T.Small)
                         Vspace(8.dp)
                         dt.squad.sortedByDescending { it.skill }.forEach { p ->
                             PlayerRow(p, trailing = money(DtEngine.sellPrice(p))) { selling = p }
                         }
                     }
                     MarketPage.YOUTH -> {
-                        Text("Una vez por ventana puedes subir un juvenil de la cantera, gratis. Sale con el nivel de un pibe de tu club" + if (dt.philosophy == com.goalfromme.model.Philosophy.CANTERA) " (y un poco más, por tu filosofía)." else ".", style = T.Body)
-                        Vspace(10.dp)
                         PrimaryButton("Subir un juvenil", enabled = open && dt.youthThisWindow == 0 && dt.squad.size < DtEngine.MAX_SQUAD, onClick = vm::dtPromoteYouth)
                         if (dt.youthThisWindow > 0) { Vspace(6.dp); Text("Ya subiste uno en esta ventana.", style = T.Small) }
                         Vspace(14.dp)
@@ -741,8 +727,6 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
                         }
                     }
                     MarketPage.STAFF -> {
-                        Text("Se paga con tu sueldo, no con el presupuesto del club. Es para siempre.", style = T.Small)
-                        Vspace(8.dp)
                         DtEngine.STAFF.forEach { s ->
                             val have = DtEngine.hasStaff(c, s.id)
                             val price = DtEngine.staffPrice(c, s)
@@ -780,6 +764,61 @@ private fun DtMarketTab(vm: GameViewModel, c: Career) {
     negotiating?.let { m -> NegotiationDialog(vm, c, m) { negotiating = null } }
     selling?.let { p -> SquadPlayerDialog(c, p, onSell = { vm.dtSell(p.name) }, onClose = { selling = null }) }
     viewing?.let { p -> SquadPlayerDialog(c, p, onClose = { viewing = null }) }
+}
+
+/** Cómo ordenar el mercado. */
+private enum class MarketSort(val label: String) { MEDIA("Media"), PRECIO("Precio"), EDAD("Edad") }
+
+/** Los filtros del mercado: texto (nombre, club o país), puesto, orden y solo lo que alcanza con el presupuesto. */
+private data class MarketFilter(
+    val query: String = "",
+    val line: Int = -1,
+    val sort: MarketSort = MarketSort.MEDIA,
+    val affordable: Boolean = false,
+) {
+    fun apply(c: Career, all: List<MarketPlayer>): List<MarketPlayer> {
+        val q = com.goalfromme.world.RealSquads.fold(query)
+        val budget = c.dt?.budget ?: 0L
+        return all.filter { m ->
+            (line < 0 || m.line == line) &&
+                (!affordable || m.price <= budget) &&
+                (q.isEmpty() || listOf(m.name, m.country, c.clubs.firstOrNull { it.id == m.fromClubId }?.name.orEmpty()).any { com.goalfromme.world.RealSquads.fold(it).contains(q) })
+        }.let { list ->
+            when (sort) {
+                MarketSort.MEDIA -> list.sortedByDescending { it.skill }
+                MarketSort.PRECIO -> list.sortedBy { it.price }
+                MarketSort.EDAD -> list.sortedBy { it.age }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MarketFilters(f: MarketFilter, onChange: (MarketFilter) -> Unit) {
+    androidx.compose.material3.OutlinedTextField(
+        value = f.query, onValueChange = { onChange(f.copy(query = it.take(24))) },
+        label = { Text("Buscar nombre, club o país") }, singleLine = true,
+        colors = com.goalfromme.ui.hub.inputColors, shape = PxShape, textStyle = T.Body,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Vspace(8.dp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SelectChip("Todos", f.line < 0) { onChange(f.copy(line = -1)) }
+        DtPlayer.LINE_SHORT.forEachIndexed { i, l -> SelectChip(l, f.line == i) { onChange(f.copy(line = i)) } }
+    }
+    Vspace(6.dp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        MarketSort.entries.forEach { s -> SelectChip(s.label, f.sort == s) { onChange(f.copy(sort = s)) } }
+        SelectChip("Me alcanza", f.affordable) { onChange(f.copy(affordable = !f.affordable)) }
+    }
+}
+
+/** Cuántos días faltan para que abra la próxima ventana. */
+private fun windowOpensIn(c: Career): String {
+    var d = 1
+    while (d < com.goalfromme.model.SEASON_DAYS && !DtEngine.windowOpen(c.copy(day = c.day + d))) d++
+    return if (d == 1) "abre mañana" else "abre en $d días"
 }
 
 /** Cuántos días quedan de ventana. */

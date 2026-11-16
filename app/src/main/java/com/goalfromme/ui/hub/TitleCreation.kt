@@ -251,7 +251,7 @@ private fun TitleBackdrop() {
     PixelCanvas(Modifier.fillMaxSize(), frame) { c, w, h -> scene.renderRaw(c, w, h, cam, actors, ball, clock[0]) }
 }
 
-private val inputColors
+internal val inputColors
     @Composable get() = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = C.Lime,
         unfocusedBorderColor = C.Line,
@@ -419,8 +419,6 @@ fun CreationScreen(vm: GameViewModel) {
                             Text(ph.blurb, style = T.Small)
                         }
                     }
-                    Vspace(6.dp)
-                    Text("Empiezas a los 35 años. No hay estadísticas tuyas: lo que cuenta es el plantel, la táctica y lo que decides.", style = T.Small)
                 } else {
                     SectionLabel("Posición")
                     Vspace(8.dp)
@@ -521,8 +519,8 @@ fun ClubPicker(
         Vspace(8.dp)
         ModeCard(
             if (manager) "Dirigir un club real" else "Fichar por un club real",
-            if (manager) "Elige un continente, una liga y un club real. En Argentina también puedes dirigir en el ascenso. Recibes su plantel real, un presupuesto para fichar y un objetivo."
-            else "Elige un continente, una liga y un club real con su camiseta. En Argentina también puedes empezar en el ascenso. Empiezas entre los suplentes.",
+            if (manager) "Un club real con su plantel, un presupuesto para fichar y un objetivo."
+            else "Un club real con su camiseta. Empiezas entre los suplentes.",
             realMode,
         ) { onMode(true) }
         if (!realMode) return@Column
@@ -553,8 +551,6 @@ fun ClubPicker(
         Vspace(8.dp)
         if (division == 3) {
             Text("Copas: " + com.goalfromme.engine.Competitions.namesFor(league.key).joinToString(", ") + ".", style = T.Small)
-        } else {
-            Text("Jugando abajo no hay copas, pero se sube y se baja: la pirámide es real.", style = T.Small)
         }
         Vspace(14.dp)
         SectionLabel(
@@ -584,12 +580,6 @@ fun ClubPicker(
                 }
             }
         }
-        Vspace(4.dp)
-        Text(
-            if (manager) "La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Si lo cumples, sigues; si no, pierde la confianza en ti y te puede echar."
-            else "Tus estadísticas iniciales se sortean: todas bajas; con suerte alguna destaca, y si no, arrancas parejo.",
-            style = T.Small,
-        )
     }
 }
 

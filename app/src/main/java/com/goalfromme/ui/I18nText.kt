@@ -39,7 +39,8 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) {
-    var shown = I18n.tr(text)
+    // El puntito medio (" · ") en la fuente pixelada parece un punto suelto ("Juan . 23"): se separa con una barra.
+    var shown = I18n.tr(text).replace(" · ", " | ")
     // La fuente pixelada de las etiquetas no dibuja bien los acentos.
     if ((fontFamily ?: style.fontFamily) === PressStart) shown = I18n.pixelSafe(shown)
     androidx.compose.material3.Text(

@@ -16,11 +16,13 @@ import com.goalfromme.model.Philosophy
 import com.goalfromme.model.ROUNDS_PER_SEASON
 import com.goalfromme.model.SEASON_DAYS
 import com.goalfromme.model.SeasonStats
+import com.goalfromme.model.Spot
 import com.goalfromme.model.SquadMember
 import com.goalfromme.model.Tactics
 import com.goalfromme.model.TransferOffer
 import com.goalfromme.model.Trophy
 import kotlin.math.exp
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** El plan de entrenamiento de un día cuando eres el DT. No hay minijuego: eliges y el día pasa. */
@@ -56,7 +58,7 @@ object DtEngine {
     val STAFF: List<StaffItem> = listOf(
         StaffItem("fisio", "Preparador físico", "Para siempre: el plantel recupera 3 de energía extra cada noche.", 6.0),
         StaffItem("analista", "Analista de video", "Para siempre: los entrenamientos tácticos rinden el doble y antes del partido ves el plan del rival.", 8.0),
-        StaffItem("ojeador", "Ojeador", "Para siempre: el mercado muestra 4 jugadores más y todos un 10% más baratos.", 10.0),
+        StaffItem("ojeador", "Ojeador", "Para siempre: el mercado muestra 20 jugadores más y todos un 10% más baratos.", 10.0),
         StaffItem("psicologo", "Psicólogo deportivo", "Para siempre: las charlas de vestuario rinden más y el ánimo cae menos al perder.", 7.0),
         StaffItem("curso", "Curso de táctica avanzada", "Para siempre: un cambio de táctica en pleno partido se asimila en 2 minutos en vez de 5.", 12.0),
         StaffItem("arqueros", "Entrenador de arqueros", "Para siempre: tu arquero titular rinde 2 puntos más en los partidos.", 5.0),
@@ -155,7 +157,7 @@ object DtEngine {
         val dt = ManagerState(
             philosophy = phil,
             squad = squad,
-            starters = autoStarters(squad, tactics.formation),
+            starters = autoStarters(squad, tactics),
             tactics = tactics,
             boardTrust = old?.boardTrust ?: 55f,
             fans = old?.fans ?: 50f,
@@ -217,7 +219,7 @@ object DtEngine {
     }
 
     /** Los once mejores disponibles según la formación: arquero, defensas, medios, delanteros. */
-    fun autoStarters(squad: List<DtPlayer>, formation: Formation): List<String> {
+    fun autoStarters(squad: List<DtPlayer>, t: Tactics): List<String> {
         val taken = HashSet<String>()
         fun pick(line: Int, n: Int): List<String> {
             val first = squad.filter { it.line == line && it.available && it.name !in taken }.sortedByDescending { it.skill }.take(n)
@@ -230,7 +232,7 @@ object DtEngine {
             fill.forEach { taken.add(it.name) }
             return first.map { it.name } + fill.map { it.name }
         }
-        return pick(0, 1) + pick(1, formation.def) + pick(2, formation.mid) + pick(3, formation.att)
+        return pick(0, 1) + pick(1, t.def) + pick(2, t.mid) + pick(3, t.att)
     }
 
     fun starters(c: Career): List<DtPlayer> {
@@ -244,17 +246,38 @@ object DtEngine {
         return dt.squad.filter { it.name !in dt.starters }
     }
 
+    /** ¿Cambia cuántos jugadores van en cada línea (o dónde están)? Entonces hay que reacomodar el once. */
+    private fun sameShape(a: Tactics, b: Tactics) = a.formation == b.formation && a.spots == b.spots
+
     fun setTactics(c: Career, t: Tactics): Career {
         val dt = c.dt ?: return c
-        val starters = if (t.formation != dt.tactics.formation) refitStarters(dt.squad, dt.starters, t.formation) else dt.starters
+        val starters = if (!sameShape(t, dt.tactics)) refitStarters(dt.squad, dt.starters, t) else dt.starters
         return c.copy(dt = dt.copy(tactics = t, starters = starters))
+    }
+
+    /**
+     * La táctica armada en la pizarra: [layout] son los diez jugadores de campo con el lugar donde los dejaste. Cada uno
+     * juega donde lo pusiste (el once no cambia, solo se ordena de atrás hacia adelante).
+     */
+    fun setLayout(c: Career, layout: List<Pair<String, Spot>>): Career? {
+        val dt = c.dt ?: return null
+        if (layout.size != 10) return null
+        val gk = dt.starters.firstOrNull() ?: return null
+        val names = layout.map { it.first }
+        if (gk in names || names.toSet().size != 10 || names.any { n -> dt.squad.none { it.name == n } }) return null
+        val sorted = layout.map { (n, s) -> n to Spot(s.x.coerceIn(.06f, .94f), s.y.coerceIn(.1f, .8f)) }
+            .sortedWith(compareBy<Pair<String, Spot>> { it.second.line }.thenBy { it.second.x })
+        return c.copy(dt = dt.copy(
+            tactics = dt.tactics.copy(spots = sorted.map { it.second }),
+            starters = listOf(gk) + sorted.map { it.first },
+        ))
     }
 
     /**
      * El once para otra formación sin desarmar el que elegiste: cada línea se llena primero con tus titulares de esa
      * línea (los mejores, si sobran) y lo que falta, con los mejores disponibles del banco; si no hay, de la línea vecina.
      */
-    fun refitStarters(squad: List<DtPlayer>, current: List<String>, formation: Formation): List<String> {
+    fun refitStarters(squad: List<DtPlayer>, current: List<String>, t: Tactics): List<String> {
         val mine = current.toSet()
         val taken = HashSet<String>()
         fun pick(line: Int, n: Int): List<String> {
@@ -269,13 +292,13 @@ object DtEngine {
             fill.forEach { taken.add(it.name) }
             return first.map { it.name } + fill.map { it.name }
         }
-        return pick(0, 1) + pick(1, formation.def) + pick(2, formation.mid) + pick(3, formation.att)
+        return pick(0, 1) + pick(1, t.def) + pick(2, t.mid) + pick(3, t.att)
     }
 
     /** Cuánto atacaría y defendería tu once con otra táctica (para mostrar el efecto antes de elegirla). */
     fun strengthWith(c: Career, t: Tactics): Strength {
         val dt = c.dt ?: return Strength(c.club.attack, c.club.defense)
-        return strengthToday(c.copy(dt = dt.copy(tactics = t, starters = if (t.formation != dt.tactics.formation) refitStarters(dt.squad, dt.starters, t.formation) else dt.starters)))
+        return strengthToday(c.copy(dt = dt.copy(tactics = t, starters = if (!sameShape(t, dt.tactics)) refitStarters(dt.squad, dt.starters, t) else dt.starters)))
     }
 
     /** Saca a [out] del once y pone a [inName] en su lugar (y en su mismo orden). */
@@ -291,7 +314,7 @@ object DtEngine {
     /** Vuelve a armar el once con los mejores disponibles. */
     fun autoPick(c: Career): Career {
         val dt = c.dt ?: return c
-        return c.copy(dt = dt.copy(starters = autoStarters(dt.squad, dt.tactics.formation)))
+        return c.copy(dt = dt.copy(starters = autoStarters(dt.squad, dt.tactics)))
     }
 
     /** Si en el once hay un lesionado o un suspendido (o faltan nombres), se rearma solo. */
@@ -353,10 +376,13 @@ object DtEngine {
         }
         val attBase = if (attW > 0f) attS / attW else 40f
         val defBase = if (defW > 0f) defS / defW else 40f
-        // Formación: más delanteros suman ataque; más defensores, defensa.
-        val f = tactics.formation
-        val fAtt = 1f + (f.att - 2) * .03f + (f.mid - 4) * .01f
-        val fDef = 1f + (f.def - 4) * .03f
+        // Formación: más delanteros suman ataque; más defensores, defensa (una pizarra extrema no rinde más que 6 atrás o 4 arriba).
+        val nDef = tactics.def.coerceIn(2, 6)
+        val nAtt = tactics.att.coerceIn(0, 4)
+        val nMid = tactics.mid.coerceIn(1, 6)
+        val tilt = if (tactics.custom) 0f to 0f else tactics.formation.tiltAtt to tactics.formation.tiltDef
+        val fAtt = 1f + (nAtt - 2) * .03f + (nMid - 4) * .01f + tilt.first
+        val fDef = 1f + (nDef - 4) * .03f + tilt.second
         val (pa, pd) = philosophyTilt(phil)
         val coh = .92f + cohesion / 100f * .12f
         val att = attBase * fAtt * tactics.mentality.att * tactics.pressing.gain * pa * coh
@@ -436,6 +462,26 @@ object DtEngine {
         } + if (same > 0) " Ya es la ${same + 1}ª vez esta semana: rinde menos." else ""
         return DtDayReport(advanceDay(next), note)
     }
+
+    /**
+     * La energía promedio de los jugadores sanos mañana a la mañana si hoy hacen [plan]: lo que gasta (o recupera) el
+     * plan, con el tope de 0 y 100 de cada uno, más lo que recuperan a la noche.
+     */
+    fun energyTomorrow(c: Career, plan: DtPlan): Float {
+        val healthy = c.dt?.squad?.filter { it.injuryDays == 0 }.orEmpty()
+        if (healthy.isEmpty()) return 0f
+        val rec = nightRecovery(c)
+        return healthy.map { ((it.energy + plan.energy).coerceIn(0f, 100f) + rec).coerceAtMost(100f) }.average().toFloat()
+    }
+
+    /** Promedio de energía de los jugadores sanos (los lesionados no entrenan ni juegan). */
+    fun squadEnergy(c: Career): Float = c.dt?.squad?.filter { it.injuryDays == 0 }?.map { it.energy }?.average()?.toFloat()?.takeIf { !it.isNaN() } ?: 0f
+
+    /**
+     * Cuánta energía gasta un jugador de campo en un partido entero con [t] (la presión y la mentalidad ofensiva cansan
+     * más). Es la misma cuenta que hace el partido minuto a minuto.
+     */
+    fun matchEnergyCost(t: Tactics): Int = (DtMatchEngine.drainPerMinute(t) * 93f).roundToInt()
 
     /** Cuánta energía recupera cada jugador por noche (más con fisioterapeuta). */
     fun nightRecovery(c: Career): Float = 9f + if (hasStaff(c, "fisio")) 3f else 0f
@@ -875,7 +921,7 @@ object DtEngine {
             pendingOffers = emptyList(),
             dt = dt.copy(
                 squad = squad,
-                starters = autoStarters(squad, dt.tactics.formation),
+                starters = autoStarters(squad, dt.tactics),
                 objective = objective,
                 objectiveMaxPos = maxPos,
                 budget = Economy.round10(budgetFor(club) * bonus) + dt.budget / 2,
@@ -944,9 +990,9 @@ object DtEngine {
                 for (n in Roster.of(club)) if (n.name !in mine) all += MarketPlayer(n.name, n.short, n.line, 19 + ((n.name.hashCode() % 14) + 14) % 14, n.skill, club.id, 0L, Geo.nationality(n.name, club))
             }
         }
-        val n = if (hasStaff(c, "ojeador")) 12 else 8
+        val n = if (hasStaff(c, "ojeador")) 60 else 40
         val discount = if (hasStaff(c, "ojeador")) .9 else 1.0
-        return all.filter { it.skill in (q - 10f)..(q + 7f) }.shuffled(rng).take(n)
+        return all.filter { it.skill in (q - 12f)..(q + 8f) }.shuffled(rng).take(n)
             .map { it.copy(price = Economy.round10(value(it.skill, it.age) * discount)) }
             .sortedByDescending { it.skill }
     }
@@ -1038,7 +1084,7 @@ object DtEngine {
     /** El club del juego refleja tu plantel: el nivel del club (para las tablas, las copas y los demás) sale de tu mejor once. */
     fun syncClubSquad(c: Career): Career {
         val dt = c.dt ?: return c
-        val xi = autoStarters(dt.squad, Formation.F442).mapNotNull { n -> dt.squad.firstOrNull { it.name == n } }
+        val xi = autoStarters(dt.squad, Tactics()).mapNotNull { n -> dt.squad.firstOrNull { it.name == n } }
         val s = if (xi.size >= 11) strength(xi.map { it.line }, xi.map { it.skill }, Tactics(), Philosophy.EQUILIBRADA, 60f) else Strength(c.club.attack, c.club.defense)
         val members = dt.squad.map { SquadMember(it.name, it.short, it.line, it.age, it.skill) }
         return c.copy(clubs = c.clubs.map { if (it.id == c.clubId) it.copy(squad = members, attack = s.att, defense = s.def) else it })

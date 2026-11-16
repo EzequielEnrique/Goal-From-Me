@@ -87,7 +87,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     val all: List<LivePlayer> = run {
         // Un titular lesionado o suspendido no sale: si hace falta, el once se arma con los mejores disponibles.
         val valid = dt.starters.filter { n -> dt.squad.firstOrNull { it.name == n }?.available == true }
-        val starters = (if (valid.size < 11) DtEngine.autoStarters(dt.squad, dt.tactics.formation) else valid).toSet()
+        val starters = (if (valid.size < 11) DtEngine.autoStarters(dt.squad, dt.tactics) else valid).toSet()
         dt.squad.map { LivePlayer(it, it.name in starters) }
     }
     val lineup: List<LivePlayer> get() = all.filter { it.onPitch }
@@ -167,7 +167,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
 
     init {
         push(FeedItem("0'", Narrator.kickoff(rng, home.stadium, script.weather.label, script.crowd), FeedKind.WHISTLE))
-        push(FeedItem("0'", "Sales con un ${tactics.formation.label}, mentalidad ${tactics.mentality.label.lowercase()} y presión ${tactics.pressing.label.lowercase()}.", FeedKind.INFO))
+        push(FeedItem("0'", "Sales con un ${tactics.label}, mentalidad ${tactics.mentality.label.lowercase()} y presión ${tactics.pressing.label.lowercase()}.", FeedKind.INFO))
     }
 
     private fun push(item: FeedItem, remember: Boolean = false) {
@@ -214,7 +214,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
         if (inExtraOfFirst || inExtraOfSecond) extra++ else minute++
         val label = clock
         // Cansancio: la presión alta y la mentalidad ofensiva gastan más; el arquero casi nada.
-        val drain = .5f * tactics.pressing.fatigue * (if (tactics.mentality == Mentality.OFENSIVA) 1.1f else 1f)
+        val drain = drainPerMinute(tactics)
         for (p in lineup) {
             p.minutes++
             val lf = when (p.line) { 0 -> .25f; 2 -> 1.1f; else -> 1f }
@@ -471,10 +471,10 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     /** Cambia la táctica en pleno partido: el equipo tarda unos minutos en asimilarla. */
     fun setTactics(t: Tactics) {
         if (t == tactics) return
-        val changedShape = t.formation != tactics.formation
+        val changedShape = t.formation != tactics.formation || t.spots != tactics.spots
         tactics = t
         adaptUntil = minute + adaptMinutes
-        push(FeedItem(clock, "Cambio desde el banco: ${t.formation.label}, ${t.mentality.label.lowercase()}, presión ${t.pressing.label.lowercase()}." + if (changedShape) " El equipo se reacomoda." else "", FeedKind.MY_BIG, mine = true), remember = true)
+        push(FeedItem(clock, "Cambio desde el banco: ${t.label}, ${t.mentality.label.lowercase()}, presión ${t.pressing.label.lowercase()}." + if (changedShape) " El equipo se reacomoda." else "", FeedKind.MY_BIG, mine = true), remember = true)
     }
 
     /** Cuánto atacaría y defendería el equipo que está en cancha con otra táctica (sin contar el tiempo de adaptación). */
@@ -596,6 +596,9 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     }
 
     companion object {
+        /** Energía que pierde por minuto un jugador de campo: la presión alta y la mentalidad ofensiva gastan más. */
+        fun drainPerMinute(t: Tactics): Float = .5f * t.pressing.fatigue * (if (t.mentality == Mentality.OFENSIVA) 1.1f else 1f)
+
         /** Probabilidad de ganar (solo para mostrar en la previa). */
         fun winChance(myQ: Float, oppQ: Float, home: Boolean): Float {
             val gap = myQ - oppQ + if (home) 2.5f else -1f

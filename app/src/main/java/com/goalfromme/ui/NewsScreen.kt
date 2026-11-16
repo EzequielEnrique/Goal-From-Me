@@ -408,7 +408,7 @@ fun NewsPromoCard(vm: GameViewModel) {
         }
         Vspace(6.dp)
         if (latest.isEmpty()) {
-            Text("Todavía no hay noticias. Pases, préstamos, chismes y resultados van a salir acá.", style = T.Small)
+            Text("Todavía no hay noticias.", style = T.Small)
         }
         latest.forEachIndexed { i, n ->
             val (a, b) = colorsFor(c, n)

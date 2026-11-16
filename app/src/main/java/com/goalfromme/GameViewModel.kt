@@ -621,6 +621,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         update(DtEngine.setTactics(c, t))
     }
 
+    /** La táctica propia de la pizarra: cada jugador de campo con el lugar donde lo dejaste. */
+    fun dtSetLayout(layout: List<Pair<String, com.goalfromme.model.Spot>>) {
+        val c = career ?: return
+        if (!c.isManager) return
+        update(DtEngine.setLayout(c, layout) ?: return)
+    }
+
     /** Sale [out] del once, entra [inName]. */
     fun dtSwap(out: String, inName: String) {
         val c = career ?: return

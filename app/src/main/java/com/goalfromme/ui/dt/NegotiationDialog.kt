@@ -135,9 +135,6 @@ fun NegotiationDialog(vm: GameViewModel, c: Career, m: MarketPlayer, onClose: ()
                         }
                     }
                     Vspace(10.dp)
-                } else {
-                    Text("Con un ojeador verías qué pesa a favor y en contra antes de ofrecer.", style = T.Small.copy(color = C.Faint))
-                    Vspace(10.dp)
                 }
 
                 // La propuesta.

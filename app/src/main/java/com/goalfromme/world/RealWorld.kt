@@ -21,7 +21,7 @@ data class RealLeague(
     val country: String,
     val name: String,
     val clubs: List<RealClub>,
-    /** Divisiones de abajo con clubes reales, de la más alta (tier 2 del juego) a la más baja. Vacío: abajo hay clubes inventados. */
+    /** Divisiones de abajo con clubes reales, de la más alta (tier 2 del juego) a la más baja. Las que faltan son inventadas. */
     val lower: List<RealLeague> = emptyList(),
 ) {
     /** Todas las divisiones con clubes reales, de la primera hacia abajo (la posición 0 es el tier 3 del juego). */
@@ -72,12 +72,12 @@ object RealWorld {
                     parse("AR", "Sudamérica", "Argentina", "Federal A", RealWorldArLower.AR0),
                 ),
             ),
-            parse("BR", "Sudamérica", "Brasil", "Brasileirão Série A", BR),
-            parse("EN", "Europa", "Inglaterra", "Premier League", EN),
-            parse("ES", "Europa", "España", "LaLiga", ES),
-            parse("DE", "Europa", "Alemania", "Bundesliga", DE),
-            parse("IT", "Europa", "Italia", "Serie A", IT),
-            parse("FR", "Europa", "Francia", "Ligue 1", FR),
+            parse("BR", "Sudamérica", "Brasil", "Brasileirão Série A", BR).copy(lower = listOf(parse("BR", "Sudamérica", "Brasil", "Brasileirão Série B", RealWorldLower.BR2))),
+            parse("EN", "Europa", "Inglaterra", "Premier League", EN).copy(lower = listOf(parse("EN", "Europa", "Inglaterra", "Championship", RealWorldLower.EN2))),
+            parse("ES", "Europa", "España", "LaLiga", ES).copy(lower = listOf(parse("ES", "Europa", "España", "Segunda División", RealWorldLower.ES2))),
+            parse("DE", "Europa", "Alemania", "Bundesliga", DE).copy(lower = listOf(parse("DE", "Europa", "Alemania", "2. Bundesliga", RealWorldLower.DE2))),
+            parse("IT", "Europa", "Italia", "Serie A", IT).copy(lower = listOf(parse("IT", "Europa", "Italia", "Serie B", RealWorldLower.IT2))),
+            parse("FR", "Europa", "Francia", "Ligue 1", FR).copy(lower = listOf(parse("FR", "Europa", "Francia", "Ligue 2", RealWorldLower.FR2))),
             parse("PT", "Europa", "Portugal", "Primeira Liga", PT),
             parse("MX", "Norteamérica", "México", "Liga MX", MX),
             parse("SA", "Asia", "Arabia Saudita", "Saudi Pro League", SA),

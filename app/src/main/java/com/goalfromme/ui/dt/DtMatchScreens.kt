@@ -133,7 +133,7 @@ fun DtPreMatchScreen(vm: GameViewModel) {
                         }
                     }
                     Vspace(6.dp)
-                    Text("Se espera que saques ${dec(e.expectedPoints)} puntos de este partido. Lo que saques de más suma con la dirigencia; lo que saques de menos, resta.", style = T.Small)
+                    Text("Puntos esperados: ${dec(e.expectedPoints)}", style = T.Small)
                 }
             }
             Vspace(10.dp)
@@ -406,7 +406,6 @@ private fun TacticsSheet(e: DtMatchEngine, onApply: (Tactics) -> Unit, onClose: 
     var draft by remember { mutableStateOf(current) }
     BottomSheet(onClose) {
         Text("TÁCTICA", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
-        Text("El equipo tarda unos minutos en asimilar un cambio: no la toques cada dos minutos.", style = T.Small)
         Vspace(10.dp)
         TacticsEditor(draft, e::previewStrength) { draft = it }
         Vspace(14.dp)
@@ -456,10 +455,10 @@ private fun SubsSheet(e: DtMatchEngine, onDone: () -> Unit, onClose: () -> Unit)
     BottomSheet(onClose) {
         Text("CAMBIOS", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
         Text(
-            "Quedan ${e.subsLeft - pending.size} de ${e.subsLeft}. " + when {
-                out != null -> "Sale ${byName[out]?.short ?: out}: toca quién entra."
-                canAdd -> "Toca quién sale. Puedes armar varios cambios y hacerlos juntos."
-                else -> "No quedan más cambios: confirma los que armaste."
+            "Quedan ${e.subsLeft - pending.size} de ${e.subsLeft}" + when {
+                out != null -> " · sale ${byName[out]?.short ?: out}"
+                canAdd -> ""
+                else -> " · sin más cambios"
             },
             style = T.Small.copy(color = if (out == null) C.Muted else C.Lime),
         )

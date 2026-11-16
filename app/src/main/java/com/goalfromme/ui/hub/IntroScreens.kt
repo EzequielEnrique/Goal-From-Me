@@ -63,7 +63,7 @@ private val TUTORIAL = listOf(
         listOf(
             "Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y la juegas tú con los dedos: pegarle a tiempo, dar la fuerza justa al pase, dibujar la gambeta, tocar rápido para correr. Tus estadísticas hacen las zonas más anchas y los trazos más fáciles.",
             "No hay dos partidos iguales: el clima, el rival, el marcador y tu situación cambian lo que te toca vivir.",
-            "Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional).",
+            "Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional): tu temple ayuda a no meter la pata con las preguntas picantes.",
             "Hay música, efectos y el ambiente del estadio durante el partido. En Ajustes puedes bajar el volumen de la música y de los efectos. En el relato de la pantalla solo se resalta lo que hace tu personaje.",
         ),
     ),
@@ -81,6 +81,7 @@ private val TUTORIAL = listOf(
             "Tienes siete estadísticas. Las seis principales forman un hexágono: su forma define tu estilo de juego (velocista, armador, rematador…).",
             "Si tu estilo encaja con cómo juega tu club, el DT confía en ti más rápido; si choca, más lento.",
             "Al llegar a ciertos valores se desbloquean habilidades (pisar la pelota, caño, chilena…) que aparecen solas en las jugadas. Cada tanto también eliges un rasgo.",
+            "En cada estadística, el número chico es lo que ya llevas hacia el próximo punto. Las resaltadas son las que más pesan en tu media.",
         ),
     ),
     TutorialPage(
@@ -89,6 +90,8 @@ private val TUTORIAL = listOf(
             "Todo el dinero es en dólares (US$). Cobras el sueldo una vez por mes (12 pagos por temporada), más primas por partido, gol y asistencia. Al firmar un contrato lo ves con una firma de verdad.",
             "Puedes leer tu contrato en la pestaña JUGADOR: duración, rol prometido y condiciones para renovar.",
             "En la TIENDA compras fama (fotos, publicidad, representante), mejoras de entrenamiento, salud y botines. Los precios suben a medida que ganas más.",
+            "Lo que es para siempre cuesta muchos sueldos: ahorra, o alquílalo por unos días mientras juntas.",
+            "En METAS cobras un premio cada día: crece día a día hasta el séptimo, y si te saltas uno la racha vuelve a empezar. Las misiones se renuevan cada día.",
         ),
     ),
     TutorialPage(
@@ -96,14 +99,14 @@ private val TUTORIAL = listOf(
         listOf(
             "En JUGADOR > Tu pinta eliges tu festejo entre 13 (baile, voltereta, deslizarte de rodillas, besar el escudo…) y lo pruebas en vivo. Lo ves en la jugada cada vez que metes un gol.",
             "La cinta de capitán no se elige: te la da el club cuando te ganas el vestuario. Piden partidos en el club, confianza del DT, edad, una media a la altura del plantel y buena nota reciente. En JUGADOR ves qué te falta.",
-            "La cinta es del club que te la dio: si te vas o te prestan, se queda. Y si el DT deja de confiar en ti, te la saca.",
+            "La cinta es del club que te la dio: si te vas o te prestan, se queda (a préstamo o sin club no hay cinta). Y si el DT deja de confiar en ti, te la saca.",
         ),
     ),
     TutorialPage(
         "Clubes y jugadores reales",
         listOf(
             "Al fichar por un club real, los planteles son de verdad: nombres y posiciones actuales en 14 ligas. Lo que se estima es el nivel de cada jugador. En las demás ligas los jugadores son inventados.",
-            "En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.",
+            "En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. En Brasil, Inglaterra, España, Alemania, Italia y Francia, también en su segunda división. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.",
             "Cada vez que empiezas una carrera nueva se bajan los planteles actuales por Internet (puedes apagarlo en Ajustes; sin conexión se usan los que trae el juego). Después cambian solos: cada temporada hay pases, cesiones y retiros, y el diario cuenta lo más llamativo.",
         ),
     ),
@@ -112,6 +115,7 @@ private val TUTORIAL = listOf(
         listOf(
             "Los clubes reales juegan su copa local y, si clasifican por su puesto, una copa continental con fase de grupos y llave. En la pestaña LIGA ves cómo vas.",
             "En Argentina, México y otros países hay dos torneos por temporada (Apertura y Clausura).",
+            "Las tablas tienen colores suaves: qué puestos van a cada copa, quién asciende, quién desciende y quién pasa de grupo. Abajo de cada tabla dice qué es cada color.",
             "Cuando termina la temporada llegan ofertas, renovaciones o cesiones. A mitad de año abre el mercado de invierno: tu club puede cederte o rescindirte, y otros clubes pueden ficharte. Lee cada contrato antes de firmar. ¡Suerte!",
         ),
     ),
@@ -124,6 +128,8 @@ private val DT_TUTORIAL = listOf(
             "Diriges un club. La dirigencia te pone un objetivo por temporada (salir campeón, pelear el ascenso, mantener la categoría…) y un presupuesto para fichar.",
             "La confianza de la dirigencia sube cuando ganas lo que se esperaba (y más cuando ganas lo que no) y baja cuando pierdes partidos que debías ganar. Por debajo de 20, te echan. Si te echan, otros clubes te llaman.",
             "Cada temporada dura 20 semanas: 18 fechas de liga, copas, y después el mercado de pases.",
+            "Empiezas a los 35 años. No hay estadísticas tuyas: lo que cuenta es el plantel, la táctica y lo que decides.",
+            "En Argentina puedes dirigir desde el Federal A hasta la Liga Profesional; en Brasil, Inglaterra, España, Alemania, Italia y Francia, también en su segunda división.",
         ),
     ),
     TutorialPage(
@@ -132,6 +138,7 @@ private val DT_TUTORIAL = listOf(
             "En HOY eliges el plan de entrenamiento del plantel: ataque, defensa, físico, táctica o regenerativo. No hay minijuego: el día pasa.",
             "Cada plan mejora de a poco a los jugadores de su línea (los jóvenes mejoran más) y gasta energía. Repetir el mismo plan en la semana rinde menos.",
             "La energía del plantel importa: un jugador fundido rinde menos y se lesiona. Antes de un partido conviene un día regenerativo.",
+            "La energía del plantel es el promedio de los jugadores sanos. Cada plan dice cuánto gasta (o recupera) y con cuánta energía amanecen mañana, ya contando lo que recuperan a la noche.",
         ),
     ),
     TutorialPage(
@@ -139,14 +146,16 @@ private val DT_TUTORIAL = listOf(
         listOf(
             "En EQUIPO armas el once sobre la cancha: tocas un titular y después al suplente que entra en su lugar. Con «Auto» se arma solo con los mejores disponibles.",
             "Cada jugador muestra su dorsal (el número de camiseta), su media (lo bueno que es, de 0 a 100) y su energía (la barra: verde descansado, rojo fundido).",
-            "En EQUIPO > Táctica eliges la formación, la mentalidad y la presión, o un plan rápido. Cada opción te muestra cuánto sube o baja el ataque y la defensa de tu once. La presión alta rinde pero cansa.",
+            "En EQUIPO > Táctica eliges entre 13 formaciones, la mentalidad y la presión, o un plan rápido. Cada opción muestra cuánto sube o baja el ataque y la defensa de tu once y cuánta energía gasta cada jugador en un partido entero.",
+            "En la pizarra armas tu propia táctica: arrastra a cada jugador adonde quieras. La altura decide si juega de defensor, de medio o de delantero (las líneas punteadas marcan el límite). «Desde cero» los junta en el medio para empezar de nuevo.",
             "La cohesión es cuánto se conoce el equipo: sube con los entrenamientos tácticos y los partidos, baja con cada fichaje.",
         ),
     ),
     TutorialPage(
         "Los partidos",
         listOf(
-            "Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios, varios a la vez si quieres.",
+            "Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla: no la toques cada dos minutos) y hacer hasta 5 cambios, varios a la vez: tocas quién sale, quién entra y confirmas todos juntos.",
+            "Antes de cada partido ves los puntos que se esperan de tu equipo: lo que saques de más suma con la dirigencia; lo que saques de menos, resta.",
             "En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada una rinde distinto según cómo va el partido y el ánimo.",
             "En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.",
             "Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.",
@@ -155,8 +164,10 @@ private val DT_TUTORIAL = listOf(
     TutorialPage(
         "Mercado y cuerpo técnico",
         listOf(
-            "El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada. Fichas con el presupuesto del club y vendes para juntar más.",
-            "Una vez por ventana puedes subir un juvenil de la cantera, gratis.",
+            "El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada (cuando está cerrado ves en cuántos días abre). Fichas con el presupuesto del club y vendes para juntar más.",
+            "En Fichar buscas por nombre, club o país, filtras por puesto, ordenas por media, precio o edad y con «Me alcanza» ves solo lo que puedes pagar.",
+            "Al vender cobras el 60% de lo que vale el jugador y su sueldo deja de pesar en la masa salarial. El plantel no puede bajar de 16. Se vende desde la ficha del jugador.",
+            "Una vez por ventana puedes subir un juvenil de la cantera, gratis: sale con el nivel de un pibe de tu club (un poco más con la filosofía Cantera).",
             "Con tu propio sueldo (no con el del club) contratas cuerpo técnico: preparador físico, analista, ojeador, psicólogo, cursos. Son para siempre.",
         ),
     ),
@@ -172,7 +183,7 @@ private val DT_TUTORIAL = listOf(
     TutorialPage(
         "Temporada, copas y ofertas",
         listOf(
-            "Los clubes reales juegan su copa local y, si clasifican, una continental. En LIGA ves cómo va todo.",
+            "Los clubes reales juegan su copa local y, si clasifican, una continental. En LIGA ves cómo va todo: la tabla se pinta con colores suaves según la copa, el ascenso o el descenso de cada puesto.",
             "Al terminar la temporada la dirigencia revisa el objetivo. Si tu contrato vence, te ofrecen renovar (o no). Si hiciste una gran campaña, llaman clubes más grandes.",
             "A mitad de temporada también hay revisión: muy abajo y sin confianza, te echan; muy arriba, te tientan. ¡Suerte!",
         ),
@@ -330,11 +341,11 @@ private fun ColumnScope.ManagerWindow(vm: GameViewModel) {
             best.forEach { m ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                     Text(m.name, style = T.Body, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text("${m.lineLabel} · ${m.age} · ${m.skill.toInt()}", style = T.Small)
+                    Text("${m.lineLabel} · ${m.age} años · media ${m.skill.toInt()}", style = T.Small)
                 }
             }
             Vspace(6.dp)
-            Text("Formación de arranque: ${dt.tactics.formation.label}. La cambias en EQUIPO.", style = T.Small.copy(color = C.Lime))
+            Text("Formación de arranque: ${dt.tactics.label}", style = T.Small.copy(color = C.Lime))
         }
     }
     Vspace(10.dp)

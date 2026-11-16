@@ -507,14 +507,44 @@ enum class Philosophy(val label: String, val blurb: String) {
     CANTERA("Cantera", "Los jóvenes (hasta 23 años) mejoran más rápido contigo y las promociones de juveniles salen mejores."),
 }
 
+/**
+ * Un dibujo táctico. Las filas salen del nombre ("4-2-3-1": 4 defensores, 2 + 3 medios, 1 delantero): la primera es la
+ * defensa, la última el ataque y las del medio son mediocampistas. [tiltAtt] y [tiltDef] son el pequeño sello de cada
+ * dibujo (dos con la misma cantidad de jugadores por línea no rinden igual).
+ */
 @Serializable
-enum class Formation(val label: String, val def: Int, val mid: Int, val att: Int, val blurb: String) {
-    F442("4-4-2", 4, 4, 2, "La clásica: dos líneas de cuatro y dos puntas. Sirve para todo."),
-    F433("4-3-3", 4, 3, 3, "Tres arriba: más llegada por las bandas, menos gente en el medio."),
-    F4231("4-2-3-1", 4, 5, 1, "Medio poblado y un solo nueve: manejas la pelota, cuesta hacer goles."),
-    F352("3-5-2", 3, 5, 2, "Cinco en el medio y dos puntas: ganas el medio, quedas expuesto atrás."),
-    F532("5-3-2", 5, 3, 2, "Cinco defensores: muy difícil de romper, ataca poco."),
-    F343("3-4-3", 3, 4, 3, "Todo al ataque: tres puntas y tres atrás. Riesgo alto."),
+enum class Formation(val label: String, val blurb: String, val tiltAtt: Float = 0f, val tiltDef: Float = 0f) {
+    F442("4-4-2", "La clásica: dos líneas de cuatro y dos puntas. Sirve para todo."),
+    F433("4-3-3", "Tres arriba: más llegada por las bandas, menos gente en el medio."),
+    F4231("4-2-3-1", "Dos de contención, tres enganches y un nueve: manejas la pelota, cuesta hacer goles.", 0f, .01f),
+    F352("3-5-2", "Cinco en el medio y dos puntas: ganas el medio, quedas expuesto atrás."),
+    F532("5-3-2", "Cinco defensores: muy difícil de romper, ataca poco."),
+    F343("3-4-3", "Todo al ataque: tres puntas y tres atrás. Riesgo alto."),
+    F4141("4-1-4-1", "Un cinco solo delante de la defensa y cuatro volantes: orden y pelota.", -.01f, .02f),
+    F451("4-5-1", "Cinco en el medio en una línea y un nueve solo: para aguantar.", -.01f, .01f),
+    F41212("4-1-2-1-2", "El rombo: un cinco, dos interiores, un enganche y dos puntas. Todo por el centro.", .01f, -.01f),
+    F4321("4-3-2-1", "El árbol de navidad: tres volantes, dos mediapuntas y un nueve.", .01f, 0f),
+    F3412("3-4-1-2", "Tres atrás, carrileros, un enganche y dos puntas: mucha gente cerca del área rival.", .02f, -.02f),
+    F541("5-4-1", "El colectivo en la puerta del arco: casi imposible de romper, casi no llega.", -.02f, .02f),
+    F424("4-2-4", "Cuatro arriba: a todo o nada.", .02f, -.03f),
+    ;
+
+    /** Jugadores por fila, de la defensa al ataque. */
+    val rows: List<Int> get() = label.split('-').map { it.toInt() }
+    val def: Int get() = rows.first()
+    val att: Int get() = rows.last()
+    val mid: Int get() = 10 - def - att
+}
+
+/** Dónde pones a un jugador de campo en la pizarra: [x] de 0 (izquierda) a 1, [y] de 0 (arco rival) a 1 (tu arco). */
+@Serializable
+data class Spot(val x: Float, val y: Float) {
+    /** La línea que le toca por la altura: 1 defensa, 2 medio, 3 ataque. */
+    val line: Int get() = when {
+        y >= Tactics.DEF_FROM -> 1
+        y < Tactics.ATT_UNTIL -> 3
+        else -> 2
+    }
 }
 
 /** Cuánto arriesga el equipo: mueve el ataque y la defensa en sentidos opuestos. */
@@ -528,17 +558,58 @@ enum class Mentality(val label: String, val blurb: String, val att: Float, val d
 /** Qué tan arriba se presiona: la presión alta recupera antes pero gasta más energía. */
 @Serializable
 enum class Pressing(val label: String, val blurb: String, val gain: Float, val fatigue: Float) {
-    BAJA("Baja", "Esperar atrás. Casi no cansa.", .95f, .8f),
+    BAJA("Baja", "Esperar atrás: se recupera menos la pelota y se gasta menos.", .95f, .8f),
     MEDIA("Media", "Presionar en el medio.", 1f, 1f),
-    ALTA("Alta", "Ahogar al rival en su campo. Rinde, pero el equipo llega fundido al final.", 1.08f, 1.35f),
+    ALTA("Alta", "Ahogar al rival en su campo: rinde más, pero es la que más energía gasta.", 1.08f, 1.35f),
 }
 
+/**
+ * La táctica del DT. Si [spots] tiene los diez jugadores de campo, es una táctica propia armada en la pizarra (el
+ * dibujo sale de dónde quedó cada uno); si está vacío, manda [formation].
+ */
 @Serializable
 data class Tactics(
     val formation: Formation = Formation.F442,
     val mentality: Mentality = Mentality.EQUILIBRADA,
     val pressing: Pressing = Pressing.MEDIA,
-)
+    val spots: List<Spot> = emptyList(),
+) {
+    val custom: Boolean get() = spots.size == 10
+    val def: Int get() = if (custom) spots.count { it.line == 1 } else formation.def
+    val mid: Int get() = if (custom) spots.count { it.line == 2 } else formation.mid
+    val att: Int get() = if (custom) spots.count { it.line == 3 } else formation.att
+    /** "4-4-2", o "Propia 3-5-2" si la armaste en la pizarra. */
+    val label: String get() = if (custom) "Propia $def-$mid-$att" else formation.label
+
+    /** Dónde va cada titular (arquero primero, después de atrás hacia adelante y de izquierda a derecha). */
+    fun slots(): List<Spot> {
+        val out = ArrayList<Spot>()
+        out += Spot(.5f, .9f)
+        if (custom) return out + spots
+        val rows = formation.rows
+        // Defensa abajo, ataque arriba y las filas del medio repartidas dentro de la franja del medio.
+        val middle = rows.size - 2
+        rows.forEachIndexed { r, n ->
+            val y = when {
+                r == 0 -> .72f
+                r == rows.lastIndex -> .2f
+                middle == 1 -> .47f
+                else -> .56f - (.56f - .38f) * (r - 1) / (middle - 1)
+            }
+            for (i in 0 until n) out += Spot((i + 1f) / (n + 1f), y)
+        }
+        return out
+    }
+
+    companion object {
+        /** Desde esta altura para abajo es defensa; por encima de [ATT_UNTIL], ataque. */
+        const val DEF_FROM = .6f
+        const val ATT_UNTIL = .33f
+
+        /** Ordena las posiciones como los titulares: de atrás hacia adelante y, en cada línea, de izquierda a derecha. */
+        fun ordered(spots: List<Spot>): List<Spot> = spots.sortedWith(compareBy<Spot> { it.line }.thenBy { it.x })
+    }
+}
 
 /**
  * Un jugador de tu plantel cuando eres el DT. [line]: 0 arquero, 1 defensa, 2 medio, 3 delantero. La energía y el ánimo

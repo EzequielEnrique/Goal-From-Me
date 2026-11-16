@@ -184,7 +184,8 @@ lo que cuenta es el plantel, la táctica y lo que decides.
   poco a los jugadores de su línea y gasta energía; repetirlo en la semana rinde menos. Tres barras: dirigencia,
   hinchada y cohesión.
 - **EQUIPO**: el once sobre la cancha (tocas un titular y después al suplente que entra; «Auto» arma el mejor), la
-  formación (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 3-4-3), la mentalidad y la presión. También el plantel completo
+  formación (13 dibujos, o uno propio armado en la pizarra arrastrando a cada jugador), la mentalidad y la presión, con
+  el ataque, la defensa y la energía por partido de cada opción. También el plantel completo
   (nivel, edad, energía, lesiones, amarillas) y tu ficha de DT con el contrato y el cuerpo técnico.
 - **Partidos**: ves el tablero y el relato; desde el banco cambias la táctica (el equipo tarda unos minutos en
   asimilarla), haces hasta 5 cambios, eliges la charla del entretiempo (calma, motivar, sacudir el vestuario) y en
@@ -314,7 +315,7 @@ app/src/main/java/com/goalfromme/
                minuto a minuto), Progression (entrenamiento y notas), WorldGen (crear el mundo), Competitions (copas),
                Contracts, Economy, Shop, Press (rueda de prensa), Captaincy, SquadMarket (el mercado de los demás),
                Achievements, Rewards y Metrics (metas, premios diarios y estadísticas)
-  world/       Ligas y clubes reales (RealWorld, RealWorldMore, RealWorldArLower) y RealSquads (de Promiedos a jugadores)
+  world/       Ligas y clubes reales (RealWorld, RealWorldMore, RealWorldLower, RealWorldArLower) y RealSquads (de Promiedos a jugadores)
   ai/          AiDirector (qué partido y qué jugada, cuándo) y Narrator (frases del relato)
   scene/       SceneSim: simulación física de cada jugada (paso fijo 1/120 s) y SceneSpec;
                Interaction: los gestos de la persona en las jugadas (timing, mantener, trazar, machacar, apuntar)
@@ -432,7 +433,7 @@ Las fuentes Jersey 10, Jersey 15 y Press Start 2P se usan bajo la licencia SIL O
 - **Dos partidas**: la pantalla de inicio tiene dos ranuras independientes (cada una con su jugador); se puede continuar, empezar otra historia encima o borrar. La ranura 1 usa el archivo de siempre.
 - **Apodo del relator**: al crear el jugador hay un campo opcional; vacío, el relator dice el apellido. Si sigue vacío, a partir de la temporada 4 el público te pone un apodo según tu estilo de juego (`PlayStyle.nicknames`).
 - **Minijuegos**: cada entrenamiento tiene 3 ejercicios y el de cada día se sortea (`TrainingVariants`). Los nuevos están en `ui/training/TrainingMini*.kt` (base `Mini`, coordenadas normalizadas, dificultad `d`); `MiniGamesTest` los juega "a ciegas" para comprobar que terminan con puntaje válido. Probar uno: `--es mode train --es act PASSING --ei variant 1 --ei level 70`.
-- **Ligas** (22): Argentina, Brasil, Colombia, Chile, Uruguay, Ecuador, Paraguay, Perú (Sudamérica); Inglaterra, España, Alemania, Italia, Francia, Portugal, Países Bajos, Turquía, Bélgica, Escocia (Europa); México y MLS (Norteamérica); Arabia Saudita y Japón (Asia). Datos en `world/RealWorld.kt`, `world/RealWorldMore.kt` y `world/RealWorldArLower.kt` (niveles aproximados; los clubes de las ligas que cubre Promiedos están al día con la temporada actual). La lista de clubes al crear el jugador va en orden alfabético.
+- **Ligas** (22): Argentina, Brasil, Colombia, Chile, Uruguay, Ecuador, Paraguay, Perú (Sudamérica); Inglaterra, España, Alemania, Italia, Francia, Portugal, Países Bajos, Turquía, Bélgica, Escocia (Europa); México y MLS (Norteamérica); Arabia Saudita y Japón (Asia). Segundas divisiones reales en Argentina (más dos divisiones de abajo), Brasil, Inglaterra, España, Alemania, Italia y Francia. Datos en `world/RealWorld.kt`, `world/RealWorldMore.kt`, `world/RealWorldLower.kt` y `world/RealWorldArLower.kt` (niveles aproximados; los clubes de las ligas que cubre Promiedos están al día con la temporada actual). La lista de clubes al crear el jugador va en orden alfabético.
 - **Copas** (`engine/Competitions.kt`): copa local de cada país (5 fases, martes); continentales con fase de grupos de 6 fechas y llave (Libertadores, Sudamericana, Champions, Europa League, Conference League, AFC Champions League Elite; miércoles o jueves); Concacaf Champions Cup y Leagues Cup para México y MLS. Clasificas por tu puesto de la temporada anterior, y el campeón de la copa local entra a otra continental si no jugaba una. Apertura/Clausura en Argentina, México, Colombia, Paraguay y Perú.
 - **Dinero en dólares** (`engine/Economy.kt`): el sueldo sale de tu media, la liga (Inglaterra y Arabia pagan más que Paraguay) y el tamaño interno del club; los precios de la tienda valen sueldos mensuales, mientras que los premios diarios y las misiones crecen con la raíz de lo que cobras (`Economy.priceScale`).
 - **Inicio**: al crear un jugador se ve primero una ficha con sus estadísticas, luego se pregunta si se quiere el tutorial (`ui/hub/IntroScreens.kt`); se puede volver a abrir desde la pestaña Jugador.

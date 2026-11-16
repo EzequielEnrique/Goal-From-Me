@@ -166,7 +166,7 @@ fun TrophyCabinet(trophies: List<Trophy>) {
     SectionLabel("Vitrina (${trophies.size})")
     Vspace(6.dp)
     if (trophies.isEmpty()) {
-        Text("Todavía vacía. Una copa, una liga o un ascenso van acá.", style = T.Small)
+        Text("Todavía vacía.", style = T.Small)
         return
     }
     trophies.asReversed().forEach { t ->

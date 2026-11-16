@@ -82,7 +82,6 @@ fun PressScreen(vm: GameViewModel) {
                         Text("“${o.text}”", style = T.Body)
                     }
                 }
-                Text("Tu temple (${c.player.attr(com.goalfromme.model.Attr.COMPOSURE).toInt()}) ayuda a no meter la pata con las respuestas picantes.", style = T.Small)
             } else {
                 val (opt, res) = answer
                 Column(

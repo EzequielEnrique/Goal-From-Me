@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -371,7 +372,6 @@ private fun TrainingCard(vm: GameViewModel, c: Career) {
     }
     Vspace(16.dp)
     Text("¿Qué haces hoy?", style = T.Headline)
-    Text("Cada entrenamiento es un minijuego: tu nota (A–D) decide cuánto mejoras.", style = T.Small)
     Vspace(8.dp)
     Row(
         Modifier
@@ -497,7 +497,7 @@ private fun ProfilePage(vm: GameViewModel, c: Career) {
         Hspace(14.dp)
         Column(Modifier.weight(1f)) {
             Text(p.lastName.uppercase(), style = T.Display.copy(fontSize = 36.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
+            Text("Dorsal ${p.number} · ${p.position.label} · pie ${p.foot.label.lowercase()}", style = T.Small)
             Text(if (p.nickname.isNotBlank()) "${p.country} · \"${p.nickname}\"" else p.country, style = T.Small)
             Vspace(6.dp)
             Text("Media ${dec(p.overallExact, 1)}", style = T.Title.copy(color = C.Lime))
@@ -532,8 +532,6 @@ private fun AttributesPage(p: PlayerState) {
     Attr.entries.sortedByDescending { weights[it] ?: 0f }.forEach { a ->
         AttrRow(a, p.attr(a), (weights[a] ?: 0f) >= .14f)
     }
-    Vspace(4.dp)
-    Text("El número chico es lo que ya llevas hacia el próximo punto. Los resaltados pesan más en tu media.", style = T.Small)
 }
 
 /**
@@ -664,6 +662,59 @@ internal fun AttrRow(a: Attr, value: Float, key: Boolean) {
 
 // ---------------------------------------------------------------- LIGA
 
+/** Una franja de una tabla: los puestos, qué significan y su color. */
+internal data class TableZone(val ranks: IntRange, val name: String, val color: Color)
+
+/**
+ * Las franjas de la tabla de una liga: copas internacionales (en primera de una liga real), campeón, ascenso y
+ * descenso. [torneo] 0 o 1 es la tabla del Apertura o del Clausura (ahí solo cuenta el campeón); -1, la de la temporada.
+ */
+internal fun tableZones(c: Career, tier: Int, torneo: Int, size: Int): List<TableZone> {
+    val out = ArrayList<TableZone>()
+    val real = c.realWorld
+    if (torneo >= 0) return listOf(TableZone(1..1, "Campeón del ${if (torneo == 0) "Apertura" else "Clausura"}", C.Amber))
+    if (tier == 3 && real != null) {
+        val colors = listOf(C.Lime, C.Sky, C.Amber)
+        com.goalfromme.engine.Competitions.zones(real).forEach { z ->
+            val r = z.ranks.first..minOf(z.ranks.last, size)
+            if (!r.isEmpty()) out += TableZone(r, z.name, colors.getOrElse(z.level) { C.Muted })
+        }
+        return out
+    }
+    if (tier == 3) out += TableZone(1..1, "Campeón", C.Amber)
+    // Ascenso: el primero sube (con una liga real, a la primera no se sube desde la segunda).
+    if (tier < 3 && (real == null || tier < 2)) out += TableZone(1..1, "Ascenso", C.Lime)
+    // Descenso: baja el último (la primera de una liga real no tiene descensos).
+    if (tier > 0 && (real == null || tier < 3)) out += TableZone(size..size, "Descenso", C.Red)
+    return out
+}
+
+/** El fondo de una fila con el color de su franja, apenas. */
+internal fun zoneTint(base: Color, zone: TableZone?): Color =
+    if (zone == null) base else androidx.compose.ui.graphics.lerp(base, zone.color, .16f)
+
+/** Una rayita a la izquierda con el color de la franja. */
+internal fun Modifier.zoneStripe(zone: TableZone?): Modifier = if (zone == null) this else drawBehind {
+    drawRect(zone.color, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
+}
+
+/** Qué es cada color de la tabla. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ZoneLegend(zones: List<TableZone>) {
+    if (zones.isEmpty()) return
+    Vspace(6.dp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        zones.forEach { z ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).background(z.color))
+                Hspace(5.dp)
+                Text(z.name, style = T.Small.copy(fontSize = 14.sp))
+            }
+        }
+    }
+}
+
 private fun sorted(rows: List<TableRow>) = rows.sortedWith(
     compareByDescending<TableRow> { it.points }.thenByDescending { it.diff }.thenByDescending { it.gf },
 )
@@ -680,12 +731,7 @@ internal fun LeagueTab(c: Career) {
             .padding(16.dp),
     ) {
         Text(up(lg.name), style = T.Display.copy(fontSize = 34.sp))
-        Text(
-            if (c.realWorld != null && c.club.tier == 3) "Temporada ${c.season} · sin descensos en este formato"
-            else if (c.realWorld != null && c.club.tier == 2) "Temporada ${c.season} · desciende el último; a la primera se llega por pase"
-            else "Temporada ${c.season} · ascienden el primero, desciende el último",
-            style = T.Small,
-        )
+        Text("Temporada ${c.season}", style = T.Small)
         Vspace(12.dp)
         CupsSection(c)
         if (torneos) {
@@ -706,21 +752,24 @@ internal fun LeagueTab(c: Career) {
             Text("DG", style = T.Label, modifier = Modifier.width(36.dp))
             Text("PTS", style = T.Label, modifier = Modifier.width(34.dp))
         }
+        val zones = tableZones(c, lg.tier, if (torneos && view != 2) view else -1, rows.size)
         sorted(rows).forEachIndexed { i, row ->
             val mine = row.clubId == c.clubId
             val club = c.clubById(row.clubId)
+            val zone = zones.firstOrNull { i + 1 in it.ranks }
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = 3.dp)
                     .clip(PxShape)
-                    .background(if (mine) C.Surface2 else C.Surface)
+                    .background(zoneTint(if (mine) C.Surface2 else C.Surface, zone))
+                    .zoneStripe(zone)
                     .padding(horizontal = 10.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     "${i + 1}",
-                    style = T.Body.copy(color = if (i == 0) C.Lime else if (i == rows.lastIndex && (c.realWorld == null || c.club.tier < 3)) C.Red else C.Muted),
+                    style = T.Body.copy(color = zone?.color ?: C.Muted),
                     modifier = Modifier.width(26.dp),
                 )
                 Text(club.name, style = T.Body.copy(color = if (mine) C.Lime else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -729,6 +778,7 @@ internal fun LeagueTab(c: Career) {
                 Text("${row.points}", style = T.Title, modifier = Modifier.width(34.dp))
             }
         }
+        ZoneLegend(zones)
         Vspace(16.dp)
         val played = lg.rounds.indexOfLast { r -> r.any { it.played } }
         if (played >= 0) {
@@ -832,11 +882,9 @@ private fun CaptainCard(c: Career) {
         Text(if (captain) "Capitán de ${c.club.name}" else "Cinta de capitán", style = T.Title.copy(color = if (captain) C.Amber else C.Text))
         Vspace(4.dp)
         when {
-            captain -> Text("Te la dio el club por tu experiencia y tu nivel. Si el DT deja de confiar en ti, te la saca.", style = T.Small)
-            c.loan != null || c.freeAgent -> Text("Con la cinta no se juega a préstamo ni sin club: hay que ganársela en el equipo donde juegas.", style = T.Small)
+            captain -> {}
+            c.loan != null || c.freeAgent -> Text("Sin cinta a préstamo ni sin club.", style = T.Small)
             else -> {
-                Text("No se elige: te la da el club cuando te ganas el vestuario.", style = T.Small)
-                Vspace(6.dp)
                 Captaincy.requirements(c).forEach { r ->
                     Row {
                         val col = if (r.ok) C.Lime else C.Muted

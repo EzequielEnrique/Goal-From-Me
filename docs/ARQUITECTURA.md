@@ -43,7 +43,7 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | --- | --- | --- |
 | `model/` | Los datos que se guardan: la carrera, el jugador, los clubes, la liga, los contratos, las copas. Son `data class` serializables; no tienen lógica. | `Models.kt` (todo lo grande), `Squad.kt` (un jugador de un plantel), `Skills.kt`, `PlayStyle.kt` |
 | `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt`; para el modo DT, `DtEngine.kt` (plantel, entrenamientos, mercado, dirigencia), `DtMatchEngine.kt` (el partido con tácticas, cambios y decisiones), `Negotiation.kt` (negociar fichajes), `LeagueRules.kt` (reglas y plata de cada liga y club), `DtNews.kt` (la prensa sobre tu equipo como DT), `WorldNews.kt` (el diario de las dos historias: mercado, chismes, resultados); `BoardFeed.kt` es lo que el tablero necesita de cualquiera de los dos partidos |
-| `world/` | Datos del mundo real: las 22 ligas con sus clubes (nombre, ciudad, estadio, colores, nivel) y cómo convertir un plantel de Promiedos en jugadores del juego. | `RealWorld.kt`, `RealWorldMore.kt`, `RealWorldArLower.kt` (generado), `RealSquads.kt` |
+| `world/` | Datos del mundo real: las 22 ligas con sus clubes (nombre, ciudad, estadio, colores, nivel) y cómo convertir un plantel de Promiedos en jugadores del juego. | `RealWorld.kt`, `RealWorldMore.kt`, `RealWorldLower.kt` (segundas divisiones), `RealWorldArLower.kt` (generado), `RealSquads.kt` |
 | `ai/` | El "director" por reglas: elige el arco narrativo de cada partido, cuándo hay ocasiones y cómo se arma cada jugada. Y el narrador que escribe las frases del relato. | `AiDirector.kt`, `Narrator.kt` |
 | `scene/` | La simulación física de una jugada (cinemática): pases, remates, atajadas, con paso fijo. | `SceneSim.kt`, `SceneSpec.kt` (la descripción de una jugada y su resultado) |
 | `data/` | Lo que toca disco o red: guardar la partida, leer los planteles de la app y bajarlos de Internet. | `SaveStore.kt`, `SquadCatalog.kt`, `SquadFeed.kt` |
@@ -93,7 +93,8 @@ Pantalla `ui/hub/TitleCreation.kt` → `GameViewModel.startCareer(input)`.
 1. **El mundo** (`engine/WorldGen.newCareer`), en un hilo aparte mientras se ve la barra de carga:
    - Si elegiste "empezar de abajo": inventa 4 divisiones de 10 clubes con nombres, ciudades y colores al azar.
    - Si elegiste un club real: toma la liga de `world/RealWorld.kt` (clubes, ciudades, estadios, colores, nivel),
-     crea 3 divisiones inventadas debajo (o, en Argentina, las reales de `RealWorldArLower.kt`) y suma los
+     pone debajo las divisiones reales que haya (Argentina: tres, de `RealWorldArLower.kt`; Brasil, Inglaterra,
+     España, Alemania, Italia y Francia: la segunda, de `RealWorldLower.kt`), completa con inventadas y suma los
      "clubes invitados" de otras ligas que serán rivales en las copas continentales (`Competitions.guestClubs`).
    - Sortea tus estadísticas iniciales (todas bajas, a veces una destaca) y un techo oculto.
    - Arma el calendario de 18 fechas por división (`roundRobin`), el primer contrato (`Contracts.initial`) y las
@@ -161,7 +162,7 @@ A mitad de temporada (día 63, `midSeasonMarket`) el club puede rescindirte, ced
 
 La misma `Career` sirve para las dos historias: `mode` dice cuál es, y `Career.dt` (`ManagerState`) guarda lo que solo
 tiene el DT: el plantel (`DtPlayer`, con energía, ánimo, lesiones y amarillas), los once titulares, la táctica
-(formación, mentalidad, presión), la confianza de la dirigencia, el ánimo de la hinchada, la cohesión, el objetivo de la
+(formación, mentalidad, presión y, si la armaste en la pizarra, `Tactics.spots`), la confianza de la dirigencia, el ánimo de la hinchada, la cohesión, el objetivo de la
 temporada y el presupuesto de fichajes. `MainActivity` elige las pantallas de `ui/dt/` cuando `career.isManager`.
 
 - **Crear**: en la creación se elige Jugador o Director técnico antes que nada. El DT elige su filosofía (ataque total,
@@ -205,7 +206,13 @@ temporada y el presupuesto de fichajes. `MainActivity` elige las pantallas de `u
   de partidas viejas. Los dibuja `ui/NewsScreen.kt`.
 - **Táctica**: `TacticsEditor` (`ui/dt/PlayerBits.kt`) se usa en EQUIPO > Táctica y en el partido; cada opción muestra
   cuánto cambia el ataque y la defensa (`DtEngine.strengthWith`, `DtMatchEngine.previewStrength`). Cambiar la formación
-  no desarma el once (`DtEngine.refitStarters`). En el partido se pueden hacer varios cambios juntos (`substituteAll`).
+  no desarma el once (`DtEngine.refitStarters`). Las formaciones (`Formation`) se definen por sus filas ("4-2-3-1") y
+  `Tactics.slots()` dice dónde va cada titular. La pizarra (`TacticsBoard`) guarda una táctica propia con
+  `DtEngine.setLayout`: cada jugador de campo con su lugar; la altura decide la línea (`Spot.line`). Cada opción muestra
+  también la energía que gasta por partido (`DtEngine.matchEnergyCost`) y el entrenamiento, con cuánta amanecen
+  (`DtEngine.energyTomorrow`). En el partido se pueden hacer varios cambios juntos (`substituteAll`).
+- **Tablas**: `tableZones` (`ui/hub/HubScreen.kt`) pinta cada tabla con colores suaves: copas (`Competitions.zones`),
+  campeón, ascenso, descenso y quién pasa de grupo, con su leyenda abajo.
 - **Ficha de jugador**: `PlayerCards.of(nombre, línea, edad, nivel)` deriva estrellas globales, potencial, estilo,
   rasgos y atributos de forma determinista (del nombre); la dibuja `ui/dt/PlayerProfile.kt`. No se guarda nada.
 - **Misiones y logros** se filtran por modo (`MissionDef.modes`, `Achievement.modes`).
