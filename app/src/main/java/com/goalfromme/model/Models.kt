@@ -343,6 +343,8 @@ data class DailyBoard(
     val missionDay: Int = -1,
     val missions: List<MissionState> = emptyList(),
     val missionsDone: Int = 0,
+    /** La última noticia del diario que se vio en la bienvenida ("día|título"): lo de después es lo nuevo. */
+    val newsSeen: String = "",
 )
 
 @Serializable

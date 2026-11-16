@@ -25,6 +25,15 @@ import com.goalfromme.scene.Weather
 import kotlin.math.abs
 import kotlin.random.Random
 
+/**
+ * ¿Es un clásico? Dos clubes del mismo país (no invitados de copa) de la misma zona, o con historia entre ellos (sale de
+ * sus semillas, así que siempre es igual para el mismo par).
+ */
+fun isDerby(a: com.goalfromme.model.Club, b: com.goalfromme.model.Club): Boolean =
+    a.id != b.id && b.tier != com.goalfromme.engine.Competitions.GUEST_TIER && a.tier != com.goalfromme.engine.Competitions.GUEST_TIER &&
+        b.country == a.country && a.city.isNotEmpty() && b.city.isNotEmpty() &&
+        (a.city.first() == b.city.first() || (a.seed xor b.seed) % 9L == 0L)
+
 enum class MatchArc {
     DEBUT, DERBY, SCOUT, REVENGE, RELEGATION, TITLE_RACE, ULTIMATUM, FAMILY, COMEBACK, ORDINARY
 }
@@ -148,8 +157,7 @@ object AiDirector {
         val candidates = buildList<Pair<MatchArc, Float>> {
             add(MatchArc.ORDINARY to 22f)
             if (c.stats.apps == 0 && c.history.isEmpty()) add(MatchArc.DEBUT to 60f)
-            if (opp.tier != com.goalfromme.engine.Competitions.GUEST_TIER && opp.country == c.club.country &&
-                (c.club.city.first() == opp.city.first() || (c.club.seed xor opp.seed) % 9L == 0L)) add(MatchArc.DERBY to 24f)
+            if (isDerby(c.club, opp)) add(MatchArc.DERBY to 24f)
             add(MatchArc.SCOUT to 8f + c.reputation * .15f)
             if (note != null && note.goalsAgainst > note.goalsFor) add(MatchArc.REVENGE to 24f)
             if (round > 8 && myPos >= c.league.clubIds.size - 2 && (c.realWorld == null || c.club.tier < 3)) add(MatchArc.RELEGATION to 26f)

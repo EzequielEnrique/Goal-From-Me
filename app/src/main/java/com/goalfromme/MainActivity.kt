@@ -75,8 +75,17 @@ class MainActivity : ComponentActivity() {
                             Screen.News -> com.goalfromme.ui.NewsScreen(vm)
                         }
                     }
-                    // El festejo de un título del DT va encima del menú (nunca en pleno partido).
-                    if (vm.career?.isManager == true && vm.screen != Screen.Match && vm.screen != Screen.PreMatch) com.goalfromme.ui.dt.TrophyCelebration(vm)
+                    // Lo que va encima de las pantallas, de a uno y en este orden: el partido que quedó a medias, la bienvenida
+                    // (premio del día y noticias), el festejo de un título del DT y las tapas del diario. Nunca en pleno partido.
+                    val calm = vm.screen == Screen.Hub || vm.screen == Screen.PostMatch
+                    val trophy = vm.career?.dt?.pendingTrophy != null
+                    when {
+                        vm.loading != null -> Unit
+                        vm.pendingLive != null && vm.screen == Screen.Hub -> com.goalfromme.ui.LiveMatchDialog(vm)
+                        vm.showWelcome && vm.screen == Screen.Hub -> com.goalfromme.ui.WelcomeOverlay(vm)
+                        trophy && vm.career?.isManager == true && calm -> com.goalfromme.ui.dt.TrophyCelebration(vm)
+                        vm.headlines.isNotEmpty() && (calm || vm.screen == Screen.PreMatch) -> com.goalfromme.ui.HeadlineSplash(vm)
+                    }
                     vm.loading?.let { com.goalfromme.ui.LoadingOverlay(it) }
                     vm.achievementQueue.firstOrNull()?.let { com.goalfromme.ui.AchievementToast(it, vm::dismissAchievement) }
                 }
@@ -97,6 +106,8 @@ class MainActivity : ComponentActivity() {
         GameAudio.setForeground(false)
         Notifier.foreground = false
         vm.syncReminders()
+        // Si se cierra el juego en pleno partido, queda anotado por dónde iba.
+        vm.checkpoint()
         super.onStop()
     }
 }

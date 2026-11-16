@@ -7,6 +7,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 /*
  * Gestos en las jugadas.
@@ -39,6 +40,7 @@ enum class Grade(val label: String) {
 }
 
 /** Lo que queda anotado de un gesto ya resuelto: va al resultado de la jugada. */
+@Serializable
 data class TouchNote(val what: String, val verdict: String, val grade: Grade, val quality: Float, val kind: TouchKind = TouchKind.TIMING) {
     companion object {
         /**

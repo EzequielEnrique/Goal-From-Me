@@ -42,7 +42,7 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | Carpeta (`app/src/main/java/com/goalfromme/`) | Qué es | Archivos clave |
 | --- | --- | --- |
 | `model/` | Los datos que se guardan: la carrera, el jugador, los clubes, la liga, los contratos, las copas. Son `data class` serializables; no tienen lógica. | `Models.kt` (todo lo grande), `Squad.kt` (un jugador de un plantel), `Skills.kt`, `PlayStyle.kt` |
-| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt`; para el modo DT, `DtEngine.kt` (plantel, entrenamientos, mercado, dirigencia), `DtMatchEngine.kt` (el partido con tácticas, cambios y decisiones), `Negotiation.kt` (negociar fichajes), `LeagueRules.kt` (reglas y plata de cada liga y club), `DtNews.kt` (la prensa sobre tu equipo como DT), `WorldNews.kt` (el diario de las dos historias: mercado, chismes, resultados); `BoardFeed.kt` es lo que el tablero necesita de cualquiera de los dos partidos |
+| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt`; para el modo DT, `DtEngine.kt` (plantel, entrenamientos, mercado, dirigencia), `DtMatchEngine.kt` (el partido con tácticas, cambios y decisiones), `Negotiation.kt` (negociar fichajes), `LeagueRules.kt` (reglas y plata de cada liga y club), `DtNews.kt` (la prensa sobre tu equipo como DT), `WorldNews.kt` (el diario de las dos historias: mercado, chismes, resultados), `Welcome.kt` (la bienvenida al abrir la partida: qué noticias no viste), `Headlines.kt` (las tapas del diario: títulos, ascensos, clasificaciones y clásicos), `LiveMatch.kt` (anotar un partido en curso para retomarlo después de cerrar el juego); `BoardFeed.kt` es lo que el tablero necesita de cualquiera de los dos partidos |
 | `world/` | Datos del mundo real: las 22 ligas con sus clubes (nombre, ciudad, estadio, colores, nivel) y cómo convertir un plantel de Promiedos en jugadores del juego. | `RealWorld.kt`, `RealWorldMore.kt`, `RealWorldLower.kt` (segundas divisiones), `RealWorldArLower.kt` (generado), `RealSquads.kt` |
 | `ai/` | El "director" por reglas: elige el arco narrativo de cada partido, cuándo hay ocasiones y cómo se arma cada jugada. Y el narrador que escribe las frases del relato. | `AiDirector.kt`, `Narrator.kt` |
 | `scene/` | La simulación física de una jugada (cinemática): pases, remates, atajadas, con paso fijo. | `SceneSim.kt`, `SceneSpec.kt` (la descripción de una jugada y su resultado) |
@@ -50,7 +50,7 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | `audio/` | Música, efectos y vibración. | `GameAudio.kt`, `Haptics.kt` |
 | `notify/` | Avisos y recordatorios de la app. | `Notifier.kt`, `Reminders.kt`, `ReminderWorker.kt` |
 | `i18n/` | Traducción al mostrar: el código está en español y `assets/i18n/en.tsv` tiene el inglés. | `I18n.kt` |
-| `ui/` | Estilo y widgets comunes (colores, fuentes pixel, botones, `Text` que traduce solo). | `Theme.kt`, `I18nText.kt`, `LoadingOverlay.kt` |
+| `ui/` | Estilo y widgets comunes (colores, fuentes pixel, botones, `Text` que traduce solo). La bienvenida (premio del día y noticias), el aviso de partido a medias y la tapa del diario que entra girando. | `Theme.kt`, `I18nText.kt`, `LoadingOverlay.kt`, `WelcomeScreens.kt` |
 | `ui/hub/` | Inicio (las dos partidas), creación del jugador, intro/tutorial, menú principal con sus pestañas, contratos, tienda, ajustes. | `TitleCreation.kt`, `IntroScreens.kt`, `HubScreen.kt`, `CareerScreens.kt`, `Settings.kt`, `SigningScene.kt` |
 | `ui/match/` | Previa, partido en vivo (con el tablero de 22 jugadores), la cinemática de cada jugada, el resumen y la rueda de prensa. | `MatchScreens.kt`, `Board.kt`, `SceneScreen.kt`, `PressScreen.kt` |
 | `ui/training/` | La pantalla de entrenamiento y los 21 minijuegos (3 por actividad). | `TrainingScreen.kt`, `TrainingGames.kt`, `TrainingMini*.kt` |
@@ -79,6 +79,9 @@ Eso tiene dos consecuencias prácticas:
 
 - **Guardar es trivial**: se serializa ese objeto a JSON (`data/SaveStore.kt`) después de cada acción. Hay dos ranuras,
   `career.json` y `career2.json`, en el almacenamiento privado de la app.
+- **Un partido a medias se guarda aparte** (`career.live.json`): los motores de partido son deterministas, así que no se
+  guarda el motor sino cuántos minutos se jugaron y lo que hizo la persona (cada jugada, cambio, táctica, charla y
+  decisión, ver `engine/LiveMatch.kt`). Al abrir la partida se rearma igual y se ofrece seguirlo o darlo por perdido 3-0.
 - **Nada depende del azar del momento**: cada decisión usa `Random(seed xor día xor sal)`. La misma carrera y el mismo
   día dan siempre el mismo resultado, lo que hace reproducibles los tests.
 

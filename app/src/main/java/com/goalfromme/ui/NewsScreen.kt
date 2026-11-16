@@ -47,7 +47,7 @@ import com.goalfromme.model.NewsLine
  * Los dibujitos de cada nota, en una grilla de caracteres: K tinta, W blanco, P color del club, S segundo color del club,
  * Y dorado, B cuero (marrón), G gris. Un punto es transparente.
  */
-private object NewsSprites {
+internal object NewsSprites {
     val JERSEY = listOf(
         "....KKK..KKK....",
         "..KKPPPKKPPPKK..",
@@ -171,6 +171,38 @@ private object NewsSprites {
         ".KYK...KYK.",
         ".KK.....KK.",
     )
+    val BOLT = listOf(
+        "....KKK",
+        "...KYYK",
+        "..KYYK.",
+        ".KYYKKK",
+        "KYYYYYK",
+        "KKKYYK.",
+        "..KYYK.",
+        ".KYK...",
+        "KKK....",
+    )
+    val UP = listOf(
+        "....K....",
+        "...KYK...",
+        "..KYYYK..",
+        ".KYYYYYK.",
+        "KKKYYYKKK",
+        "..KYYYK..",
+        "..KYYYK..",
+        "..KYYYK..",
+        "..KKKKK..",
+    )
+    val COIN = listOf(
+        "..KKKK..",
+        ".KYYYYK.",
+        "KYYWYYYK",
+        "KYWYYBYK",
+        "KYYYYBYK",
+        "KYYYBBYK",
+        ".KYYYYK.",
+        "..KKKK..",
+    )
     val CROSS = listOf(
         "...KKK...",
         "...KWK...",
@@ -195,10 +227,13 @@ private fun skyFor(kind: String): Pair<Color, Color> = when (kind) {
     WorldNews.DIRIGENCIA -> Color(0xFF3A1010) to Color(0xFF7A2222)
     WorldNews.RETIRO -> Color(0xFF2E2E3A) to Color(0xFF55556A)
     WorldNews.TU -> Color(0xFF0E4A3A) to Color(0xFF1E8A5A)
+    "CLASICO" -> Color(0xFF3A0808) to Color(0xFF9A2018)
+    "CLASICO_GANADO", "ASCENSO" -> Color(0xFF7C4A0A) to Color(0xFFE09A2A)
+    "CLASIFICA" -> Color(0xFF0B2A5A) to Color(0xFF2A6AC0)
     else -> Color(0xFF140B33) to Color(0xFF3E1368)
 }
 
-private fun DrawScope.sprite(rows: List<String>, x0: Int, y0: Int, cell: Float, primary: Color, secondary: Color) {
+internal fun DrawScope.sprite(rows: List<String>, x0: Int, y0: Int, cell: Float, primary: Color, secondary: Color) {
     for ((y, row) in rows.withIndex()) {
         for ((x, ch) in row.withIndex()) {
             val col = when (ch) {
@@ -218,7 +253,7 @@ private fun DrawScope.sprite(rows: List<String>, x0: Int, y0: Int, cell: Float, 
 
 /** La ilustración de una nota: cielo, pasto y un dibujito según el tipo, con los colores del club. */
 @Composable
-fun NewsArt(kind: String, primary: Color, secondary: Color, seed: Int, modifier: Modifier = Modifier) {
+fun NewsArt(kind: String, primary: Color, secondary: Color, seed: Int, modifier: Modifier = Modifier, rival: Pair<Color, Color>? = null) {
     Canvas(modifier.aspectRatio(ART_W / ART_H.toFloat())) {
         val cell = size.width / ART_W
         val (top, low) = skyFor(kind)
@@ -246,6 +281,16 @@ fun NewsArt(kind: String, primary: Color, secondary: Color, seed: Int, modifier:
             WorldNews.DIRIGENCIA -> { at(NewsSprites.CASE, 18); at(NewsSprites.PAPER, 32) }
             WorldNews.TU -> { at(NewsSprites.JERSEY, 20); at(NewsSprites.STAR, 34, 10) }
             "LESION" -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.CROSS, 32, 10) }
+            "CLASICO" -> {
+                // Las dos camisetas frente a frente, con un rayo en el medio.
+                val (ra, rb) = rival ?: (secondary to primary)
+                at(NewsSprites.JERSEY, 13)
+                sprite(NewsSprites.JERSEY, 35 - NewsSprites.JERSEY[0].length / 2, GROUND + 1 - NewsSprites.JERSEY.size, cell, ra, rb)
+                at(NewsSprites.BOLT, 24, 12)
+            }
+            "CLASICO_GANADO" -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.STAR, 32, 8); at(NewsSprites.STAR, 41, 12); at(NewsSprites.STAR, 6, 10) }
+            "ASCENSO" -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.UP, 33, 12); at(NewsSprites.STAR, 42, 8) }
+            "CLASIFICA" -> { at(NewsSprites.TROPHY, 30); at(NewsSprites.BALL, 15); at(NewsSprites.STAR, 42, 9) }
             else -> {
                 // Un arco con la pelota adentro.
                 val ink = Color(0xFF0B0618)
@@ -260,8 +305,16 @@ fun NewsArt(kind: String, primary: Color, secondary: Color, seed: Int, modifier:
     }
 }
 
+/** Un dibujito suelto de [NewsSprites] (para íconos), con los colores que se le pasen. */
+@Composable
+fun PixelIcon(rows: List<String>, modifier: Modifier = Modifier, primary: Color = C.Lime, secondary: Color = C.Amber) {
+    Canvas(modifier.aspectRatio(rows[0].length / rows.size.toFloat())) {
+        sprite(rows, 0, 0, size.width / rows[0].length, primary, secondary)
+    }
+}
+
 /** Los colores con los que se pinta una nota: los del club si hay uno, si no los del juego. */
-private fun colorsFor(c: Career, n: NewsLine): Pair<Color, Color> {
+internal fun colorsFor(c: Career, n: NewsLine): Pair<Color, Color> {
     val club = c.clubs.firstOrNull { it.id == n.clubId } ?: return C.Lime to C.Bg
     return Color(club.primary) to Color(club.secondary)
 }
@@ -347,7 +400,7 @@ fun NewsScreen(vm: GameViewModel) {
     }
 }
 
-private fun kindLabel(kind: String) = when (kind) {
+internal fun kindLabel(kind: String) = when (kind) {
     WorldNews.MERCADO -> "PASE"
     WorldNews.PRESTAMO -> "PRÉSTAMO"
     WorldNews.RETIRO -> "RETIRO"

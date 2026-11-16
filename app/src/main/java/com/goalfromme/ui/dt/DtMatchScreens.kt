@@ -180,9 +180,10 @@ fun DtMatchScreen(vm: GameViewModel) {
 
     var version by remember { mutableIntStateOf(0) }
     var speed by remember { mutableIntStateOf(1) }
-    var halftime by remember { mutableStateOf(false) }
+    // Al retomar un partido guardado se vuelve a lo que estaba en pantalla: la charla del entretiempo o una decisión.
+    var halftime by remember { mutableStateOf(e.awaitingTalk) }
     var talkResult by remember { mutableStateOf<String?>(null) }
-    var decision by remember { mutableStateOf<DtDecision?>(null) }
+    var decision by remember { mutableStateOf(e.decision) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var ended by remember { mutableStateOf(e.ended) }
     val board = remember(e) { BoardSim(e) }

@@ -123,6 +123,64 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
 
     var decision: DtDecision? = null
         private set
+
+    // ---- el registro para poder retomar el partido (ver `LiveMatch.kt`)
+    /** Cuántas veces se llamó a [tick]. */
+    var ticks = 0
+        private set
+    private val steps = mutableListOf<MatchStep>()
+    /** Terminó el primer tiempo y todavía no se eligió la charla. */
+    var awaitingTalk = false
+        private set
+    /** Se llama después de cada minuto y de cada cosa que decide el DT: el juego aprovecha para guardar por dónde va. */
+    var onChange: (() -> Unit)? = null
+
+    fun journal(): List<MatchStep> = steps.toList()
+
+    private fun record(step: MatchStep) {
+        steps += step
+        onChange?.invoke()
+    }
+
+    /** Rehace el partido hasta donde había quedado: [target] ticks, con lo que hizo el DT en su lugar (ver `MatchEngine.replay`). */
+    fun replay(target: Int, journal: List<MatchStep>) {
+        val listener = onChange
+        onChange = null
+        var i = 0
+        while (true) {
+            while (i < journal.size && journal[i].at <= ticks) {
+                val st = journal[i++]
+                when (st.kind) {
+                    MatchStep.DECIDE -> decide(st.index)
+                    MatchStep.TACTICS -> st.tactics?.let { setTactics(it) }
+                    MatchStep.SUBS -> substituteAll(st.subs)
+                    MatchStep.TALK -> st.talk?.let { halftimeTalk(it) }
+                }
+            }
+            if (ticks >= target) break
+            tick()
+        }
+        onChange = listener
+    }
+
+    /** Pone el relato tal como se veía antes de cerrar el juego (ver `MatchEngine.restoreText`). */
+    fun restoreText(savedFeed: List<FeedItem>, savedEvents: List<FeedItem>) {
+        if (savedFeed.size == feed.size) { feed.clear(); feed.addAll(savedFeed) }
+        if (savedEvents.size == events.size) { events.clear(); events.addAll(savedEvents) }
+    }
+
+    /** Abandonar el partido: se da por perdido 3-0 (o por más, si ya ibas perdiendo por más) y los goles no cuentan. */
+    fun forfeit() {
+        if (ended) return
+        val (m, o) = LiveMatches.forfeitScore(oppGoals)
+        myGoals = m
+        oppGoals = o
+        all.forEach { it.goals = 0 }
+        decision = null
+        awaitingTalk = false
+        ended = true
+        push(FeedItem(clock, "Abandonaste el partido: se da por perdido $m-$o.", FeedKind.WHISTLE), remember = true)
+    }
     private var decisionsAsked = 0
     private var lastDecisionMinute = -99
     private val askedIds = HashSet<String>()
@@ -195,6 +253,14 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     // ------------------------------------------------------------ el minuto a minuto
 
     fun tick(): DtTick {
+        val t = advance()
+        ticks++
+        if (t.halftime) awaitingTalk = true
+        onChange?.invoke()
+        return t
+    }
+
+    private fun advance(): DtTick {
         if (ended) return DtTick(ended = true)
         if (decision != null) return DtTick(decision = decision)
         val inExtraOfFirst = !inSecondHalf && minute == 45
@@ -401,6 +467,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     fun decide(index: Int) {
         val d = decision ?: return
         decision = null
+        record(MatchStep(ticks, MatchStep.DECIDE, index = index))
         val chosen = d.options.getOrNull(index) ?: d.options.first()
         decisionsLog += d.title to chosen.label
         val label = clock
@@ -471,6 +538,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
     /** Cambia la táctica en pleno partido: el equipo tarda unos minutos en asimilarla. */
     fun setTactics(t: Tactics) {
         if (t == tactics) return
+        record(MatchStep(ticks, MatchStep.TACTICS, tactics = t))
         val changedShape = t.formation != tactics.formation || t.spots != tactics.spots
         tactics = t
         adaptUntil = minute + adaptMinutes
@@ -489,6 +557,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
      * cuántos se hicieron. En el relato sale una sola línea.
      */
     fun substituteAll(pairs: List<Pair<String, String>>): Int {
+        if (pairs.isNotEmpty()) record(MatchStep(ticks, MatchStep.SUBS, subs = pairs))
         if (pairs.size == 1) return if (substitute(pairs[0].first, pairs[0].second)) 1 else 0
         val done = ArrayList<Pair<LivePlayer, LivePlayer>>()
         for ((o, i) in pairs) {
@@ -524,6 +593,8 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
 
     /** La charla del entretiempo: devuelve lo que pasó en el vestuario. */
     fun halftimeTalk(kind: TalkKind): String {
+        awaitingTalk = false
+        record(MatchStep(ticks, MatchStep.TALK, talk = kind))
         push(FeedItem("46'", "Arranca el segundo tiempo.", FeedKind.WHISTLE))
         val psych = if (DtEngine.hasStaff(career, "psicologo")) 1.5f else 1f
         val trailing = myGoals < oppGoals

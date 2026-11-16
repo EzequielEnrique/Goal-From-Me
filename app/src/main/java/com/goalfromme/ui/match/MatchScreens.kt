@@ -156,9 +156,10 @@ fun MatchScreen(vm: GameViewModel) {
 
     var version by remember { mutableIntStateOf(0) }
     var speed by remember { mutableIntStateOf(1) }
-    var occasion by remember { mutableStateOf<SceneSpec?>(null) }
+    // Al retomar un partido guardado se vuelve a lo que estaba en pantalla: una jugada sin jugar o el vestuario.
+    var occasion by remember { mutableStateOf(e.pendingOccasion) }
     var flashing by remember { mutableStateOf<SceneSpec?>(null) }
-    var halftime by remember { mutableStateOf<String?>(null) }
+    var halftime by remember { mutableStateOf(e.halftimeNote) }
     var ended by remember { mutableStateOf(e.ended) }
     val board = remember(e) { BoardSim(e) }
 

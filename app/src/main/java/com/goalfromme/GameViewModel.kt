@@ -19,6 +19,11 @@ import com.goalfromme.engine.Achievements
 import com.goalfromme.engine.Metrics
 import com.goalfromme.world.RealSquads
 import com.goalfromme.engine.Rewards
+import com.goalfromme.engine.Headline
+import com.goalfromme.engine.Headlines
+import com.goalfromme.engine.LiveMatch
+import com.goalfromme.engine.LiveMatches
+import com.goalfromme.engine.Welcome
 import com.goalfromme.notify.Notifier
 import com.goalfromme.notify.Snapshot
 import com.goalfromme.model.DiaryEntry
@@ -231,7 +236,85 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         achievementQueue = achievementQueue.drop(1)
     }
 
+    // ---- bienvenida, tapas del diario y partido a medias
+
+    /** La bienvenida (premio del día y noticias) que sale al abrir la partida. */
+    var showWelcome by mutableStateOf(false)
+        private set
+
+    /** Ya se vio la bienvenida: las noticias que había dejan de ser nuevas. */
+    fun closeWelcome() {
+        showWelcome = false
+        val c = career ?: return
+        val seen = Welcome.markSeen(c)
+        if (seen !== c) update(seen)
+    }
+
+    /** Tapas del diario pendientes de mostrar (títulos, clasificaciones, clásicos), de a una. */
+    var headlines by mutableStateOf<List<Headline>>(emptyList())
+        private set
+
+    fun dismissHeadline() {
+        headlines = headlines.drop(1)
+    }
+
+    /** Día de la carrera en que ya se mostró la previa del clásico (para no repetirla si el DT vuelve al menú y entra otra vez). */
+    private var derbyShownDay = -1
+
+    /** Un partido que quedó a medias porque se cerró el juego: se retoma o se da por perdido. */
+    var pendingLive by mutableStateOf<LiveMatch?>(null)
+        private set
+
+    /** Guarda por dónde va el partido en curso (lo llaman los motores después de cada minuto y cada jugada). */
+    fun checkpoint() {
+        val c = career ?: return
+        if (screen != Screen.Match) return
+        val m = if (c.isManager) dtEngine?.let { LiveMatches.of(c, it) } else engine?.let { LiveMatches.of(c, it) }
+        m?.let(store::saveLive)
+    }
+
+    private fun attachLive() {
+        engine?.onChange = ::checkpoint
+        dtEngine?.onChange = ::checkpoint
+        checkpoint()
+    }
+
+    private fun detachLive() {
+        engine?.onChange = null
+        dtEngine?.onChange = null
+        store.clearLive()
+    }
+
+    /** Volver al partido que quedó a medias, en el mismo minuto y con lo que estaba en pantalla. */
+    fun resumeLive() {
+        val c = career ?: return
+        val m = pendingLive ?: return
+        pendingLive = null
+        withLoading("Volviendo al partido", listOf("Buscando dónde quedó…", "Volviendo a la cancha…"), 900, {
+            if (c.isManager) LiveMatches.rebuildDt(c, m) else LiveMatches.rebuild(c, m)
+        }) { e ->
+            if (e is DtMatchEngine) dtEngine = e else engine = e as MatchEngine
+            screen = Screen.Match
+            attachLive()
+        }
+    }
+
+    /** No seguir el partido que quedó a medias: se da por perdido y se pasa al resumen. */
+    fun forfeitLive() {
+        val c = career ?: return
+        val m = pendingLive ?: return
+        pendingLive = null
+        withLoading("Cerrando el partido", listOf("Avisando a la liga…", "Firmando el acta…"), 900, {
+            if (c.isManager) LiveMatches.rebuildDt(c, m).also { it.forfeit() } else LiveMatches.rebuild(c, m).also { it.forfeit() }
+        }) { e ->
+            if (e is DtMatchEngine) dtEngine = e else engine = e as MatchEngine
+            screen = Screen.Match
+            endMatch()
+        }
+    }
+
     private fun update(c0: Career) {
+        val before = career
         // Las habilidades son del jugador: el DT no desbloquea nada.
         val fresh = if (c0.isManager) emptyList() else CareerEngine.newSkills(c0)
         var c = if (fresh.isEmpty()) c0 else CareerEngine.registerSkills(c0)
@@ -241,6 +324,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val (withAchievements, got) = Achievements.evaluate(c)
         c = withAchievements
         if (got.isNotEmpty()) achievementQueue = achievementQueue + got
+        if (before != null) Headlines.between(before, c).takeIf { it.isNotEmpty() }?.let { headlines = headlines + it }
         career = c
         store.save(c)
         slots = slots.toMutableList().also { it[activeSlot] = c }
@@ -249,9 +333,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Se abrió el juego (o volvió de segundo plano): si cambió el día, hay misiones nuevas y recompensa para cobrar. */
     fun refreshDay() {
+        val old = dayStamp
         dayStamp = Rewards.today()
         val c = career ?: return
         if (!c.retired && c.board.missionDay != dayStamp) update(c)
+        // Volvió al juego otro día con la partida abierta: también hay bienvenida.
+        if (dayStamp != old && screen == Screen.Hub) showWelcome = true
     }
 
     fun claimDaily() {
@@ -294,13 +381,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Seguir con la partida guardada en la ranura [slot]. */
     fun continueSlot(slot: Int) {
         val c = slots.getOrNull(slot) ?: return
-        withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { DtEngine.migrate(c) }) { loaded ->
+        withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { DtEngine.migrate(c) to stores[slot].loadLive() }) { (loaded, live) ->
             activeSlot = slot
+            // Otra partida: lo que quedaba por mostrar de la anterior no corresponde.
+            career = null
+            headlines = emptyList()
             // Pasa por update: asigna las misiones de hoy y reconoce los logros que una partida vieja ya había cumplido.
             update(loaded)
             lastDay = null
             message = null
             hubTab = 0
+            // Si se cerró el juego en pleno partido, se ofrece retomarlo (o darlo por perdido).
+            pendingLive = live?.takeIf { LiveMatches.belongsTo(it, loaded) }
+            if (live != null && pendingLive == null) store.clearLive()
+            showWelcome = true
             screen = Screen.Hub
         }
     }
@@ -308,7 +402,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteSlot(slot: Int) {
         stores[slot].delete()
         slots = slots.toMutableList().also { it[slot] = null }
-        if (activeSlot == slot) career = null
+        if (activeSlot == slot) {
+            career = null
+            pendingLive = null
+        }
     }
 
     fun startCareer(input: NewPlayerInput) {
@@ -343,6 +440,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             lastDay = null
             message = null
             hubTab = 0
+            career = null
+            headlines = emptyList()
+            pendingLive = null
+            showWelcome = false
+            stores[activeSlot].clearLive()
             update(c)
             introStep = 0
             introFromHub = false
@@ -509,6 +611,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 { DtMatchEngine(DtEngine.ensureEleven(c), DtEngine.scriptToday(c)) },
             ) { e ->
                 dtEngine = e
+                derbyPreview(c, e.script)
                 screen = Screen.PreMatch
             }
             return
@@ -528,12 +631,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             { MatchEngine(c, CareerEngine.scriptToday(c)) },
         ) { e ->
             engine = e
+            derbyPreview(c, e.script)
             screen = Screen.PreMatch
         }
     }
 
+    private fun derbyPreview(c: Career, script: com.goalfromme.ai.MatchScript) {
+        if (derbyShownDay == c.day) return
+        val h = Headlines.derbyPreview(c, script) ?: return
+        derbyShownDay = c.day
+        headlines = headlines + h
+    }
+
     fun kickOff() {
         screen = Screen.Match
+        attachLive()
     }
 
     /** El DT vuelve al menú desde la previa (para retocar el once) sin que el partido se juegue. */
@@ -548,10 +660,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         // Solo una vez por partido: el botón sigue en pantalla un instante después del primer toque.
         if (screen != Screen.Match) return
         val c = career ?: return
+        detachLive()
         if (c.isManager) {
             val e = dtEngine ?: return
             val rep = e.finishReport()
             dtReport = rep
+            Headlines.derbyResult(c, rep.script, rep.myGoals, rep.oppGoals)?.let { headlines = headlines + it }
             update(DtEngine.applyMatch(c, rep))
             lastDay = null
             message = null
@@ -561,6 +675,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val e = engine ?: return
         val rep = e.finishReport()
         report = rep
+        Headlines.derbyResult(c, rep.script, rep.myGoals, rep.oppGoals)?.let { headlines = headlines + it }
         val next = CareerEngine.applyMatch(c, rep)
         update(next)
         lastDay = null

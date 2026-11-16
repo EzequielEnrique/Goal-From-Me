@@ -1,6 +1,7 @@
 package com.goalfromme.data
 
 import android.content.Context
+import com.goalfromme.engine.LiveMatch
 import com.goalfromme.model.Career
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -16,6 +17,9 @@ object SaveCodec {
 
     fun encode(c: Career): String = json.encodeToString(Career.serializer(), c)
     fun decode(text: String): Career = json.decodeFromString(Career.serializer(), text)
+
+    fun encodeLive(m: LiveMatch): String = json.encodeToString(LiveMatch.serializer(), m)
+    fun decodeLive(text: String): LiveMatch = json.decodeFromString(LiveMatch.serializer(), text)
 }
 
 /** Una partida por ranura (hay dos); se guarda sola. */
@@ -24,6 +28,9 @@ class SaveStore(context: Context, slot: Int = 1) {
     private val name = if (slot == 1) "career" else "career$slot"
     private val file = File(context.filesDir, "$name.json")
     private val tmp = File(context.filesDir, "$name.json.tmp")
+    /** El partido a medias de esta ranura (si se cerró el juego en pleno partido). */
+    private val live = File(context.filesDir, "$name.live.json")
+    private val liveTmp = File(context.filesDir, "$name.live.json.tmp")
 
     fun load(): Career? = runCatching {
         if (file.exists()) SaveCodec.decode(file.readText()) else null
@@ -48,10 +55,28 @@ class SaveStore(context: Context, slot: Int = 1) {
 
     /** Borra la partida; espera a que terminen las escrituras pendientes para que ninguna la vuelva a crear. */
     fun delete() {
-        io.submit { file.delete() }.get()
+        io.submit { file.delete(); live.delete() }.get()
     }
 
     fun exists() = file.exists()
+
+    /** Anota por dónde va el partido en curso (en segundo plano, en orden con el resto de las escrituras). */
+    fun saveLive(m: LiveMatch) {
+        val text = SaveCodec.encodeLive(m)
+        io.execute {
+            runCatching {
+                liveTmp.writeText(text)
+                liveTmp.renameTo(live)
+            }
+        }
+    }
+
+    fun loadLive(): LiveMatch? = runCatching { if (live.exists()) SaveCodec.decodeLive(live.readText()) else null }.getOrNull()
+
+    /** El partido terminó (o se abandonó): ya no hay nada que retomar. */
+    fun clearLive() {
+        io.execute { live.delete() }
+    }
 
     private companion object {
         /** Un solo hilo para todas las ranuras: lo que se pide primero se escribe primero. */

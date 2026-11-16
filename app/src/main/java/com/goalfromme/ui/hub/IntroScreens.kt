@@ -3,6 +3,28 @@ package com.goalfromme.ui.hub
 import com.goalfromme.ui.*
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import com.goalfromme.audio.GameAudio
+import com.goalfromme.audio.Sfx
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,165 +52,187 @@ import com.goalfromme.model.PlayStyle
 import com.goalfromme.model.Skills
 import com.goalfromme.model.overallExact
 
-private class TutorialPage(val title: String, val lines: List<String>)
+/** Un consejo del tutorial: un dibujito, una frase en grande y una corta abajo. */
+private class Tip(val icon: List<String>, val head: String, val text: String)
+
+/** La pregunta rápida del final de cada pantalla: [right] es el índice de la respuesta correcta. */
+private class Quiz(val question: String, val options: List<String>, val right: Int)
+
+/** Una pantalla del tutorial: [art] es el tipo de dibujo del diario que va arriba (ver `NewsArt`). */
+private class TutorialPage(val title: String, val art: String, val tips: List<Tip>, val quiz: Quiz)
 
 private val TUTORIAL = listOf(
     TutorialPage(
-        "Tu objetivo",
+        "Tu objetivo", "TU",
         listOf(
-            "Empiezas de abajo (o entre los suplentes de un club real) y llegas hasta donde te den las piernas. Te retiras a los 38.",
-            "En las jugadas no manejas la pelota: lo que decides es cómo te preparas. Tus estadísticas deciden qué pasa en la cancha.",
-            "Cada temporada dura 20 semanas: 18 fechas de liga, más copas, y después el mercado de pases.",
+            Tip(NewsSprites.STAR, "De abajo a la cima", "Empiezas como promesa y llegas hasta donde te den las piernas. Te retiras a los 38."),
+            Tip(NewsSprites.BALL, "Tus números juegan", "Tus estadísticas deciden qué pasa en la cancha. Tú decides cómo te preparas."),
+            Tip(NewsSprites.PAPER, "Temporadas de 20 semanas", "18 fechas de liga, copas y después el mercado de pases."),
         ),
+        Quiz("¿A qué edad te retiras?", listOf("A los 32", "A los 38", "Nunca"), 1),
     ),
     TutorialPage(
-        "Tu día a día",
+        "Tu día a día", "RESULTADO",
         listOf(
-            "En la pestaña HOY eliges qué haces cada día: entrenar una estadística o descansar.",
-            "Entrenar gasta energía. Con la energía baja rindes menos y corres riesgo de lesionarte: descansa a tiempo.",
-            "El partido de liga es el domingo, cada 7 días. Las copas caen entre semana (martes, miércoles o jueves) y aparecen en el próximo partido.",
+            Tip(NewsSprites.BOOT, "Entrena o descansa", "En HOY eliges qué haces cada día."),
+            Tip(NewsSprites.CROSS, "Cuida la energía", "Entrenar cansado rinde menos y puede lesionarte. Descansa a tiempo."),
+            Tip(NewsSprites.BALL, "Domingo de fútbol", "La liga se juega cada 7 días; las copas, entre semana."),
         ),
+        Quiz("Tienes la energía por el piso. ¿Qué haces?", listOf("Entreno a fondo", "Descanso"), 1),
     ),
     TutorialPage(
-        "Minijuegos y notas",
+        "Minijuegos y notas", "TU",
         listOf(
-            "Cada entrenamiento es un minijuego. Hay 3 ejercicios por actividad y cada día te toca uno distinto.",
-            "Sacas una nota de A a D: la A rinde al máximo (135%) y la D casi no suma (50%).",
-            "Cuanto más alta la estadística, más difícil el minijuego. Se mejora de a décimas: es cuestión de temporadas, no de días.",
-            "Repetir lo mismo toda la semana rinde cada vez menos. Combina ejercicios.",
+            Tip(NewsSprites.STAR, "Cada entrenamiento es un minijuego", "Hay 3 por actividad y cada día toca uno distinto."),
+            Tip(NewsSprites.TROPHY, "Notas de A a D", "La A rinde al máximo (135%); la D, apenas la mitad."),
+            Tip(NewsSprites.ARROW, "Combina ejercicios", "Repetir lo mismo toda la semana rinde cada vez menos. Se mejora de a décimas."),
         ),
+        Quiz("¿Qué nota rinde más?", listOf("La A", "La D"), 0),
     ),
     TutorialPage(
-        "Los partidos",
+        "Los partidos", "RESULTADO",
         listOf(
-            "Ves el partido en el tablero. Cuando llega una ocasión tuya, se corta a la jugada y la juegas tú con los dedos: pegarle a tiempo, dar la fuerza justa al pase, dibujar la gambeta, tocar rápido para correr. Tus estadísticas hacen las zonas más anchas y los trazos más fáciles.",
-            "No hay dos partidos iguales: el clima, el rival, el marcador y tu situación cambian lo que te toca vivir.",
-            "Al final recibes una nota. Las buenas notas suben tu confianza con el DT, tu fama y tu ánimo. Después puedes dar la rueda de prensa (opcional): tu temple ayuda a no meter la pata con las preguntas picantes.",
-            "Hay música, efectos y el ambiente del estadio durante el partido. En Ajustes puedes bajar el volumen de la música y de los efectos. En el relato de la pantalla solo se resalta lo que hace tu personaje.",
+            Tip(NewsSprites.BALL, "Tu jugada, tus dedos", "Cuando llega tu ocasión la juegas tú: pegarle a tiempo, dar la fuerza justa, dibujar la gambeta."),
+            Tip(NewsSprites.STAR, "La nota final", "Una buena nota sube la confianza del DT, tu fama y tu ánimo."),
+            Tip(NewsSprites.BUBBLE, "Rueda de prensa", "Es opcional. Tu temple te salva de las preguntas picantes."),
+            Tip(NewsSprites.PAPER, "Nada se pierde", "Si sales del juego en pleno partido queda guardado: al volver lo sigues o lo das por perdido."),
         ),
+        Quiz("Cierras el juego en el minuto 60. ¿Qué pasa?", listOf("Se pierde todo", "Queda guardado"), 1),
     ),
     TutorialPage(
-        "Ganarte el puesto",
+        "Ganarte el puesto", "PRESTAMO",
         listOf(
-            "Que juegues de titular, entres desde el banco o te quedes afuera depende de tu media comparada con la del club, la confianza del DT y tu forma.",
-            "En un club más grande el lugar cuesta más: pueden pasar temporadas hasta ganártelo. En uno más chico juegas antes.",
-            "Si no juegas, tu club puede mandarte a préstamo a otro equipo para que sumes minutos.",
+            Tip(NewsSprites.JERSEY, "Titular, suplente o afuera", "Depende de tu media frente al plantel, la confianza del DT y tu forma."),
+            Tip(NewsSprites.CASE, "Grande o chico", "En un club grande el lugar cuesta más; en uno chico juegas antes."),
+            Tip(NewsSprites.ARROW, "Préstamos", "Si no juegas, tu club puede prestarte para que sumes minutos."),
         ),
+        Quiz("¿Dónde te toca jugar antes?", listOf("En un club grande", "En un club chico"), 1),
     ),
     TutorialPage(
-        "Estadísticas, estilo y habilidades",
+        "Estilo y habilidades", "TU",
         listOf(
-            "Tienes siete estadísticas. Las seis principales forman un hexágono: su forma define tu estilo de juego (velocista, armador, rematador…).",
-            "Si tu estilo encaja con cómo juega tu club, el DT confía en ti más rápido; si choca, más lento.",
-            "Al llegar a ciertos valores se desbloquean habilidades (pisar la pelota, caño, chilena…) que aparecen solas en las jugadas. Cada tanto también eliges un rasgo.",
-            "En cada estadística, el número chico es lo que ya llevas hacia el próximo punto. Las resaltadas son las que más pesan en tu media.",
+            Tip(NewsSprites.STAR, "Tu hexágono", "Seis estadísticas forman un hexágono: su forma es tu estilo (velocista, armador, rematador…)."),
+            Tip(NewsSprites.JERSEY, "Encajar suma", "Si tu estilo encaja con el de tu club, el DT confía antes en ti."),
+            Tip(NewsSprites.BOOT, "Habilidades", "Al llegar a ciertos valores se desbloquean el caño, la chilena y más. Cada tanto eliges un rasgo."),
         ),
+        Quiz("¿Qué define tu estilo de juego?", listOf("La forma del hexágono", "El color de los botines"), 0),
     ),
     TutorialPage(
-        "Dinero, contrato y tienda",
+        "Dinero y premios", "MERCADO",
         listOf(
-            "Todo el dinero es en dólares (US$). Cobras el sueldo una vez por mes (12 pagos por temporada), más primas por partido, gol y asistencia. Al firmar un contrato lo ves con una firma de verdad.",
-            "Puedes leer tu contrato en la pestaña JUGADOR: duración, rol prometido y condiciones para renovar.",
-            "En la TIENDA compras fama (fotos, publicidad, representante), mejoras de entrenamiento, salud y botines. Los precios suben a medida que ganas más.",
-            "Lo que es para siempre cuesta muchos sueldos: ahorra, o alquílalo por unos días mientras juntas.",
-            "En METAS cobras un premio cada día: crece día a día hasta el séptimo, y si te saltas uno la racha vuelve a empezar. Las misiones se renuevan cada día.",
+            Tip(NewsSprites.CASE, "Sueldo y primas", "Cobras una vez por mes, más primas por partido, gol y asistencia. Todo en dólares."),
+            Tip(NewsSprites.PAPER, "Tu contrato", "En JUGADOR ves cuánto dura, tu rol y qué te piden para renovar."),
+            Tip(NewsSprites.BOOT, "La tienda", "Fama, mejoras, salud y botines. Lo más caro también se alquila."),
+            Tip(NewsSprites.COIN, "Premio diario", "Al abrir tu partida cobras el premio del día: siete días seguidos y llega el gordo. Si faltas uno, la racha vuelve a empezar."),
+            Tip(NewsSprites.STAR, "Misiones", "En METAS hay tres misiones nuevas cada día."),
         ),
+        Quiz("¿Qué día de la racha paga más?", listOf("El primero", "El séptimo"), 1),
     ),
     TutorialPage(
-        "Festejos y cinta de capitán",
+        "Festejos y capitanía", "CHISME",
         listOf(
-            "En JUGADOR > Tu pinta eliges tu festejo entre 13 (baile, voltereta, deslizarte de rodillas, besar el escudo…) y lo pruebas en vivo. Lo ves en la jugada cada vez que metes un gol.",
-            "La cinta de capitán no se elige: te la da el club cuando te ganas el vestuario. Piden partidos en el club, confianza del DT, edad, una media a la altura del plantel y buena nota reciente. En JUGADOR ves qué te falta.",
-            "La cinta es del club que te la dio: si te vas o te prestan, se queda (a préstamo o sin club no hay cinta). Y si el DT deja de confiar en ti, te la saca.",
+            Tip(NewsSprites.STAR, "Tu festejo", "En JUGADOR > Tu pinta eliges entre 13 festejos. Lo ves cada vez que metes un gol."),
+            Tip(NewsSprites.JERSEY, "La cinta de capitán", "No se elige: te la da el club cuando te ganas el vestuario. En JUGADOR ves qué te falta."),
+            Tip(NewsSprites.CROSS, "Se puede perder", "Si te vas, te prestan o el DT deja de confiar en ti, la cinta se queda en el club."),
         ),
+        Quiz("¿Cómo consigues la cinta?", listOf("Comprándola en la tienda", "Ganándote el vestuario"), 1),
     ),
     TutorialPage(
-        "Clubes y jugadores reales",
+        "Clubes reales", "RUMOR",
         listOf(
-            "Al fichar por un club real, los planteles son de verdad: nombres y posiciones actuales en 14 ligas. Lo que se estima es el nivel de cada jugador. En las demás ligas los jugadores son inventados.",
-            "En Argentina puedes empezar en la Liga Profesional, la Primera Nacional, la Primera B Metropolitana o el Federal A. En Brasil, Inglaterra, España, Alemania, Italia y Francia, también en su segunda división. Abajo se asciende y se desciende; a la primera se llega por pase, con ofertas.",
-            "Cada vez que empiezas una carrera nueva se bajan los planteles actuales por Internet (puedes apagarlo en Ajustes; sin conexión se usan los que trae el juego). Después cambian solos: cada temporada hay pases, cesiones y retiros, y el diario cuenta lo más llamativo.",
+            Tip(NewsSprites.JERSEY, "Planteles de verdad", "En 14 ligas los nombres y las posiciones son reales; el nivel de cada uno se estima."),
+            Tip(NewsSprites.ARROW, "Desde abajo", "En Argentina, del Federal A a la Liga Profesional. En Brasil, Inglaterra, España, Alemania, Italia y Francia, también su segunda."),
+            Tip(NewsSprites.GLASS, "Siempre al día", "Al crear la carrera se bajan los planteles actuales (se apaga en Ajustes). Después cambian solos."),
         ),
+        Quiz("Los jugadores de un club real son…", listOf("Inventados", "De verdad"), 1),
     ),
     TutorialPage(
-        "Copas y mercado",
+        "Copas y mercado", "TITULO",
         listOf(
-            "Los clubes reales juegan su copa local y, si clasifican por su puesto, una copa continental con fase de grupos y llave. En la pestaña LIGA ves cómo vas.",
-            "En Argentina, México y otros países hay dos torneos por temporada (Apertura y Clausura).",
-            "Las tablas tienen colores suaves: qué puestos van a cada copa, quién asciende, quién desciende y quién pasa de grupo. Abajo de cada tabla dice qué es cada color.",
-            "Cuando termina la temporada llegan ofertas, renovaciones o cesiones. A mitad de año abre el mercado de invierno: tu club puede cederte o rescindirte, y otros clubes pueden ficharte. Lee cada contrato antes de firmar. ¡Suerte!",
+            Tip(NewsSprites.TROPHY, "Copas", "La copa local y, si clasificas, una internacional. En LIGA ves cómo vas y qué es cada color de la tabla."),
+            Tip(NewsSprites.BALL, "Dos torneos", "En Argentina, México y otros países hay Apertura y Clausura."),
+            Tip(NewsSprites.STAR, "Noches grandes", "Un título, una clasificación o un clásico salen en la tapa del diario."),
+            Tip(NewsSprites.PAPER, "Ofertas", "Al final de la temporada llegan ofertas; a mitad de año abre el mercado de invierno. Lee antes de firmar."),
         ),
+        Quiz("¿Cuándo llegan las ofertas?", listOf("Al terminar la temporada", "Nunca"), 0),
     ),
 )
 
 private val DT_TUTORIAL = listOf(
     TutorialPage(
-        "Tu objetivo",
+        "Tu objetivo", "DIRIGENCIA",
         listOf(
-            "Diriges un club. La dirigencia te pone un objetivo por temporada (salir campeón, pelear el ascenso, mantener la categoría…) y un presupuesto para fichar.",
-            "La confianza de la dirigencia sube cuando ganas lo que se esperaba (y más cuando ganas lo que no) y baja cuando pierdes partidos que debías ganar. Por debajo de 20, te echan. Si te echan, otros clubes te llaman.",
-            "Cada temporada dura 20 semanas: 18 fechas de liga, copas, y después el mercado de pases.",
-            "Empiezas a los 35 años. No hay estadísticas tuyas: lo que cuenta es el plantel, la táctica y lo que decides.",
-            "En Argentina puedes dirigir desde el Federal A hasta la Liga Profesional; en Brasil, Inglaterra, España, Alemania, Italia y Francia, también en su segunda división.",
+            Tip(NewsSprites.CASE, "La dirigencia manda", "Te pone un objetivo por temporada y un presupuesto para fichar."),
+            Tip(NewsSprites.CROSS, "La confianza", "Sube si cumples y baja si pierdes lo que debías ganar. Por debajo de 20 te echan (y te llaman otros clubes)."),
+            Tip(NewsSprites.PAPER, "Tu carrera", "Empiezas a los 35. No hay estadísticas tuyas: cuentan el plantel, la táctica y tus decisiones."),
+            Tip(NewsSprites.ARROW, "Desde abajo", "En Argentina, del Federal A a la Liga Profesional. En Brasil, Inglaterra, España, Alemania, Italia y Francia, también su segunda."),
         ),
+        Quiz("La confianza de la dirigencia cae a 15. ¿Qué pasa?", listOf("Te echan", "Nada"), 0),
     ),
     TutorialPage(
-        "Tu día a día",
+        "Tu día a día", "TU",
         listOf(
-            "En HOY eliges el plan de entrenamiento del plantel: ataque, defensa, físico, táctica o regenerativo. No hay minijuego: el día pasa.",
-            "Cada plan mejora de a poco a los jugadores de su línea (los jóvenes mejoran más) y gasta energía. Repetir el mismo plan en la semana rinde menos.",
-            "La energía del plantel importa: un jugador fundido rinde menos y se lesiona. Antes de un partido conviene un día regenerativo.",
-            "La energía del plantel es el promedio de los jugadores sanos. Cada plan dice cuánto gasta (o recupera) y con cuánta energía amanecen mañana, ya contando lo que recuperan a la noche.",
+            Tip(NewsSprites.BOOT, "El plan del día", "En HOY eliges: ataque, defensa, físico, táctica o regenerativo. El día pasa solo."),
+            Tip(NewsSprites.ARROW, "Mejoran de a poco", "Cada plan sube a su línea (a los jóvenes, más). Repetirlo en la semana rinde menos."),
+            Tip(NewsSprites.CROSS, "La energía", "Un jugador fundido rinde menos y se lesiona. Cada plan muestra cuánto gasta: antes del partido, regenerativo."),
+            Tip(NewsSprites.COIN, "Premio diario", "Al abrir tu partida cobras el premio del día: siete días seguidos y llega el gordo. En METAS hay misiones cada día."),
         ),
+        Quiz("Mañana hay partido y el plantel está fundido.", listOf("Físico a fondo", "Regenerativo"), 1),
     ),
     TutorialPage(
-        "El once y la táctica",
+        "El once y la táctica", "RESULTADO",
         listOf(
-            "En EQUIPO armas el once sobre la cancha: tocas un titular y después al suplente que entra en su lugar. Con «Auto» se arma solo con los mejores disponibles.",
-            "Cada jugador muestra su dorsal (el número de camiseta), su media (lo bueno que es, de 0 a 100) y su energía (la barra: verde descansado, rojo fundido).",
-            "En EQUIPO > Táctica eliges entre 13 formaciones, la mentalidad y la presión, o un plan rápido. Cada opción muestra cuánto sube o baja el ataque y la defensa de tu once y cuánta energía gasta cada jugador en un partido entero.",
-            "En la pizarra armas tu propia táctica: arrastra a cada jugador adonde quieras. La altura decide si juega de defensor, de medio o de delantero (las líneas punteadas marcan el límite). «Desde cero» los junta en el medio para empezar de nuevo.",
-            "La cohesión es cuánto se conoce el equipo: sube con los entrenamientos tácticos y los partidos, baja con cada fichaje.",
+            Tip(NewsSprites.JERSEY, "Arma el once", "En EQUIPO tocas un titular y después al suplente que entra. «Auto» elige a los mejores."),
+            Tip(NewsSprites.STAR, "Cada ficha", "Dorsal, media (de 0 a 100) y energía (verde descansado, rojo fundido)."),
+            Tip(NewsSprites.PAPER, "La pizarra", "13 formaciones, mentalidad y presión. Arrastra a cada jugador: la altura decide si es defensor, medio o delantero."),
+            Tip(NewsSprites.ARROW, "Cohesión", "Sube con los entrenamientos tácticos y los partidos; baja con cada fichaje."),
         ),
+        Quiz("Cada fichaje nuevo… la cohesión.", listOf("sube", "baja"), 1),
     ),
     TutorialPage(
-        "Los partidos",
+        "Los partidos", "RESULTADO",
         listOf(
-            "Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla: no la toques cada dos minutos) y hacer hasta 5 cambios, varios a la vez: tocas quién sale, quién entra y confirmas todos juntos.",
-            "Antes de cada partido ves los puntos que se esperan de tu equipo: lo que saques de más suma con la dirigencia; lo que saques de menos, resta.",
-            "En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada una rinde distinto según cómo va el partido y el ánimo.",
-            "En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.",
-            "Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.",
+            Tip(NewsSprites.BALL, "Desde el banco", "Cambia la táctica cuando quieras (tarda unos minutos en asimilarse) y haz hasta 5 cambios, varios a la vez."),
+            Tip(NewsSprites.BUBBLE, "El entretiempo", "Calma, motivar o sacudir: cada charla rinde distinto según el partido."),
+            Tip(NewsSprites.STAR, "Momentos clave", "El partido se frena y decides: cerrar las bandas, ir a buscarlo, perder tiempo…"),
+            Tip(NewsSprites.TROPHY, "Tu nota", "Se compara lo que sacaste con los puntos que se esperaban de tu equipo."),
+            Tip(NewsSprites.PAPER, "Nada se pierde", "Si sales del juego en pleno partido queda guardado: al volver lo sigues o lo das por perdido."),
         ),
+        Quiz("¿Cuántos cambios puedes hacer?", listOf("3", "5"), 1),
     ),
     TutorialPage(
-        "Mercado y cuerpo técnico",
+        "Mercado y cuerpo técnico", "MERCADO",
         listOf(
-            "El mercado abre la primera semana, dos semanas a mitad de temporada y en la pretemporada (cuando está cerrado ves en cuántos días abre). Fichas con el presupuesto del club y vendes para juntar más.",
-            "En Fichar buscas por nombre, club o país, filtras por puesto, ordenas por media, precio o edad y con «Me alcanza» ves solo lo que puedes pagar.",
-            "Al vender cobras el 60% de lo que vale el jugador y su sueldo deja de pesar en la masa salarial. El plantel no puede bajar de 16. Se vende desde la ficha del jugador.",
-            "Una vez por ventana puedes subir un juvenil de la cantera, gratis: sale con el nivel de un pibe de tu club (un poco más con la filosofía Cantera).",
-            "Con tu propio sueldo (no con el del club) contratas cuerpo técnico: preparador físico, analista, ojeador, psicólogo, cursos. Son para siempre.",
+            Tip(NewsSprites.CASE, "Las ventanas", "El mercado abre la primera semana, a mitad de temporada y en la pretemporada."),
+            Tip(NewsSprites.GLASS, "Buscar", "Por nombre, club o país. Filtra por puesto y con «Me alcanza» ves lo que puedes pagar."),
+            Tip(NewsSprites.ARROW, "Vender", "Cobras el 60% de lo que vale y su sueldo deja de pesar. El plantel no baja de 16."),
+            Tip(NewsSprites.STAR, "Cantera y cuerpo técnico", "Un juvenil gratis por ventana. Con tu sueldo contratas cuerpo técnico, para siempre."),
         ),
+        Quiz("Vendes a un jugador que vale US$ 1.000.000. ¿Cuánto cobras?", listOf("US$ 600.000", "US$ 1.000.000"), 0),
     ),
     TutorialPage(
-        "Negociar y las reglas",
+        "Negociar", "CHISME",
         listOf(
-            "Fichar es sentarse a negociar: le ofreces al club un pase y al jugador un sueldo, años, una prima y un rol. Cada uno contesta con su temperatura (frío, tibio, caliente) y tienes tres intentos por ventana.",
-            "De dónde vienes pesa: un jugador de otro continente que no conoce tu club pide mucho más que uno de tu país; un club grande o un DT con nombre convencen solos. Con ojeador ves qué pesa antes de ofrecer.",
-            "Cada liga tiene sus reglas: cuántos jugadores se inscriben, cuántos extranjeros, la masa salarial que permite y el tope de gasto de la temporada. Están en MERCADO. Todo el dinero del juego es en dólares (US$).",
-            "Si ganas una copa, la liga, un torneo corto o el ascenso, lo festejas en pantalla, el club cobra un premio para fichar y el título va a tu vitrina en HISTORIA.",
+            Tip(NewsSprites.BUBBLE, "A la mesa", "Al club le ofreces un pase; al jugador, sueldo, años, prima y rol. Tres intentos por ventana."),
+            Tip(NewsSprites.GLASS, "Lo que pesa", "Alguien de otro continente pide más; un club grande convence solo. El ojeador te lo anticipa."),
+            Tip(NewsSprites.PAPER, "Las reglas de cada liga", "Inscriptos, extranjeros, masa salarial y tope de gasto: están en MERCADO."),
         ),
+        Quiz("¿Cuántas propuestas puedes hacer por un jugador en una ventana?", listOf("Tres", "Las que quieras"), 0),
     ),
     TutorialPage(
-        "Temporada, copas y ofertas",
+        "Títulos y ofertas", "TITULO",
         listOf(
-            "Los clubes reales juegan su copa local y, si clasifican, una continental. En LIGA ves cómo va todo: la tabla se pinta con colores suaves según la copa, el ascenso o el descenso de cada puesto.",
-            "Al terminar la temporada la dirigencia revisa el objetivo. Si tu contrato vence, te ofrecen renovar (o no). Si hiciste una gran campaña, llaman clubes más grandes.",
-            "A mitad de temporada también hay revisión: muy abajo y sin confianza, te echan; muy arriba, te tientan. ¡Suerte!",
+            Tip(NewsSprites.TROPHY, "A la vitrina", "Copa, liga, torneo corto o ascenso: lo festejas, el club cobra un premio y va a tu vitrina en HISTORIA."),
+            Tip(NewsSprites.STAR, "Noches grandes", "Una clasificación o un clásico salen en la tapa del diario."),
+            Tip(NewsSprites.PAPER, "Fin de temporada", "La dirigencia revisa el objetivo y tu contrato. Una gran campaña atrae a clubes más grandes."),
+            Tip(NewsSprites.CROSS, "A mitad de año", "También hay revisión: muy abajo te echan; muy arriba te tientan."),
         ),
+        Quiz("Ganaste una copa. ¿Adónde va?", listOf("A tu vitrina", "Al depósito"), 0),
     ),
 )
+
+/** Lo que se dice al acertar la pregunta rápida (una al azar). */
+private val PRAISE = listOf("¡Golazo!", "¡Bien ahí!", "¡Exacto!", "¡De primera!")
 
 /**
  * Lo primero que se ve al crear un jugador: una ventana con las estadísticas que te tocaron, la pregunta de si quieres
@@ -201,31 +245,192 @@ fun IntroScreen(vm: GameViewModel) {
     val step = vm.introStep
     val pages = if (c.isManager) DT_TUTORIAL else TUTORIAL
     BackHandler { if (step > 2) vm.introStep = step - 1 else if (step == 2 && vm.introFromHub) vm.finishIntro() }
+    if (step >= 2) {
+        Tutorial(vm, pages, step)
+        return
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(18.dp)) {
-        when {
-            step == 0 -> if (c.isManager) ManagerWindow(vm) else StatsWindow(vm)
-            step == 1 -> AskTutorial(vm, pages.size)
-            else -> {
-                val page = pages[(step - 2).coerceIn(0, pages.lastIndex)]
-                val last = step - 2 == pages.lastIndex
-                SectionLabel("Tutorial · ${step - 1} de ${pages.size}")
-                Vspace(4.dp)
-                Text(up(page.title), style = T.Display.copy(fontSize = 40.sp, lineHeight = 42.sp, color = C.Lime))
-                Vspace(14.dp)
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    page.lines.forEach { line ->
-                        Panel(Modifier.padding(bottom = 10.dp), padding = 12.dp) { Text(line, style = T.Body) }
+        if (step == 0) {
+            if (c.isManager) ManagerWindow(vm) else StatsWindow(vm)
+        } else {
+            AskTutorial(vm, pages.size)
+        }
+    }
+}
+
+/**
+ * Las páginas del tutorial: un dibujo arriba, consejos cortos que entran de a uno y una pregunta rápida para jugar. Se
+ * pasa con los botones o deslizando.
+ */
+@Composable
+private fun Tutorial(vm: GameViewModel, pages: List<TutorialPage>, step: Int) {
+    val c = vm.career ?: return
+    val index = (step - 2).coerceIn(0, pages.lastIndex)
+    val last = index == pages.lastIndex
+    val fx = rememberFx(withCountdown = false, seed = 11L)
+    var forward by remember { mutableStateOf(true) }
+    fun go(to: Int) {
+        if (to < 0) return
+        if (to > pages.lastIndex) {
+            vm.finishIntro()
+            return
+        }
+        forward = to > index
+        GameAudio.play(Sfx.WHOOSH)
+        vm.introStep = to + 2
+    }
+    FxHost(fx, Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(16.dp)
+                .pointerInput(index) {
+                    var drag = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = { if (drag < -90f) go(index + 1) else if (drag > 90f) go(index - 1) },
+                    ) { _, dx -> drag += dx }
+                },
+        ) {
+            // Barra de avance: un tramo por página.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    pages.indices.forEach { i ->
+                        Box(Modifier.weight(1f).height(6.dp).clip(PxShape).background(if (i <= index) C.Lime else C.Surface2))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (step > 2) SecondaryButton("Atrás") { vm.introStep = step - 1 }
-                    PrimaryButton(if (last) "¡A jugar!" else "Siguiente", Modifier.weight(1f)) {
-                        if (last) vm.finishIntro() else vm.introStep = step + 1
-                    }
-                }
-                Vspace(8.dp)
-                SecondaryButton("Saltar el tutorial", Modifier.fillMaxWidth(), onClick = vm::finishIntro)
+                Hspace(12.dp)
+                Text("Saltar ›", style = T.Body.copy(color = C.Muted), modifier = Modifier.tapClickable(onClick = vm::finishIntro).padding(4.dp))
             }
+            Vspace(10.dp)
+            AnimatedContent(
+                targetState = index,
+                transitionSpec = {
+                    val dir = if (forward) 1 else -1
+                    (slideInHorizontally(tween(280)) { w -> w * dir } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(280)) { w -> -w * dir } + fadeOut(tween(180)))
+                },
+                modifier = Modifier.weight(1f),
+                label = "tutorial",
+            ) { i -> TutorialPageView(c, pages[i], i, pages.size, fx) }
+            Vspace(10.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (index > 0) SecondaryButton("‹") { go(index - 1) }
+                PrimaryButton(if (last) "¡A jugar!" else "Siguiente ›", Modifier.weight(1f)) { go(index + 1) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TutorialPageView(c: com.goalfromme.model.Career, page: TutorialPage, index: Int, total: Int, fx: Fx) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Box(Modifier.fillMaxWidth()) {
+            NewsArt(page.art, Color(c.club.primary), Color(c.club.secondary), index * 977 + 13, Modifier.fillMaxWidth().clip(PxShape))
+            Box(Modifier.align(Alignment.TopStart).padding(8.dp).clip(PxShape).background(C.Amber).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Text("${index + 1} / $total", style = T.Label.copy(fontSize = 8.sp, color = C.Ink))
+            }
+        }
+        Vspace(8.dp)
+        Text(up(page.title), style = T.Display.copy(fontSize = 40.sp, lineHeight = 42.sp, color = C.Lime))
+        Vspace(8.dp)
+        page.tips.forEachIndexed { i, tip -> TipRow(tip, i) }
+        Vspace(6.dp)
+        QuizCard(page.quiz, fx)
+    }
+}
+
+/** Un consejo que entra deslizándose, un poco después del anterior. */
+@Composable
+private fun TipRow(tip: Tip, order: Int) {
+    val show = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(120L + order * 170L)
+        show.animateTo(1f, spring(dampingRatio = .65f, stiffness = Spring.StiffnessMediumLow))
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .graphicsLayer {
+                alpha = show.value.coerceIn(0f, 1f)
+                translationX = (1f - show.value) * 160f
+            }
+            .clip(PxShape)
+            .background(C.Surface)
+            .border(2.dp, C.Line, PxShape)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(PxShape).background(C.Bg).padding(6.dp), contentAlignment = Alignment.Center) {
+            PixelIcon(tip.icon, Modifier.fillMaxWidth())
+        }
+        Hspace(12.dp)
+        Column(Modifier.weight(1f)) {
+            Text(tip.head, style = T.Title.copy(fontSize = 22.sp, lineHeight = 24.sp, color = C.Lime))
+            Text(tip.text, style = T.Small.copy(color = C.Text))
+        }
+    }
+}
+
+/** La pregunta rápida: se toca una respuesta y el juego festeja (o muestra cuál era). No hace falta contestarla para seguir. */
+@Composable
+private fun QuizCard(q: Quiz, fx: Fx) {
+    var picked by remember { mutableStateOf<Int?>(null) }
+    val praise = remember { PRAISE.random() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(PxShape)
+            .background(C.Surface)
+            .border(3.dp, C.Amber, PxShape)
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelIcon(NewsSprites.BUBBLE, Modifier.size(24.dp))
+            Hspace(8.dp)
+            SectionLabel("Pregunta rápida")
+        }
+        Vspace(6.dp)
+        Text(q.question, style = T.Title.copy(fontSize = 22.sp, lineHeight = 24.sp))
+        Vspace(8.dp)
+        q.options.forEachIndexed { i, o ->
+            val p = picked
+            val right = i == q.right
+            val bg = when {
+                p == null -> C.Bg
+                right -> C.Lime
+                i == p -> C.Red
+                else -> C.Bg
+            }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(PxShape)
+                    .background(bg)
+                    .border(2.dp, if (p == null) C.Line else bg, PxShape)
+                    .tapClickable(enabled = p == null) {
+                        picked = i
+                        if (right) {
+                            GameAudio.play(Sfx.PERFECT)
+                            fx.confetti(45)
+                        } else {
+                            GameAudio.play(Sfx.BAD)
+                            fx.shake(.5f)
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+            ) {
+                Text(o, style = T.Body.copy(color = if (p != null && (right || i == p)) C.Ink else C.Text))
+            }
+        }
+        picked?.let { p ->
+            Text(
+                if (p == q.right) praise else "Casi. Era: ${q.options[q.right]}",
+                style = T.Title.copy(color = if (p == q.right) C.Lime else C.Amber),
+            )
         }
     }
 }
@@ -362,11 +567,11 @@ private fun ColumnScope.AskTutorial(vm: GameViewModel, pages: Int) {
         Vspace(12.dp)
         Text(
             if (manager) {
-                "Son $pages pantallas cortas con lo fundamental: la dirigencia, los entrenamientos del plantel, el once y la táctica, " +
-                    "cómo se dirige un partido, el mercado y las ofertas. Después lo puedes volver a ver desde la pestaña Equipo."
+                "Son $pages pantallas cortas, con dibujos y una pregunta rápida en cada una: la dirigencia, el plantel, la táctica, " +
+                    "los partidos y el mercado. Después lo puedes volver a ver desde la pestaña Equipo."
             } else {
-                "Son $pages pantallas cortas con lo fundamental: cómo entrenas, cómo se juegan los partidos, " +
-                    "cómo ganarte el puesto, el dinero y las copas. Después lo puedes volver a ver desde la pestaña Jugador."
+                "Son $pages pantallas cortas, con dibujos y una pregunta rápida en cada una: cómo entrenas, cómo se juegan los " +
+                    "partidos, cómo ganarte el puesto, el dinero y las copas. Después lo puedes volver a ver desde la pestaña Jugador."
             },
             style = T.Body,
         )

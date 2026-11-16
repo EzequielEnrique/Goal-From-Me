@@ -3,6 +3,7 @@ package com.goalfromme.scene
 import com.goalfromme.model.Attr
 import com.goalfromme.model.Appearance
 import com.goalfromme.model.Trait
+import kotlinx.serialization.Serializable
 
 enum class SceneType(val label: String, val defensive: Boolean = false) {
     BREAKAWAY("Mano a mano"),
@@ -122,6 +123,8 @@ data class SceneSpec(
     val stylePressure: Float,
 )
 
+/** Se puede guardar: es lo que se anota de cada jugada para poder retomar un partido (ver `engine/LiveMatch.kt`). */
+@Serializable
 data class SceneResult(
     val type: SceneType,
     val minute: Int,

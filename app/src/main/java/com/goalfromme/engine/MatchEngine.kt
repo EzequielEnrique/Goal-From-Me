@@ -13,16 +13,19 @@ import com.goalfromme.scene.SceneResult
 import com.goalfromme.scene.SceneSpec
 import com.goalfromme.scene.SceneType
 import kotlin.math.exp
+import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
 enum class FeedKind { INFO, WHISTLE, GOAL_MINE, GOAL_OPP, MY_GOOD, MY_BAD, MY_BIG, CARD, SUB }
 
 /** [mine]: lo hizo tu personaje (tu gol, tu asistencia, tu cambio, tu tarjeta). Es lo único que se resalta en el relato. */
+@Serializable
 data class FeedItem(val label: String, val text: String, val kind: FeedKind, val delta: Float? = null, val mine: Boolean = false) {
     val highlight get() = mine || kind == FeedKind.MY_GOOD || kind == FeedKind.MY_BAD || kind == FeedKind.MY_BIG
 }
 
 /** Cada cosa que hizo tu jugador en el partido: lo que se revisa al final. */
+@Serializable
 data class MyPlay(
     val label: String,
     val text: String,
@@ -137,6 +140,22 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
     private val remainingOccasions = script.occasions.toMutableList()
     private var halftimeShown = false
 
+    // ---- el registro para poder retomar el partido (ver `LiveMatch.kt`)
+    /** Cuántas veces se llamó a [tick]. */
+    var ticks = 0
+        private set
+    private val steps = mutableListOf<MatchStep>()
+    /** La jugada que se ofreció y todavía no se jugó (si se cierra el juego en plena jugada, se vuelve a ella). */
+    var pendingOccasion: SceneSpec? = null
+        private set
+    /** La charla del entretiempo mientras se está en el vestuario. */
+    var halftimeNote: String? = null
+        private set
+    /** Se llama después de cada minuto y de cada jugada: el juego aprovecha para guardar por dónde va. */
+    var onChange: (() -> Unit)? = null
+
+    fun journal(): List<MatchStep> = steps.toList()
+
     // Estado visual del minipartido.
     var ballX = .5f
         private set
@@ -173,6 +192,62 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
 
     /** Avanza un minuto de partido. */
     fun tick(): Tick {
+        val t = advance()
+        ticks++
+        pendingOccasion = t.occasion
+        if (!t.halftime) halftimeNote = null
+        onChange?.invoke()
+        return t
+    }
+
+    /**
+     * Rehace el partido hasta donde había quedado: [target] ticks, con las jugadas de [journal] en su lugar. Como todo sale de
+     * la misma semilla, queda igual que antes de cerrar el juego. Devuelve lo que estaba en pantalla en ese momento.
+     */
+    fun replay(target: Int, journal: List<MatchStep>): MatchResume {
+        val listener = onChange
+        onChange = null
+        var i = 0
+        while (true) {
+            while (i < journal.size && journal[i].at <= ticks) {
+                journal[i].scene?.let { applyScene(it) }
+                i++
+            }
+            if (ticks >= target) break
+            if (tick().halftime) halftimeTalk()
+        }
+        onChange = listener
+        return MatchResume(pendingOccasion, halftimeNote)
+    }
+
+    /**
+     * Pone el relato tal como se veía antes de cerrar el juego. Rehacer el partido da los mismos hechos, pero el narrador
+     * evita repetir frases con una memoria de todo el juego, así que la redacción puede cambiar.
+     */
+    fun restoreText(savedFeed: List<FeedItem>, savedPlays: List<MyPlay>, savedHalftime: String? = null) {
+        if (halftimeNote != null && savedHalftime != null) halftimeNote = savedHalftime
+        if (savedFeed.size == feed.size) { feed.clear(); feed.addAll(savedFeed) }
+        if (savedPlays.size == plays.size) { plays.clear(); plays.addAll(savedPlays) }
+    }
+
+    /**
+     * Abandonar el partido: se da por perdido 3-0 (o por más, si ya ibas perdiendo por más). Tus goles y asistencias no
+     * cuentan y la nota no pasa de 5.
+     */
+    fun forfeit() {
+        if (ended) return
+        val (m, o) = LiveMatches.forfeitScore(oppGoals)
+        myGoals = m
+        oppGoals = o
+        line.goals = 0
+        line.assists = 0
+        rating = rating.coerceAtMost(5f)
+        ended = true
+        pendingOccasion = null
+        push(FeedItem(clock, "Abandonaste el partido: se da por perdido $m-$o.", FeedKind.WHISTLE))
+    }
+
+    private fun advance(): Tick {
         if (ended) return Tick(ended = true)
 
         // Descuentos y final de cada tiempo.
@@ -373,6 +448,8 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
 
     /** Vuelve de una cinemática y sus consecuencias entran al partido. */
     fun applyScene(result: SceneResult) {
+        steps += MatchStep(ticks, MatchStep.SCENE, scene = result)
+        pendingOccasion = null
         val label = clock
         rating += result.ratingDelta
         line.shots += result.shots
@@ -417,13 +494,14 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
         if (result.yellowCard) giveYellow(label)
         result.followUp?.let { queuedScene = it }
         mySpotlight = 1f
+        onChange?.invoke()
     }
 
     fun halftimeTalk(): String {
         push(FeedItem("46'", "Arranca el segundo tiempo.", FeedKind.WHISTLE))
         val trailing = myGoals < oppGoals
         val leading = myGoals > oppGoals
-        return Narrator.halftime(rng, trailing, leading, player.callName, rating, onPitch)
+        return Narrator.halftime(rng, trailing, leading, player.callName, rating, onPitch).also { halftimeNote = it }
     }
 
     fun finishReport(): MatchReport {

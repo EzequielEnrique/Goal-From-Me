@@ -39,7 +39,7 @@ private val es = Locale("es")
 private fun n(v: Int): String = NumberFormat.getIntegerInstance(es).format(v)
 
 /** Importes cortos para las casillas de la racha: 30, 1,2K, 12K. */
-private fun compact(v: Long): String = when {
+internal fun compact(v: Long): String = when {
     v >= 1_000_000 -> String.format(es, "%.1fM", v / 1_000_000.0)
     v >= 10_000 -> "${v / 1000}K"
     v >= 1_000 -> String.format(es, "%.1fK", v / 1000.0)
