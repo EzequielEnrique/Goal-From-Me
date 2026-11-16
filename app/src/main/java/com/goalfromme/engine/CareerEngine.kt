@@ -142,8 +142,12 @@ object CareerEngine {
         if (c.seasonDay % 7 == 0) c = c.copy(weekFocus = emptyMap())
         if (c.isPayday && !c.freeAgent) c = c.copy(money = c.money + c.contract.monthlyWage)
 
-        // A mitad de temporada abre el mercado de invierno: rescisiones, cesiones y ofertas.
-        if (c.seasonDay == MID_SEASON_DAY && !c.retired) c = midSeasonMarket(c)
+        // A mitad de temporada abre el mercado de invierno: rescisiones, cesiones y ofertas (y los demás clubes también se mueven).
+        if (c.seasonDay == MID_SEASON_DAY && !c.retired) c = midSeasonMarket(SquadMarket.winter(c, dayRng(c, 811L), keep = c.clubId))
+
+        // El diario: el resumen de los lunes y, algunos días, chismes y rumores.
+        if (c.seasonDay % 7 == 0) c = WorldNews.weekly(c)
+        c = WorldNews.daily(c)
 
         // Terminó la temporada: mercado y balance.
         if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = closeSeason(c)
@@ -332,6 +336,7 @@ object CareerEngine {
         )
 
         c = logMatchMilestones(c, rep, objectiveNote)
+        c = WorldNews.playerMatch(c, c.clubById(script.oppId), rep.myGoals, rep.oppGoals, rep.line.goals, rep.line.assists, rep.rating, rep.minutes, rep.red)
         if (played) {
             if (rep.myGoals > rep.oppGoals) c = Metrics.bump(c, Metrics.WINS)
             if (rep.oppGoals == 0) c = Metrics.bump(c, Metrics.CLEAN_SHEETS)
@@ -492,7 +497,7 @@ object CareerEngine {
             val rounds = lg.rounds.toMutableList().also { it[round - 1] = played }
             lg.copy(rounds = rounds, table = updateTable(lg.table, played))
         }
-        return c0.copy(leagues = leagues)
+        return WorldNews.round(c0.copy(leagues = leagues), round)
     }
 
     private fun updateTable(table: List<TableRow>, fixtures: List<Fixture>): List<TableRow> {
@@ -790,7 +795,11 @@ object CareerEngine {
         }
     }
 
-    fun acceptOffer(c: Career, offer: TransferOffer): Career {
+    /** Firmas una oferta (pase, cesión o renovación). El diario lo cuenta. */
+    fun acceptOffer(c: Career, offer: TransferOffer): Career =
+        WorldNews.playerMove(signOffer(c, offer), c.clubById(offer.clubId), loan = offer.loan, renewal = offer.renewal)
+
+    private fun signOffer(c: Career, offer: TransferOffer): Career {
         if (offer.midSeason) return moveMidSeason(c, offer).let { if (offer.loan) it else Metrics.bump(it, Metrics.TRANSFERS) }
         val club = c.clubById(offer.clubId)
         if (offer.renewal) {

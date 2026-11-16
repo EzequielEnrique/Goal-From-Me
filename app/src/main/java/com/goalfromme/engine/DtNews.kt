@@ -3,28 +3,19 @@ package com.goalfromme.engine
 import com.goalfromme.model.Career
 import com.goalfromme.model.Club
 import com.goalfromme.model.DtPlayer
-import com.goalfromme.model.NewsLine
 import com.goalfromme.model.Trophy
 import kotlin.random.Random
 
 /**
- * La prensa del juego para el DT: titulares cortos que escribe el propio juego con lo que pasa (resultados, fichajes,
- * rumores, títulos, la dirigencia). No usa Internet: eso es `data/NewsFeed`. Las notas se guardan en
- * `ManagerState.news` (las últimas [MAX]) y se muestran en HOY.
+ * La prensa del juego sobre el DT y su club: resultados, fichajes, rumores, títulos, la dirigencia. Escribe en el diario
+ * común de la partida (`WorldNews`, en `Career.news`), junto con lo que pasa en el resto del mundo.
  */
 object DtNews {
-    const val MAX = 40
-
-    private val OUTLETS = listOf("Diario Deportivo", "Radio Pampa", "El Tablón Digital", "Fútbol al Día", "Mundo Pelota", "Sportcast", "La Cancha FM", "Canal 7 Deportes")
-
     private fun rng(c: Career, salt: Long) = Random(c.seed xor (c.day.toLong() * 6151L) xor salt)
 
-    private fun push(c: Career, title: String, text: String, kind: String, salt: Long = 0L): Career {
-        val dt = c.dt ?: return c
-        val outlet = OUTLETS[rng(c, salt + 11L).nextInt(OUTLETS.size)]
-        val line = NewsLine(c.day, outlet, title, text, kind)
-        return c.copy(dt = dt.copy(news = (dt.news + line).takeLast(MAX)))
-    }
+    /** Las notas del DT van al diario común; siempre sobre tu club. */
+    private fun push(c: Career, title: String, text: String, kind: String, salt: Long = 0L): Career =
+        if (c.dt == null) c else WorldNews.push(c, title, text, kind, salt, c.clubId)
 
     // ------------------------------------------------------------ partidos
 
@@ -143,26 +134,5 @@ object DtNews {
         val title = if (met) listOf("Objetivo cumplido en ${c.club.short}", "Temporada aprobada para ${c.player.lastName}").random(r)
         else listOf("Temporada para el olvido en ${c.club.short}", "${c.player.lastName}, bajo la lupa").random(r)
         return push(c, title, "${c.club.name} terminó ${pos}º. El objetivo era ${c.dt?.objective?.lowercase()}.", "DIRIGENCIA", 95L)
-    }
-
-    // ------------------------------------------------------------ la semana
-
-    /** Cada lunes: cómo está la liga y quién es tu goleador. */
-    fun weekly(c: Career): Career {
-        val dt = c.dt ?: return c
-        if (c.isOffSeason) return c
-        val table = CareerEngine.sortedTable(c.league)
-        if (table.firstOrNull()?.played == 0) return c
-        val r = rng(c, 96L)
-        val leader = c.clubById(table.first().clubId)
-        val pos = table.indexOfFirst { it.clubId == c.clubId } + 1
-        val scorer = dt.squad.maxByOrNull { it.goals }
-        val mine = if (pos == 1) "${c.club.name} manda con ${table.first().points} puntos." else "${c.club.name} está ${pos}º, a ${table.first().points - table[pos - 1].points} del líder."
-        val goals = scorer?.takeIf { it.goals > 0 }?.let { " Goleador de ${c.club.short}: ${it.short} (${it.goals})." } ?: ""
-        val title = when {
-            pos == 1 -> listOf("${c.club.short} arriba de todos", "Semana ${c.week}: ${c.club.short} líder").random(r)
-            else -> listOf("Así va la ${c.league.name}", "${leader.short} manda; ${c.club.short}, ${pos}º").random(r)
-        }
-        return push(c, title, "$mine$goals", "LIGA", 96L)
     }
 }

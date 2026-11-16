@@ -48,8 +48,6 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.serialization.json)
     implementation(libs.work.runtime)
-    implementation(libs.coil.compose)
-    implementation(libs.coil.network)
     debugImplementation(libs.compose.tooling)
     testImplementation(libs.junit)
 }

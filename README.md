@@ -77,7 +77,7 @@ gestos; para salir peor parado hay que hacerlo mal de verdad.
   solo con texto. Al abrir la app se borran sus ajustes viejos, la clave de Google Cloud que se hubiera guardado y su caché.
 - **Relato en pantalla**: todo en el mismo color; sólo se resalta (fondo y barra lateral) lo que hace tu personaje: tu gol, tu
   asistencia, tus jugadas, tu cambio, tus tarjetas.
-- **Ajustes** (la tuerca del título y del menú): idioma y volumen de música y de efectos. También están ahí las noticias y las notificaciones.
+- **Ajustes** (la tuerca del título y del menú): idioma y volumen de música y de efectos. También están ahí los planteles reales y las notificaciones.
 - Al terminar el partido el árbitro corre a la pelota, pita con el brazo en alto y el tablero queda quieto.
 - Los sonidos y la música son propios y se generan con `python3 tools/make_sounds.py` (necesita numpy); escribe los
   WAV en `app/src/main/res/raw/`. Las notas, el tempo y cada efecto se editan en ese script. Los efectos de los gestos y los minijuegos
@@ -138,21 +138,17 @@ Todo se guarda en la partida (`Career.achievements`, `Career.counters`, `Career.
 [`docs/logros.md`](docs/logros.md). Cuando existan, se pegan los ids en `PlayGames.PLAY_IDS` (`data/PlayGames.kt`) y se conecta el
 SDK escribiendo un `AchievementSink`; el juego ya llama a `PlayGames.sync` cada vez que cambia la partida. Hoy no hace nada.
 
-### Noticias del fútbol
+### El diario
 
-Una tarjeta en la pestaña **HOY** muestra el último titular con su foto y lleva a la pantalla **Noticias** (`ui/NewsScreen.kt`): notas con
-foto, medio y hora de los últimos fichajes y novedades de los futbolistas, con un filtro «Fichajes». Tocar una nota abre el sitio del medio.
+Las noticias las escribe el propio juego con lo que pasa en la partida, en las dos historias (jugador y DT). No usan Internet.
+Una tarjeta en la pestaña **HOY** muestra los últimos titulares y lleva a **El diario** (`ui/NewsScreen.kt`), con filtros (mercado,
+chismes y rumores, partidos, tu club). Cada nota trae un dibujito en pixel art con los colores del club.
 
-- **Fuentes** (`data/NewsFeed.kt`, lista `SOURCES`): feeds RSS públicos. En español, Mundo Deportivo (fichajes y fútbol), Marca y Olé; en inglés,
-  Sky Sports (Transfer Centre y fútbol), BBC Sport y The Guardian. Se usa el idioma elegido en el juego. Si un medio cambia o cierra su feed,
-  esa fuente deja de aparecer y las demás siguen; para sumar o quitar medios se edita la lista.
-- De cada nota se muestra solo lo que el feed publica para eso (titular, resumen corto y foto de portada) con el nombre del medio y el enlace.
-  Las fotos se cargan con Coil y, donde el medio lo permite, se pide una versión más liviana (BBC y Sky Sports).
-- **Fichajes**: los feeds de mercado de pases cuentan todos; en los demás se detectan por palabras (`looksLikeTransfer`).
-- **Sin conexión**: la última tanda queda guardada (`news_<idioma>.json`) y no se vuelve a pedir antes de 15 minutos salvo con «Actualizar».
-  En Ajustes se pueden apagar las noticias por Internet.
-- Prueba con Internet de verdad (apagada por defecto): `NEWS_LIVE=1 ./gradlew :app:testDebugUnitTest --tests "*NewsTest.liveFeedsStillParse"`
-  deja en `app/build/news-live-report.txt` cuántas notas y fotos trajo cada fuente.
+- **Qué cuenta** (`engine/WorldNews.kt`): los pases, préstamos y retiros de los demás clubes (en la pretemporada y en el mercado de
+  invierno, `SquadMarket.offseason` y `SquadMarket.winter`), las goleadas y batacazos de cada fecha, el resumen de los lunes, chismes y
+  rumores de vestuario de los clubes de tu liga y lo tuyo (tus goles, tus pases y cesiones). El DT suma lo de `engine/DtNews.kt`.
+- Las notas se guardan en `Career.news` (las últimas 60). El azar sale de la semilla de la partida: la misma partida escribe las mismas notas.
+- Los clubes inventados guardan su plantel la primera vez que hay mercado (`SquadMarket.ensureSquads`), así también se mueven y salen en el diario.
 
 ### Notificaciones (opcionales)
 
@@ -211,8 +207,8 @@ lo que cuenta es el plantel, la táctica y lo que decides.
 - **Festejos y vitrina**: ganar una copa, la liga, un torneo corto (Apertura/Clausura) o el ascenso se festeja en
   pantalla (papelitos, la copa, tu DT con la camiseta del club), el club cobra un premio para fichar y el título queda
   en la vitrina de HISTORIA.
-- **La prensa**: en HOY hay un diario con los titulares que el propio juego escribe sobre tu equipo: resultados,
-  fichajes, rumores de despido, títulos, cómo va la liga cada semana. Es aparte de las noticias reales de Internet.
+- **La prensa**: lo que pasa con tu equipo (resultados, fichajes, rumores de despido, títulos) sale en El diario, junto
+  con el mercado, los chismes y los resultados del resto de la liga.
 - **Ficha de jugador**: al tocar a cualquier jugador (del mercado, del plantel o del banco) se abre su ficha con
   estrellas en vez de números: nivel global (1 a 5, de a media; la escala es la misma para todo el mundo, así que un
   jugador de un club chico anda por 1½–2½ y uno de la Premier por 4–5), potencial según la edad, forma de jugar

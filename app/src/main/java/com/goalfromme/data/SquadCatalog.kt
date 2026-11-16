@@ -109,23 +109,13 @@ object NetPrefs {
     var squadsOnline by androidx.compose.runtime.mutableStateOf(true)
         private set
 
-    /** Noticias de fútbol desde Internet. Apagado, solo se ven las últimas que se guardaron. */
-    var newsOnline by androidx.compose.runtime.mutableStateOf(true)
-        private set
-
     fun init(context: Context) {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         squadsOnline = p.getBoolean("squadsOnline", true)
-        newsOnline = p.getBoolean("newsOnline", true)
     }
 
     fun changeSquadsOnline(context: Context, on: Boolean) {
         squadsOnline = on
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("squadsOnline", on).apply()
-    }
-
-    fun changeNewsOnline(context: Context, on: Boolean) {
-        newsOnline = on
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("newsOnline", on).apply()
     }
 }

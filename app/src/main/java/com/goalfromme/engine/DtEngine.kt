@@ -165,14 +165,18 @@ object DtEngine {
             budget = old?.budget ?: budgetFor(club),
             clubsManaged = old?.clubsManaged?.ifEmpty { listOf(club.id) } ?: listOf(club.id),
             trophies = old?.trophies.orEmpty(),
-            news = old?.news.orEmpty(),
             spentThisSeason = old?.spentThisSeason ?: 0L,
         )
         return syncClubSquad(withWages(c0.copy(mode = com.goalfromme.model.CareerMode.DT, dt = dt)))
     }
 
     /** Lo que hay que arreglar en una partida del DT guardada con una versión anterior (sueldos, países). */
-    fun migrate(c: Career): Career = if (c.isManager) withWages(c) else c
+    fun migrate(c0: Career): Career {
+        // Los titulares del DT ahora viven en el diario común (`Career.news`).
+        val old = c0.dt?.news.orEmpty()
+        val c = if (old.isNotEmpty()) c0.copy(news = (old + c0.news).sortedBy { it.day }.takeLast(WorldNews.MAX), dt = c0.dt!!.copy(news = emptyList())) else c0
+        return if (c.isManager) withWages(c) else c
+    }
 
     /** El plantel para dirigir: el real si lo hay, y si no uno inventado del tamaño justo. */
     fun buildSquad(club: Club, rng: Random): List<DtPlayer> {
@@ -242,8 +246,36 @@ object DtEngine {
 
     fun setTactics(c: Career, t: Tactics): Career {
         val dt = c.dt ?: return c
-        val starters = if (t.formation != dt.tactics.formation) autoStarters(dt.squad, t.formation) else dt.starters
+        val starters = if (t.formation != dt.tactics.formation) refitStarters(dt.squad, dt.starters, t.formation) else dt.starters
         return c.copy(dt = dt.copy(tactics = t, starters = starters))
+    }
+
+    /**
+     * El once para otra formación sin desarmar el que elegiste: cada línea se llena primero con tus titulares de esa
+     * línea (los mejores, si sobran) y lo que falta, con los mejores disponibles del banco; si no hay, de la línea vecina.
+     */
+    fun refitStarters(squad: List<DtPlayer>, current: List<String>, formation: Formation): List<String> {
+        val mine = current.toSet()
+        val taken = HashSet<String>()
+        fun pick(line: Int, n: Int): List<String> {
+            val pool = squad.filter { it.available && it.name !in taken }
+            val first = pool.filter { it.line == line }
+                .sortedWith(compareBy<DtPlayer> { it.name !in mine }.thenByDescending { it.skill }).take(n)
+            first.forEach { taken.add(it.name) }
+            if (first.size == n) return first.map { it.name }
+            val fill = pool.filter { it.name !in taken && it.line != 0 }
+                .sortedWith(compareBy<DtPlayer> { kotlin.math.abs(it.line - line) }.thenBy { it.name !in mine }.thenByDescending { it.skill })
+                .take(n - first.size)
+            fill.forEach { taken.add(it.name) }
+            return first.map { it.name } + fill.map { it.name }
+        }
+        return pick(0, 1) + pick(1, formation.def) + pick(2, formation.mid) + pick(3, formation.att)
+    }
+
+    /** Cuánto atacaría y defendería tu once con otra táctica (para mostrar el efecto antes de elegirla). */
+    fun strengthWith(c: Career, t: Tactics): Strength {
+        val dt = c.dt ?: return Strength(c.club.attack, c.club.defense)
+        return strengthToday(c.copy(dt = dt.copy(tactics = t, starters = if (t.formation != dt.tactics.formation) refitStarters(dt.squad, dt.starters, t.formation) else dt.starters)))
     }
 
     /** Saca a [out] del once y pone a [inName] en su lugar (y en su mismo orden). */
@@ -428,7 +460,7 @@ object DtEngine {
             day = c.day + 1,
             player = c.player.copy(ageDays = DT_START_AGE_DAYS + ((c.day + 1) * 365L / SEASON_DAYS).toInt()),
         )
-        if (c.seasonDay % 7 == 0) c = DtNews.weekly(c.copy(dt = c.dt!!.copy(weekPlans = emptyMap())))
+        if (c.seasonDay % 7 == 0) c = WorldNews.weekly(c.copy(dt = c.dt!!.copy(weekPlans = emptyMap())))
         if (c.isPayday && !c.freeAgent) {
             c = c.copy(money = c.money + c.contract.monthlyWage)
             // El club paga los sueldos del plantel; si la masa salarial supera lo que permite la liga, la dirigencia se enoja.
@@ -438,7 +470,8 @@ object DtEngine {
                 .addDiary("Masa salarial excedida", "Los sueldos del plantel (${Economy.fmt(bill)} por mes) superan el tope de la liga (${Economy.fmt(cap)}). La dirigencia pide que vendas.", DiaryKind.MERCADO)
         }
         if (!c.retired && !c.dt!!.sacked && (c.seasonDay == CareerEngine.MID_SEASON_DAY || c.seasonDay == ROUNDS_PER_SEASON * 7)) c = DtNews.windowOpen(c)
-        if (c.seasonDay == CareerEngine.MID_SEASON_DAY && !c.retired) c = midSeasonReview(c)
+        if (c.seasonDay == CareerEngine.MID_SEASON_DAY && !c.retired) c = midSeasonReview(SquadMarket.winter(c, CareerEngine.dayRng(c, 811L), keep = c.clubId))
+        c = WorldNews.daily(c)
         if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = closeSeason(c)
         if (c.day % SEASON_DAYS == 0 && c.day > 0) c = startNewSeason(c)
         if (!c.retired && c.pendingEvent == null && !c.hasMatchToday && c.pendingOffers.isEmpty()) {

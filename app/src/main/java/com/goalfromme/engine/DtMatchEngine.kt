@@ -477,6 +477,38 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
         push(FeedItem(clock, "Cambio desde el banco: ${t.formation.label}, ${t.mentality.label.lowercase()}, presión ${t.pressing.label.lowercase()}." + if (changedShape) " El equipo se reacomoda." else "", FeedKind.MY_BIG, mine = true), remember = true)
     }
 
+    /** Cuánto atacaría y defendería el equipo que está en cancha con otra táctica (sin contar el tiempo de adaptación). */
+    fun previewStrength(t: Tactics): DtEngine.Strength {
+        val xi = lineup
+        if (xi.isEmpty()) return DtEngine.Strength(25f, 25f)
+        return DtEngine.strength(xi.map { it.line }, xi.map { it.effective() }, t, dt.philosophy, dt.cohesion, gkBonus)
+    }
+
+    /**
+     * Varios cambios en la misma parada: [pairs] son (sale, entra). Se hacen en orden mientras queden cambios; devuelve
+     * cuántos se hicieron. En el relato sale una sola línea.
+     */
+    fun substituteAll(pairs: List<Pair<String, String>>): Int {
+        if (pairs.size == 1) return if (substitute(pairs[0].first, pairs[0].second)) 1 else 0
+        val done = ArrayList<Pair<LivePlayer, LivePlayer>>()
+        for ((o, i) in pairs) {
+            if (subsLeft <= 0 || ended) break
+            val out = lineup.firstOrNull { it.name == o } ?: continue
+            val inn = bench.firstOrNull { it.name == i } ?: continue
+            out.onPitch = false
+            out.subbedOut = true
+            inn.onPitch = true
+            subsLeft--
+            done += out to inn
+        }
+        if (done.isNotEmpty()) {
+            val what = done.joinToString("; ") { (o, i) -> "entra ${i.short} por ${o.short}" }
+            val label = if (done.size == 2) "Doble cambio" else if (done.size == 3) "Triple cambio" else "${done.size} cambios"
+            push(FeedItem(clock, "$label en ${my.short}: $what.", FeedKind.SUB, mine = true), remember = true)
+        }
+        return done.size
+    }
+
     /** Sale [outName], entra [inName]. Devuelve false si no se puede (sin cambios, jugador no disponible…). */
     fun substitute(outName: String, inName: String): Boolean {
         if (subsLeft <= 0 || ended) return false

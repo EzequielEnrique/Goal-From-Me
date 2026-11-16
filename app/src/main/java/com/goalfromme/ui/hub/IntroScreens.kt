@@ -138,14 +138,15 @@ private val DT_TUTORIAL = listOf(
         "El once y la táctica",
         listOf(
             "En EQUIPO armas el once sobre la cancha: tocas un titular y después al suplente que entra en su lugar. Con «Auto» se arma solo con los mejores disponibles.",
-            "Eliges la formación (4-4-2, 4-3-3, 3-5-2…), la mentalidad (defensiva, equilibrada, ofensiva) y la presión (baja, media, alta). La presión alta rinde pero cansa.",
+            "Cada jugador muestra su dorsal (el número de camiseta), su media (lo bueno que es, de 0 a 100) y su energía (la barra: verde descansado, rojo fundido).",
+            "En EQUIPO > Táctica eliges la formación, la mentalidad y la presión, o un plan rápido. Cada opción te muestra cuánto sube o baja el ataque y la defensa de tu once. La presión alta rinde pero cansa.",
             "La cohesión es cuánto se conoce el equipo: sube con los entrenamientos tácticos y los partidos, baja con cada fichaje.",
         ),
     ),
     TutorialPage(
         "Los partidos",
         listOf(
-            "Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios.",
+            "Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios, varios a la vez si quieres.",
             "En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada una rinde distinto según cómo va el partido y el ánimo.",
             "En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.",
             "Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.",

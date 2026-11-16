@@ -55,7 +55,8 @@ object SquadMarket {
      * Pasa un año a todos los planteles con datos y devuelve la carrera con los cambios y una nota en el diario.
      * [keep]: un club que no se toca (el que maneja el DT: su plantel lo lleva `DtEngine`).
      */
-    fun offseason(c: Career, rng: Random, keep: Int = -1): Career {
+    fun offseason(c0: Career, rng: Random, keep: Int = -1): Career {
+        val c = ensureSquads(c0, keep)
         if (c.clubs.none { it.squad.isNotEmpty() && it.id != keep }) return c
         val squads: MutableMap<Int, MutableList<SquadMember>> =
             c.clubs.filter { it.squad.isNotEmpty() && it.id != keep }.associate { it.id to it.squad.toMutableList() }.toMutableMap()
@@ -146,6 +147,74 @@ object SquadMarket {
         return report(c.copy(clubs = newClubs), news)
     }
 
+    /**
+     * Los clubes inventados no tienen plantel guardado (sus jugadores salen de `Roster`, siempre los mismos). Para que
+     * también se muevan en el mercado y salgan en el diario, se guarda su plantel la primera vez: mismos nombres, con edad.
+     * Si un nombre ya lo usa otro jugador de cualquier club, se le da otro (un jugador no puede estar en dos clubes).
+     */
+    internal fun ensureSquads(c: Career, keep: Int = -1): Career {
+        if (c.clubs.none { it.id != keep && it.tier in 0..3 && it.squad.size < 14 }) return c
+        val used = c.clubs.flatMap { cl -> cl.squad.map { RealSquads.fold(it.name) } }.toMutableSet()
+        return c.copy(clubs = c.clubs.map { club ->
+            if (club.id == keep || club.tier !in 0..3 || club.squad.size >= 14) return@map club
+            val r = Random(club.seed xor 0x5A9L)
+            club.copy(squad = Roster.of(club).map { n ->
+                val age = 18 + r.nextInt(16)
+                if (used.add(RealSquads.fold(n.name))) return@map SquadMember(n.name, n.short, n.line, age, n.skill)
+                val firsts = Names.firstFor(club.country)
+                val lasts = Names.lastFor(club.country)
+                var name: String
+                var tries = 0
+                do {
+                    name = "${firsts[r.nextInt(firsts.size)]} ${lasts[r.nextInt(lasts.size)]}"
+                } while (!used.add(RealSquads.fold(name)) && tries++ < 40)
+                SquadMember(name, name.substringAfterLast(' '), n.line, age, n.skill)
+            })
+        })
+    }
+
+    /**
+     * El mercado de invierno (a mitad de temporada): pocos pases y algunos préstamos entre los demás clubes. [keep]: tu
+     * club, que no se toca (lo manejas tú o es donde juegas). Nadie envejece ni se retira.
+     */
+    fun winter(c0: Career, rng: Random, keep: Int): Career {
+        val c = ensureSquads(c0, keep)
+        val squads: MutableMap<Int, MutableList<SquadMember>> =
+            c.clubs.filter { it.squad.isNotEmpty() && it.id != keep }.associate { it.id to it.squad.toMutableList() }.toMutableMap()
+        if (squads.size < 2) return c
+        val news = ArrayList<Move>()
+        val groups = c.clubs.filter { it.id in squads }.groupBy { it.country to (it.tier == Competitions.GUEST_TIER) }
+        for ((_, clubs) in groups) {
+            if (clubs.size < 2) continue
+            for (club in clubs) {
+                val list = squads.getValue(club.id)
+                if (rng.nextFloat() < .55f) {
+                    val m = list.filter { it.loanOf < 0 && it.age in 19..32 }.randomOrNull(rng)
+                    val dest = m?.let { pickDestination(club, it, clubs, rng) }
+                    if (m != null && dest != null && squads.getValue(dest.id).none { RealSquads.fold(it.name) == RealSquads.fold(m.name) } &&
+                        list.count { it.line == m.line } > MIN_BY_LINE[m.line]
+                    ) {
+                        list.remove(m)
+                        squads.getValue(dest.id).add(m)
+                        news += Move(m, club, dest, Move.Kind.TRANSFER)
+                    }
+                }
+                if (rng.nextFloat() < .3f) {
+                    val median = list.map { it.skill }.sorted().getOrElse(list.size / 2) { club.quality }
+                    val m = list.filter { it.loanOf < 0 && it.age <= 22 && it.skill < median - 2f && it.line != 0 }.randomOrNull(rng)
+                    val host = clubs.filter { it.id != club.id && it.quality <= club.quality + 1f }.randomOrNull(rng)
+                    if (m != null && host != null && squads.getValue(host.id).none { RealSquads.fold(it.name) == RealSquads.fold(m.name) }) {
+                        list.remove(m)
+                        squads.getValue(host.id).add(m.copy(loanOf = club.id))
+                        news += Move(m, club, host, Move.Kind.LOAN)
+                    }
+                }
+            }
+        }
+        val newClubs = c.clubs.map { club -> squads[club.id]?.let { club.copy(squad = it.toList()) } ?: club }
+        return WorldNews.market(c.copy(clubs = newClubs), news, winter = true)
+    }
+
     /** Un club destino: los de nivel parecido al del jugador, con preferencia por los de la misma división. */
     private fun pickDestination(from: Club, m: SquadMember, clubs: List<Club>, rng: Random): Club? {
         val options = clubs.filter { it.id != from.id }
@@ -176,8 +245,9 @@ object SquadMarket {
     }
 
     /** Una nota en el diario con lo más llamativo: lo de tu club y lo de tu liga. */
-    private fun report(c: Career, news: List<Move>): Career {
-        if (news.isEmpty()) return c
+    private fun report(c0: Career, news: List<Move>): Career {
+        if (news.isEmpty()) return c0
+        val c = WorldNews.market(c0, news, winter = false)
         val mine = c.clubId
         val leagueIds = c.league.clubIds.toSet()
         fun inMyLeague(m: Move) = m.from.id in leagueIds || (m.to?.id in leagueIds)

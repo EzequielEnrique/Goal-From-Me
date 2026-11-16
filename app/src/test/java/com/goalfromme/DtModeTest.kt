@@ -4,7 +4,7 @@ import com.goalfromme.data.SaveCodec
 import com.goalfromme.engine.Achievements
 import com.goalfromme.engine.CareerEngine
 import com.goalfromme.engine.ClubFinance
-import com.goalfromme.engine.DtNews
+import com.goalfromme.engine.WorldNews
 import com.goalfromme.engine.Economy
 import com.goalfromme.engine.LeagueRulesBook
 import com.goalfromme.engine.MarketPlayer
@@ -280,7 +280,7 @@ class DtModeTest {
         assertEquals(c.dt!!.budget - rich.total, signed.dt!!.budget)
         assertEquals(rich.total, signed.dt!!.spentThisSeason)
         assertTrue("la charla se borra al fichar", Negotiation.talks(signed)[m.name] == null)
-        assertTrue(signed.dt!!.news.any { it.kind == "MERCADO" })
+        assertTrue(signed.news.any { it.kind == "MERCADO" })
         assertTrue(signed.dt!!.starters.contains(m.name)) // prometiste el puesto
     }
 
@@ -295,7 +295,7 @@ class DtModeTest {
         assertTrue(last.toString(), last is TalkOutcome.WalkedAway)
         assertTrue(Negotiation.talk(cur, m).closed)
         assertTrue(Negotiation.offer(cur, m, low).second is TalkOutcome.WalkedAway)
-        assertTrue(cur.dt!!.news.any { it.kind == "RUMOR" })
+        assertTrue(cur.news.any { it.kind == "RUMOR" })
         // Misma propuesta, mismo día: misma respuesta (determinista).
         assertEquals(Negotiation.offer(c, m, low).second, Negotiation.offer(c, m, low).second)
     }
@@ -376,7 +376,7 @@ class DtModeTest {
         assertEquals(cup.name, t.name)
         assertEquals(1, next.dt!!.trophies.size)
         assertTrue("premio al presupuesto", next.dt!!.budget > budget)
-        assertTrue(next.dt!!.news.any { it.kind == "TITULO" })
+        assertTrue(next.news.any { it.kind == "TITULO" })
         assertTrue(next.cups.first { it.id == cup.id }.champion)
         val seen = DtEngine.dismissTrophy(next)
         assertNull(seen.dt!!.pendingTrophy)
@@ -388,15 +388,15 @@ class DtModeTest {
         var c = manager(seed = 39L)
         val rng = Random(3)
         var guard = 0
-        while (c.dt!!.news.count { it.kind == "RESULTADO" } < 2 && guard++ < 60) {
+        while (c.news.count { it.kind == "RESULTADO" } < 2 && guard++ < 60) {
             if (c.pendingEvent != null) c = DtEngine.resolveEvent(c, true).first
             c = if (c.hasMatchToday) playMatch(c, rng) else DtEngine.doPlan(c, DtPlan.TACTICA).career
         }
-        val news = c.dt!!.news
+        val news = c.news
         assertTrue(news.count { it.kind == "RESULTADO" } >= 2)
         assertTrue("resumen semanal", news.any { it.kind == "LIGA" })
         assertTrue(news.all { it.title.isNotBlank() && it.text.isNotBlank() && it.outlet.isNotBlank() })
-        assertTrue(news.size <= DtNews.MAX)
+        assertTrue(news.size <= WorldNews.MAX)
     }
 
     @Test

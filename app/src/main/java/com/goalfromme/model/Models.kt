@@ -397,6 +397,11 @@ data class Career(
     val board: DailyBoard = DailyBoard(),
     /** Qué historia es: la de un jugador (lo de siempre) o la de un director técnico. */
     val mode: CareerMode = CareerMode.JUGADOR,
+    /**
+     * El diario del juego: pases, préstamos, retiros, chismes, resultados y lo que pasa contigo (las últimas
+     * `WorldNews.MAX`). Lo escribe el propio juego con lo que pasa en la partida; ver `engine/WorldNews.kt`.
+     */
+    val news: List<NewsLine> = emptyList(),
     /** Todo lo del modo DT (plantel, táctica, dirigencia); null en la historia de jugador. Ver `engine/DtEngine.kt`. */
     val dt: ManagerState? = null,
 ) {
@@ -503,13 +508,13 @@ enum class Philosophy(val label: String, val blurb: String) {
 }
 
 @Serializable
-enum class Formation(val label: String, val def: Int, val mid: Int, val att: Int) {
-    F442("4-4-2", 4, 4, 2),
-    F433("4-3-3", 4, 3, 3),
-    F4231("4-2-3-1", 4, 5, 1),
-    F352("3-5-2", 3, 5, 2),
-    F532("5-3-2", 5, 3, 2),
-    F343("3-4-3", 3, 4, 3),
+enum class Formation(val label: String, val def: Int, val mid: Int, val att: Int, val blurb: String) {
+    F442("4-4-2", 4, 4, 2, "La clásica: dos líneas de cuatro y dos puntas. Sirve para todo."),
+    F433("4-3-3", 4, 3, 3, "Tres arriba: más llegada por las bandas, menos gente en el medio."),
+    F4231("4-2-3-1", 4, 5, 1, "Medio poblado y un solo nueve: manejas la pelota, cuesta hacer goles."),
+    F352("3-5-2", 3, 5, 2, "Cinco en el medio y dos puntas: ganas el medio, quedas expuesto atrás."),
+    F532("5-3-2", 5, 3, 2, "Cinco defensores: muy difícil de romper, ataca poco."),
+    F343("3-4-3", 3, 4, 3, "Todo al ataque: tres puntas y tres atrás. Riesgo alto."),
 }
 
 /** Cuánto arriesga el equipo: mueve el ataque y la defensa en sentidos opuestos. */
@@ -607,7 +612,7 @@ data class ManagerState(
     val trophies: List<Trophy> = emptyList(),
     /** Un título recién ganado que todavía no se festejó en pantalla. */
     val pendingTrophy: Trophy? = null,
-    /** Los titulares de la prensa sobre tu equipo (las últimas 40). */
+    /** Partidas viejas: aquí iban los titulares del DT. Ahora van en `Career.news` (se mudan al cargar). */
     val news: List<NewsLine> = emptyList(),
     /** Negociaciones abiertas en esta ventana, por nombre del jugador. Ver `engine/Negotiation.kt`. */
     val talks: Map<String, Talk> = emptyMap(),
@@ -627,15 +632,17 @@ data class Trophy(
     val continental: Boolean = false,
 )
 
-/** Un titular de la prensa del juego (no de Internet): lo escribe `engine/DtNews.kt`. */
+/** Un titular del diario del juego (no de Internet): lo escriben `engine/WorldNews.kt` y `engine/DtNews.kt`. */
 @Serializable
 data class NewsLine(
     val day: Int,
     val outlet: String,
     val title: String,
     val text: String,
-    /** RESULTADO, MERCADO, RUMOR, TITULO, DIRIGENCIA, LIGA. */
+    /** RESULTADO, MERCADO, PRESTAMO, RETIRO, RUMOR, CHISME, TITULO, DIRIGENCIA, LIGA, LESION, TU (lo tuyo, como jugador). */
     val kind: String = "LIGA",
+    /** El club de la nota (para pintar la ilustración con sus colores); -1 si no hay uno. */
+    val clubId: Int = -1,
 )
 
 /**

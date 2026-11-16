@@ -81,6 +81,8 @@ fun PlayerProfileDialog(
     priceLine: String?,
     energy: Float? = null,
     morale: Float? = null,
+    /** Dorsal (solo los de tu plantel). */
+    number: Int? = null,
     actionLabel: String? = null,
     actionEnabled: Boolean = true,
     onAction: (() -> Unit)? = null,
@@ -96,9 +98,24 @@ fun PlayerProfileDialog(
                 .padding(16.dp),
         ) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                Text(name, style = T.Headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("${DtPlayer.LINE_LABELS[line.coerceIn(0, 3)]} · $age años · ${card.ageLabel}", style = T.Small)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (number != null) {
+                        ShirtNumber(number, 40.dp)
+                        Hspace(10.dp)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = T.Headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${DtPlayer.LINE_LABELS[line.coerceIn(0, 3)]} · $age años · ${card.ageLabel}", style = T.Small)
+                    }
+                    Hspace(8.dp)
+                    MediaBox(skill, 52.dp)
+                }
                 subtitle?.let { Text(it, style = T.Small) }
+                Vspace(6.dp)
+                Text(
+                    "Media ${skill.toInt()}: lo bueno que es hoy, de 0 a 100." + if (number != null) " Usa la camiseta ${number}." else "",
+                    style = T.Small.copy(color = C.Faint, fontSize = 15.sp),
+                )
                 Vspace(10.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -207,7 +224,7 @@ fun SquadPlayerDialog(c: Career, p: DtPlayer, onSell: (() -> Unit)? = null, onCl
         name = p.name, line = p.line, age = p.age, skill = p.skill,
         subtitle = state,
         priceLine = if (onSell != null) "Se vende por ${Economy.fmt(DtEngine.sellPrice(p))}" else null,
-        energy = p.energy, morale = p.morale,
+        energy = p.energy, morale = p.morale, number = p.number,
         actionLabel = if (onSell != null) "Vender por ${Economy.fmt(DtEngine.sellPrice(p))}" else null,
         actionEnabled = canSell, onAction = onSell, onClose = onClose,
     )

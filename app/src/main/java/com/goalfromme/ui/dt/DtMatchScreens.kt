@@ -119,12 +119,17 @@ fun DtPreMatchScreen(vm: GameViewModel) {
                     Text("${e.tactics.formation.label} · ${e.tactics.mentality.label.lowercase()} · presión ${e.tactics.pressing.label.lowercase()}", style = T.Headline.copy(color = C.Lime))
                     Text("Ataque ${st.att.toInt()} · defensa ${st.def.toInt()} · probabilidad de ganar ${(DtMatchEngine.winChance(st.quality, (e.opp.attack + e.opp.defense) / 2f, s.meIsHome) * 100).toInt()}%", style = T.Small)
                     Vspace(6.dp)
-                    e.lineup.forEach { p ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-                            Text("${p.base.number}", style = T.Small, modifier = Modifier.width(30.dp))
+                    PlayerLegend()
+                    Vspace(4.dp)
+                    e.lineup.sortedBy { it.line }.forEach { p ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ShirtNumber(p.base.number, 22.dp)
+                            Hspace(6.dp)
                             Text(p.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text("${DtPlayer.LINE_SHORT[p.line]} · ${p.base.skill.toInt()} · ", style = T.Small)
-                            Text("${p.energy.toInt()}", style = T.Small.copy(color = energyColor(p.energy)))
+                            Text(DtPlayer.LINE_SHORT[p.line], style = T.Small, modifier = Modifier.width(40.dp))
+                            Text("${p.base.skill.toInt()}", style = T.Title.copy(fontSize = 16.sp, color = C.Lime), textAlign = TextAlign.End, modifier = Modifier.width(30.dp))
+                            Hspace(8.dp)
+                            EnergyBar(p.energy, Modifier.width(36.dp))
                         }
                     }
                     Vspace(6.dp)
@@ -293,7 +298,7 @@ fun DtMatchScreen(vm: GameViewModel) {
         }
 
         when (sheet) {
-            Sheet.TACTICS -> TacticsSheet(e.tactics, onApply = { e.setTactics(it); sheet = null; version++ }, onClose = { sheet = null })
+            Sheet.TACTICS -> TacticsSheet(e, onApply = { e.setTactics(it); sheet = null; version++ }, onClose = { sheet = null })
             Sheet.SUBS -> SubsSheet(e, onDone = { sheet = null; version++ }, onClose = { sheet = null })
             null -> {}
         }
@@ -394,56 +399,32 @@ private fun FeedRow(item: FeedItem) {
     }
 }
 
-/** Cambiar la táctica en pleno partido. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Cambiar la táctica en pleno partido: el mismo editor que en EQUIPO, y se aplica al confirmar. */
 @Composable
-private fun TacticsSheet(current: Tactics, onApply: (Tactics) -> Unit, onClose: () -> Unit) {
+private fun TacticsSheet(e: DtMatchEngine, onApply: (Tactics) -> Unit, onClose: () -> Unit) {
+    val current = e.tactics
     var draft by remember { mutableStateOf(current) }
-    Box(Modifier.fillMaxSize().background(Color(0xB007130E)).tapClickable(onClick = onClose)) {
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .clip(PxShape)
-                .background(C.Surface)
-                .border(3.dp, C.Line, PxShape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
-                .safeDrawingPadding()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text("TÁCTICA", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
-            Text("El equipo tarda unos minutos en asimilar un cambio: no la toques cada dos minutos.", style = T.Small)
-            Vspace(10.dp)
-            SectionLabel("Formación")
-            Vspace(6.dp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Formation.entries.forEach { f -> SelectChip(f.label, draft.formation == f) { draft = draft.copy(formation = f) } }
-            }
-            Vspace(10.dp)
-            SectionLabel("Mentalidad")
-            Vspace(6.dp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Mentality.entries.forEach { m -> SelectChip(m.label, draft.mentality == m) { draft = draft.copy(mentality = m) } }
-            }
-            Vspace(10.dp)
-            SectionLabel("Presión")
-            Vspace(6.dp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pressing.entries.forEach { p -> SelectChip(p.label, draft.pressing == p) { draft = draft.copy(pressing = p) } }
-            }
-            Vspace(14.dp)
-            PrimaryButton(if (draft == current) "Sin cambios" else "Aplicar", enabled = draft != current) { onApply(draft) }
+    BottomSheet(onClose) {
+        Text("TÁCTICA", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
+        Text("El equipo tarda unos minutos en asimilar un cambio: no la toques cada dos minutos.", style = T.Small)
+        Vspace(10.dp)
+        TacticsEditor(draft, e::previewStrength) { draft = it }
+        Vspace(14.dp)
+        if (draft != current) {
+            val a = e.previewStrength(current)
+            val b = e.previewStrength(draft)
+            Text("Ahora: ataque ${a.att.toInt()} · defensa ${a.def.toInt()}  →  con el cambio: ataque ${b.att.toInt()} · defensa ${b.def.toInt()}", style = T.Small.copy(color = C.Amber))
             Vspace(8.dp)
-            SecondaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = onClose)
         }
+        PrimaryButton(if (draft == current) "Sin cambios" else "Aplicar", enabled = draft != current) { onApply(draft) }
+        Vspace(8.dp)
+        SecondaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = onClose)
     }
 }
 
-/** Hacer un cambio: primero quién sale, después quién entra. */
+/** La hoja que sube desde abajo (táctica y cambios). Tocar afuera la cierra. */
 @Composable
-private fun SubsSheet(e: DtMatchEngine, onDone: () -> Unit, onClose: () -> Unit) {
-    var out by remember { mutableStateOf<String?>(null) }
+private fun BottomSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xB007130E)).tapClickable(onClick = onClose)) {
         Column(
             Modifier
@@ -456,40 +437,90 @@ private fun SubsSheet(e: DtMatchEngine, onDone: () -> Unit, onClose: () -> Unit)
                 .safeDrawingPadding()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-        ) {
-            Text("CAMBIOS", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
-            Text("Quedan ${e.subsLeft}. " + if (out == null) "Toca quién sale." else "Sale ${out}: toca quién entra.", style = T.Small.copy(color = if (out == null) C.Muted else C.Lime))
+        ) { content() }
+    }
+}
+
+/**
+ * Los cambios: se pueden armar varios a la vez (toca quién sale y después quién entra, las veces que quieras) y se
+ * hacen todos juntos al confirmar, en la misma parada.
+ */
+@Composable
+private fun SubsSheet(e: DtMatchEngine, onDone: () -> Unit, onClose: () -> Unit) {
+    var out by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf(listOf<Pair<String, String>>()) }
+    val leaving = pending.map { it.first }.toSet()
+    val entering = pending.map { it.second }.toSet()
+    val canAdd = pending.size < e.subsLeft
+    val byName = e.all.associateBy { it.name }
+    BottomSheet(onClose) {
+        Text("CAMBIOS", style = T.Display.copy(fontSize = 34.sp, color = C.Lime))
+        Text(
+            "Quedan ${e.subsLeft - pending.size} de ${e.subsLeft}. " + when {
+                out != null -> "Sale ${byName[out]?.short ?: out}: toca quién entra."
+                canAdd -> "Toca quién sale. Puedes armar varios cambios y hacerlos juntos."
+                else -> "No quedan más cambios: confirma los que armaste."
+            },
+            style = T.Small.copy(color = if (out == null) C.Muted else C.Lime),
+        )
+        if (pending.isNotEmpty()) {
             Vspace(10.dp)
-            SectionLabel(if (out == null) "En cancha" else "Banco")
+            SectionLabel("Cambios armados (${pending.size})")
             Vspace(6.dp)
-            val list = if (out == null) e.lineup.sortedBy { it.line } else e.bench.sortedWith(compareBy<LivePlayer> { it.line }.thenByDescending { it.effective() })
-            list.forEach { p ->
+            pending.forEach { (o, i) ->
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                        .clip(PxShape)
-                        .background(C.Surface2)
-                        .border(1.dp, if (p.name == out) C.Lime else C.Line, PxShape)
-                        .tapClickable {
-                            if (out == null) out = p.name
-                            else { e.substitute(out!!, p.name); onDone() }
-                        }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(PxShape).background(C.Bg).border(1.dp, C.Lime, PxShape).padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("${p.base.number}", style = T.Small, modifier = Modifier.width(30.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(p.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${DtPlayer.LINE_SHORT[p.line]} · nivel ${p.base.skill.toInt()}" + (if (p.yellow) " · amarilla" else "") + (if (p.goals > 0) " · ${p.goals} gol" else ""), style = T.Small.copy(fontSize = 15.sp))
-                    }
-                    Text("${p.energy.toInt()}", style = T.Title.copy(fontSize = 20.sp, color = energyColor(p.energy)))
+                    Text("▲ ${byName[i]?.short ?: i}", style = T.Body.copy(color = C.Lime), maxLines = 1, modifier = Modifier.weight(1f))
+                    Text("▼ ${byName[o]?.short ?: o}", style = T.Body.copy(color = C.Red), maxLines = 1, modifier = Modifier.weight(1f))
+                    Text("Quitar", style = T.Small.copy(color = C.Muted), modifier = Modifier.tapClickable { pending = pending - (o to i) })
                 }
             }
-            Vspace(8.dp)
-            if (out != null) { SecondaryButton("Elegir otro", Modifier.fillMaxWidth()) { out = null }; Vspace(8.dp) }
-            SecondaryButton("Cerrar", Modifier.fillMaxWidth(), onClick = onClose)
+            Vspace(4.dp)
+            PrimaryButton(if (pending.size == 1) "Hacer el cambio" else "Hacer los ${pending.size} cambios") {
+                e.substituteAll(pending)
+                onDone()
+            }
         }
+        Vspace(10.dp)
+        PlayerLegend()
+        Vspace(8.dp)
+        SectionLabel(if (out == null) "En cancha: ¿quién sale?" else "Banco: ¿quién entra?")
+        Vspace(6.dp)
+        val list = if (out == null) e.lineup.filter { it.name !in leaving }.sortedBy { it.line }
+        else e.bench.filter { it.name !in entering }.sortedWith(compareBy<LivePlayer> { it.line }.thenByDescending { it.effective() })
+        list.forEach { p ->
+            val enabled = out != null || canAdd
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(PxShape)
+                    .background(C.Surface2)
+                    .border(1.dp, C.Line, PxShape)
+                    .tapClickable(enabled = enabled) {
+                        val o = out
+                        if (o == null) out = p.name
+                        else { pending = pending + (o to p.name); out = null }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ShirtNumber(p.base.number, 28.dp, color = if (enabled) C.Text else C.Faint)
+                Hspace(8.dp)
+                MediaBox(p.base.skill, 36.dp, dim = !enabled)
+                Hspace(10.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(p.name, style = T.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(DtPlayer.LINE_LABELS[p.line] + (if (p.yellow) " · amarilla" else "") + (if (p.goals > 0) " · ${p.goals} gol" else ""), style = T.Small.copy(fontSize = 15.sp))
+                }
+                EnergyBlock(p.energy)
+            }
+        }
+        Vspace(8.dp)
+        if (out != null) { SecondaryButton("Elegir otro", Modifier.fillMaxWidth()) { out = null }; Vspace(8.dp) }
+        SecondaryButton("Cerrar sin cambios", Modifier.fillMaxWidth(), onClick = onClose)
     }
 }
 

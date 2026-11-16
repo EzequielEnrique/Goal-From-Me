@@ -13,8 +13,6 @@ import com.goalfromme.data.NetPrefs
 import com.goalfromme.data.PromiedosFeed
 import com.goalfromme.data.SquadCatalog
 import com.goalfromme.data.SquadSync
-import com.goalfromme.data.NewsItem
-import com.goalfromme.data.NewsRepository
 import com.goalfromme.data.PlayGames
 import com.goalfromme.engine.Achievement
 import com.goalfromme.engine.Achievements
@@ -209,53 +207,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         newSkills = emptyList()
     }
 
-    // ---- noticias del fútbol
-
-    private val newsRepo = NewsRepository(app)
-
-    /** Las noticias del idioma actual, de la más nueva a la más vieja (vacío hasta que se bajan o se leen del teléfono). */
-    var news by mutableStateOf<List<NewsItem>>(emptyList())
-        private set
-    var newsLoading by mutableStateOf(false)
-        private set
-    /** No se pudo actualizar: lo que se ve es lo último que se guardó. */
-    var newsOffline by mutableStateOf(false)
-        private set
-    var newsFetchedAt by mutableStateOf(0L)
-        private set
-    private var newsLang: com.goalfromme.i18n.Lang? = null
-
-    /** Muestra lo guardado enseguida y, si hace falta (o si [force]), baja lo nuevo. Con las noticias por Internet apagadas no usa la red. */
-    fun loadNews(force: Boolean = false) {
-        if (newsLoading) return
-        val lang = com.goalfromme.i18n.I18n.lang
-        if (newsLang != lang) {
-            newsLang = lang
-            news = emptyList()
-            newsFetchedAt = 0L
-        }
-        newsLoading = true
-        viewModelScope.launch {
-            try {
-                if (news.isEmpty()) newsRepo.cached(lang)?.let { news = it.items; newsFetchedAt = it.fetchedAt }
-                val r = newsRepo.load(lang, force, NetPrefs.newsOnline)
-                // Si el idioma cambió mientras se bajaba, esa tanda ya no sirve.
-                if (r != null && lang == com.goalfromme.i18n.I18n.lang) {
-                    news = r.items
-                    newsFetchedAt = r.fetchedAt
-                    newsOffline = r.offline
-                } else if (r == null) {
-                    newsOffline = true
-                }
-            } finally {
-                newsLoading = false
-            }
-        }
-    }
+    // ---- el diario del juego (las notas están en `Career.news`)
 
     fun openNews() {
         screen = Screen.News
-        loadNews()
     }
 
     fun closeNews() {
@@ -347,7 +302,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             message = null
             hubTab = 0
             screen = Screen.Hub
-            loadNews()
         }
     }
 

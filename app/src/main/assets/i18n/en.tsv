@@ -1764,8 +1764,6 @@ Actualizar	Refresh
 Todas	All
 Fichajes	Transfers
 Noticias	News
-Noticias del fútbol	Football news
-Fichajes y novedades de los futbolistas, al día.	Transfers and news about footballers, up to date.
 Las noticias por Internet están apagadas en Ajustes: se ven las últimas que se guardaron.	Online news is turned off in Settings: you see the latest ones that were saved.
 Sin conexión: se ven las últimas noticias que se guardaron.	No connection: you see the latest news that were saved.
 Buscando las últimas noticias…	Looking for the latest news…
@@ -1778,7 +1776,6 @@ ahora	just now
 hace {0} min	{0} min ago
 hace {0} h	{0} h ago
 hace {0} d	{0} d ago
-Las noticias de fútbol (fichajes y vida de los futbolistas) se bajan de sitios de noticias. Con esto en no solo se ven las últimas que se guardaron.	Football news (transfers and footballers' lives) is downloaded from news sites. With this set to no, you only see the latest ones that were saved.
 ¡PÉGALE!	SHOOT!
 ¡PENAL!	PENALTY!
 ¡TIRO LIBRE!	FREE KICK!
@@ -2114,9 +2111,7 @@ Cada plan mejora de a poco a los jugadores de su línea (los jóvenes mejoran m�
 La energía del plantel importa: un jugador fundido rinde menos y se lesiona. Antes de un partido conviene un día regenerativo.	Squad energy matters: a spent player does less and gets injured. A recovery day before a match is a good idea.
 El once y la táctica	The eleven and the tactics
 En EQUIPO armas el once sobre la cancha: tocas un titular y después al suplente que entra en su lugar. Con «Auto» se arma solo con los mejores disponibles.	In TEAM you set the eleven on the pitch: tap a starter and then the sub who takes his place. "Auto" picks the best available on its own.
-Eliges la formación (4-4-2, 4-3-3, 3-5-2…), la mentalidad (defensiva, equilibrada, ofensiva) y la presión (baja, media, alta). La presión alta rinde pero cansa.	You choose the formation (4-4-2, 4-3-3, 3-5-2…), the mentality (defensive, balanced, attacking) and the pressing (low, medium, high). High pressing works but tires.
 La cohesión es cuánto se conoce el equipo: sube con los entrenamientos tácticos y los partidos, baja con cada fichaje.	Cohesion is how well the team knows itself: it rises with tactical sessions and matches, and drops with every signing.
-Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios.	You watch the match on the board with the commentary below. From the bench you can change tactics at any time (the team takes a few minutes to adjust) and make up to 5 substitutions.
 En el entretiempo eliges la charla: calma, motivar o sacudir el vestuario. Cada una rinde distinto según cómo va el partido y el ánimo.	At half-time you choose the talk: calm, motivate or shake up the dressing room. Each works differently depending on the score and morale.
 En los momentos clave el partido se detiene y decides: cerrar las bandas, ir a buscar el empate, cambiar a un jugador fundido, perder tiempo… Lo que elijas cambia lo que pasa.	At key moments the match pauses and you decide: close the flanks, go for the equaliser, sub a spent player, waste time… What you choose changes what happens.
 Al final recibes una nota de DT según lo que se esperaba de tu equipo y lo que sacaste.	At the end you get a manager rating based on what was expected of your team and what you got.
@@ -2559,11 +2554,8 @@ T{0} · {1}	S{0} · {1}
 hoy	today
 ayer	yesterday
 hace {0} días	{0} days ago
-LA PRENSA	THE PRESS
 Semana {0} · T{1}	Week {0} · S{1}
-Todavía no escriben sobre ti. Dirige un partido y verás.	They don't write about you yet. Manage a match and you'll see.
 Leer todo ›	Read all ›
-Lo que escriben sobre {0}	What they write about {0}
 {0} título	{0} title
 {0} títulos	{0} titles
 Toca un jugador para ver su ficha y sentarte a negociar: el pase con su club, el sueldo y los años con él.	Tap a player to see his card and sit down to negotiate: the fee with his club, the wage and the years with him.
@@ -2598,3 +2590,158 @@ Energía del plantel	Squad energy
 Energía del once	Starting XI energy
 Es el promedio de tus jugadores sanos; la de cada uno la ves en EQUIPO. Cada plan gasta (o recupera) lo que dice a la derecha, cada noche recuperan +{0} y los partidos cansan según los minutos jugados.	It's the average of your fit players; each one's is in TEAM. Each plan spends (or restores) what it says on the right, they recover +{0} every night and matches tire them by minutes played.
 queda en {0}	leaves {0}
+EL DIARIO	THE PAPER
+El diario	The paper
+Mercado	Market
+Chismes y rumores	Gossip and rumours
+Partidos	Matches
+Todavía no hay noticias. Juega unos días: el mercado, los partidos y los chismes llenan el diario.	No news yet. Play a few days: the market, the matches and the gossip fill the paper.
+No hay noticias de este tipo por ahora.	No news of this kind for now.
+Las noticias las escribe el juego con lo que pasa en tu partida. Se guardan las últimas {0}.	The news is written by the game from what happens in your save. The last {0} are kept.
+Todavía no hay noticias. Pases, préstamos, chismes y resultados van a salir acá.	No news yet. Transfers, loans, gossip and results will show up here.
+PASE	TRANSFER
+PRÉSTAMO	LOAN
+RETIRO	RETIREMENT
+CHISME	GOSSIP
+RUMOR	RUMOUR
+TÍTULO	TITLE
+DIRIGENCIA	BOARD
+RESULTADO	RESULT
+TÚ	YOU
+LESIÓN	INJURY
+dorsal	shirt number
+media (0-100)	rating (0-100)
+MEDIA	RATING
+ENERGÍA	ENERGY
+Planes rápidos	Quick plans
+Dominar el medio	Control midfield
+Cerrar el partido	Shut up shop
+4-4-2, equilibrada, presión media. Lo de siempre.	4-4-2, balanced, medium pressing. The usual.
+4-2-3-1 y presión media: la pelota es tuya.	4-2-3-1 and medium pressing: the ball is yours.
+4-3-3 defensivo, presión baja: esperar y salir rápido.	Defensive 4-3-3, low pressing: wait and break fast.
+5-3-2 defensivo, presión baja: para cuidar un resultado.	Defensive 5-3-2, low pressing: to protect a result.
+3-4-3 ofensivo, presión alta: cuando hace falta un gol.	Attacking 3-4-3, high pressing: when you need a goal.
+Cansa poco	Barely tiring
+Cansa normal	Normal fatigue
+Cansa mucho	Very tiring
+Elegida	Selected
+ATA {0}	ATT {0}
+DEF {0}	DEF {0}
+Con esta táctica tu once ataca {0} y defiende {1}.	With these tactics your XI attacks {0} and defends {1}.
+La clásica: dos líneas de cuatro y dos puntas. Sirve para todo.	The classic: two banks of four and two strikers. Works for everything.
+Tres arriba: más llegada por las bandas, menos gente en el medio.	Three up front: more threat down the flanks, fewer bodies in midfield.
+Medio poblado y un solo nueve: manejas la pelota, cuesta hacer goles.	Crowded midfield and a lone striker: you keep the ball, goals are harder.
+Cinco en el medio y dos puntas: ganas el medio, quedas expuesto atrás.	Five in midfield and two strikers: you win the middle, you're exposed at the back.
+Cinco defensores: muy difícil de romper, ataca poco.	Five defenders: very hard to break down, attacks little.
+Todo al ataque: tres puntas y tres atrás. Riesgo alto.	All-out attack: three strikers and three at the back. High risk.
+La táctica se cambia en la pestaña Táctica, arriba.	Tactics are changed in the Tactics tab, above.
+El borde verde marca a los titulares. A la izquierda, el dorsal (número de camiseta) y la media: lo bueno que es el jugador, de 0 a 100. A la derecha, la energía: lo descansado que está. Con poca energía rinde menos y se lesiona más. Toca uno para ver su ficha.	The green border marks the starters. On the left, the shirt number and the rating: how good the player is, from 0 to 100. On the right, energy: how rested he is. With little energy he plays worse and gets injured more. Tap one to see his profile.
+Media {0}: lo bueno que es hoy, de 0 a 100.	Rating {0}: how good he is today, from 0 to 100.
+Media {0}: lo bueno que es hoy, de 0 a 100. Usa la camiseta {1}.	Rating {0}: how good he is today, from 0 to 100. He wears shirt number {1}.
+Cada jugador muestra su dorsal (el número de camiseta), su media (lo bueno que es, de 0 a 100) y su energía (la barra: verde descansado, rojo fundido).	Each player shows his shirt number, his rating (how good he is, from 0 to 100) and his energy (the bar: green rested, red exhausted).
+En EQUIPO > Táctica eliges la formación, la mentalidad y la presión, o un plan rápido. Cada opción te muestra cuánto sube o baja el ataque y la defensa de tu once. La presión alta rinde pero cansa.	In TEAM > Tactics you choose the formation, mentality and pressing, or a quick plan. Each option shows how much your XI's attack and defence go up or down. High pressing pays off but tires.
+Ves el partido en el tablero y el relato abajo. Desde el banco puedes cambiar la táctica en cualquier momento (el equipo tarda unos minutos en asimilarla) y hacer hasta 5 cambios, varios a la vez si quieres.	You watch the match on the board with the commentary below. From the bench you can change tactics at any time (the team takes a few minutes to adapt) and make up to 5 substitutions, several at once if you like.
+Ahora: ataque {0} · defensa {1}  →  con el cambio: ataque {2} · defensa {3}	Now: attack {0} · defence {1}  →  after the change: attack {2} · defence {3}
+Quedan {0} de {1}. Sale {2}: toca quién entra.	{0} of {1} left. {2} comes off: tap who comes on.
+Quedan {0} de {1}. Toca quién sale. Puedes armar varios cambios y hacerlos juntos.	{0} of {1} left. Tap who comes off. You can set up several substitutions and make them together.
+Quedan {0} de {1}. No quedan más cambios: confirma los que armaste.	{0} of {1} left. No more substitutions: confirm the ones you set up.
+Cambios armados ({0})	Substitutions ready ({0})
+Quitar	Remove
+Hacer el cambio	Make the substitution
+Hacer los {0} cambios	Make the {0} substitutions
+En cancha: ¿quién sale?	On the pitch: who comes off?
+Banco: ¿quién entra?	Bench: who comes on?
+Cerrar sin cambios	Close without changes
+Doble cambio en {0}: {1}.	Double substitution for {0}: {1}.
+Triple cambio en {0}: {1}.	Triple substitution for {0}: {1}.
+{0} cambios en {1}: {2}.	{0} substitutions for {1}: {2}.
+entra {0} por {1}	{0} on for {1}
+Cierra el mercado de invierno	The winter window closes
+Cierra el mercado de pases	The transfer window closes
+Balance de la ventana: {0} pases y {1} préstamos entre todos los clubes.	Window summary: {0} transfers and {1} loans across all clubs.
+{0} da el salto a {1}	{0} steps up to {1}
+{0} se queda con {1}	{0} land {1}
+{0} cambia de aire	{0} moves on
+Pase cerrado: {0} a {1}	Deal done: {0} to {1}
+{0} ({1} años) deja {2} y firma con {3}.	{0} ({1}) leaves {2} and signs for {3}.
+Lo presentan esta semana.	He'll be unveiled this week.
+Era un pedido del cuerpo técnico.	The coaching staff had asked for him.
+La hinchada de {0} lo despide con bronca.	{0} fans see him off angrily.
+Dicen que pesó la propuesta económica.	They say the money made the difference.
+{0}, a préstamo	{0}, out on loan
+{0} se va cedido a {1}	{0} goes on loan to {1}
+{0} presta a {1} ({2} años) a {3} por un año para que sume minutos. Después vuelve.	{0} loan {1} ({2}) to {3} for a year to get minutes. Then he comes back.
+Adiós a {0}	Farewell to {0}
+{0} cuelga los botines	{0} hangs up his boots
+{0} se retira a los {1} años. Su último club fue {2}.	{0} retires at {1}. His last club was {2}.
+Hubo lágrimas en la despedida.	There were tears at the farewell.
+Ya piensa en ser entrenador.	He's already thinking about coaching.
+Dice que ahora va a dormir la siesta.	He says he's going to take a nap now.
+Paliza en la fecha {0}	Thrashing in matchday {0}
+{0} le ganó {1} a {2}.	{0} beat {2} {1}.
+En {0} piden explicaciones.	In {0} they want answers.
+Fue un baile de principio a fin.	It was one-way traffic from start to finish.
+El técnico de {0} no habló con la prensa.	The {0} coach didn't speak to the press.
+{0} da el golpe	{0} pull off a shock
+Sorpresa: cae {0}	Shock: {0} fall
+{0} venció {1}-{2} a {3}, que era favorito. Nadie lo esperaba.	{0} beat {3} {1}-{2}, who were favourites. Nobody saw it coming.
+{0} está {1}º, a {2} del líder ({3}).	{0} are {1}th, {2} behind the leader ({3}).
+{0} lleva {1} gol en la temporada.	{0} has {1} goal this season.
+{0} lleva {1} goles en la temporada.	{0} has {1} goals this season.
+Último: {0}.	Bottom: {0}.
+Goleador de {0}: {1} ({2}).	{0} top scorer: {1} ({2}).
+Noche larga para {0}	Long night for {0}
+A {0} ({1}) lo vieron en un boliche de {2} hasta las 5 de la mañana, a dos días del partido. En el club no dicen nada.	{0} ({1}) was seen at a nightclub in {2} until 5 a.m., two days before the match. The club says nothing.
+{0} y {1}, distanciados	{0} and {1} fall out
+En el vestuario de {0} cuentan que {1} y {2} no se hablan desde la última práctica.	In the {0} dressing room they say {1} and {2} haven't spoken since the last training session.
+Boda en {0}	Wedding in {0}
+{0} se casa este verano y la mitad del plantel de {1} está invitada. La fiesta promete.	{0} is getting married this summer and half the {1} squad is invited. It promises to be a party.
+{0} estrena auto	{0} shows off a new car
+{0} llegó a la práctica de {1} con un auto importado. La foto ya da vueltas por las redes.	{0} turned up to {1} training in an imported car. The photo is already all over social media.
+Cruce en la práctica de {0}	Clash at {0} training
+Dicen que el técnico de {0} y {1} tuvieron una fuerte discusión en el entrenamiento. Nadie lo confirma.	They say the {0} coach and {1} had a heated argument in training. Nobody confirms it.
+{0}, el rey del asado	{0}, king of the barbecue
+En {0} el asado del plantel lo hace {1}. "Es mejor parrillero que jugador", bromean sus compañeros.	At {0} the squad barbecue is cooked by {1}. "He's a better grill master than player", his teammates joke.
+Tatuaje nuevo para {0}	New tattoo for {0}
+{0} se tatuó el escudo de {1} en el brazo. La hinchada, feliz.	{0} got the {1} crest tattooed on his arm. The fans are delighted.
+{0} cambia de look	{0} changes his look
+{0} apareció en {1} con el pelo teñido de rubio. En el vestuario de {2} no paran de cargarlo.	{0} showed up in {1} with his hair dyed blond. The {2} dressing room won't stop teasing him.
+{0} mira a {1}	{0} eye {1}
+{0} mandó un ojeador a ver a {1} ({2}). Podría haber oferta en la próxima ventana.	{0} sent a scout to watch {1} ({2}). An offer could come in the next window.
+{0}, en la agenda de {1}	{0} on {1}'s radar
+Desde {0} preguntaron por {1}. En {2} dicen que no está a la venta… por ahora.	Someone from {0} asked about {1}. At {2} they say he's not for sale… for now.
+{0} cambió de representante	{0} changes agent
+{0} tiene nuevo representante. En {1} temen que pida salir en el próximo mercado.	{0} has a new agent. {1} fear he'll ask to leave in the next window.
+{0} pide aumento	{0} wants a raise
+{0} quiere mejorar su contrato con {1}. Si no hay acuerdo, no renueva.	{0} wants a better contract at {1}. If there's no deal, he won't renew.
+{0}, en todas partes	{0}, everywhere
+A {0} lo pararon diez veces para sacarse fotos en un shopping de {1}. La fama ya se nota.	{0} was stopped ten times for photos at a mall in {1}. Fame is showing.
+¿Romance a la vista?	Romance on the cards?
+Dicen que a {0} lo vieron cenando con alguien misterioso en {1}. Él no quiso hablar.	They say {0} was seen having dinner with someone mysterious in {1}. He wouldn't comment.
+{0} y su ritual	{0} and his ritual
+Cuentan en {0} que {1} siempre entra a la cancha con el pie derecho y no deja que nadie le toque los botines.	At {0} they say {1} always steps onto the pitch right foot first and won't let anyone touch his boots.
+{0} sigue a {1}	{0} track {1}
+Un ojeador de {0} estuvo en la tribuna para ver a {1}. En {2} se preocupan.	A {0} scout was in the stands to watch {1}. In {2} they're worried.
+¡Triplete de {0}!	Hat-trick for {0}!
+{0}, imparable	{0}, unstoppable
+{0} metió {1} goles en el {2}. La pelota se la lleva a casa.	{0} scored {1} goals in the {2}. He takes the match ball home.
+{0}, expulsado	{0} sent off
+Roja para {0}	Red card for {0}
+{0} se fue antes en el {1} y se pierde el próximo partido.	{0} was sent off early in the {1} and misses the next match.
+Doblete de {0}	Brace for {0}
+{0} la metió dos veces en el {1}. Nota: {2}.	{0} scored twice in the {1}. Rating: {2}.
+{0} la rompió	{0} was outstanding
+Partidazo de {0}	Great game from {0}
+La figura del {0} fue {1}: nota {2}.	The star of the {0} was {1}: rating {2}.
+La figura del {0} fue {1}: nota {2} y {3} asistencia.	The star of the {0} was {1}: rating {2} and {3} assist.
+La figura del {0} fue {1}: nota {2} y {3} asistencias.	The star of the {0} was {1}: rating {2} and {3} assists.
+{0} le da el triunfo a {1}	{0} wins it for {1}
+El gol de {0} valió tres puntos: {1}.	{0}'s goal was worth three points: {1}.
+Tarde para el olvido de {0}	A day to forget for {0}
+{0}, apagado	{0}, switched off
+{0} no tuvo su día en el {1} (nota {2}). La tribuna lo hizo saber.	{0} didn't have his day in the {1} (rating {2}). The stands let him know.
+{0} renueva con {1}	{0} renews with {1}
+{0} firmó su nuevo contrato con {1} hasta la temporada {2}.	{0} signed his new contract with {1} until season {2}.
+{0} se va cedido a {1} para sumar minutos.	{0} goes on loan to {1} to get minutes.
+{0} es de {1}	{0} joins {1}
+{0} anunció la llegada de {1}. Lo presentan con la camiseta esta semana.	{0} announced the arrival of {1}. He'll be unveiled in the shirt this week.

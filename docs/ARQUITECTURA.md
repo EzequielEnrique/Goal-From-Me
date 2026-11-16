@@ -42,11 +42,11 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | Carpeta (`app/src/main/java/com/goalfromme/`) | Qué es | Archivos clave |
 | --- | --- | --- |
 | `model/` | Los datos que se guardan: la carrera, el jugador, los clubes, la liga, los contratos, las copas. Son `data class` serializables; no tienen lógica. | `Models.kt` (todo lo grande), `Squad.kt` (un jugador de un plantel), `Skills.kt`, `PlayStyle.kt` |
-| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt`; para el modo DT, `DtEngine.kt` (plantel, entrenamientos, mercado, dirigencia), `DtMatchEngine.kt` (el partido con tácticas, cambios y decisiones), `Negotiation.kt` (negociar fichajes), `LeagueRules.kt` (reglas y plata de cada liga y club), `DtNews.kt` (la prensa del juego); `BoardFeed.kt` es lo que el tablero necesita de cualquiera de los dos partidos |
+| `engine/` | Las reglas: qué pasa cada día, cada partido, cada temporada. Funciones puras: reciben una `Career` y devuelven otra nueva. | `CareerEngine.kt` (el día a día y el mercado), `MatchEngine.kt` (el partido minuto a minuto), `Progression.kt` (cuánto sube cada entrenamiento), `WorldGen.kt` (crear el mundo), `Competitions.kt` (copas), `Contracts.kt`, `Economy.kt`, `Shop.kt`, `Press.kt`, `Captaincy.kt`, `SquadMarket.kt`; para el modo DT, `DtEngine.kt` (plantel, entrenamientos, mercado, dirigencia), `DtMatchEngine.kt` (el partido con tácticas, cambios y decisiones), `Negotiation.kt` (negociar fichajes), `LeagueRules.kt` (reglas y plata de cada liga y club), `DtNews.kt` (la prensa sobre tu equipo como DT), `WorldNews.kt` (el diario de las dos historias: mercado, chismes, resultados); `BoardFeed.kt` es lo que el tablero necesita de cualquiera de los dos partidos |
 | `world/` | Datos del mundo real: las 22 ligas con sus clubes (nombre, ciudad, estadio, colores, nivel) y cómo convertir un plantel de Promiedos en jugadores del juego. | `RealWorld.kt`, `RealWorldMore.kt`, `RealWorldArLower.kt` (generado), `RealSquads.kt` |
 | `ai/` | El "director" por reglas: elige el arco narrativo de cada partido, cuándo hay ocasiones y cómo se arma cada jugada. Y el narrador que escribe las frases del relato. | `AiDirector.kt`, `Narrator.kt` |
 | `scene/` | La simulación física de una jugada (cinemática): pases, remates, atajadas, con paso fijo. | `SceneSim.kt`, `SceneSpec.kt` (la descripción de una jugada y su resultado) |
-| `data/` | Lo que toca disco o red: guardar la partida, leer los planteles de la app y bajarlos de Internet, y las noticias. | `SaveStore.kt`, `SquadCatalog.kt`, `SquadFeed.kt`, `NewsRepository.kt` |
+| `data/` | Lo que toca disco o red: guardar la partida, leer los planteles de la app y bajarlos de Internet. | `SaveStore.kt`, `SquadCatalog.kt`, `SquadFeed.kt` |
 | `audio/` | Música, efectos y vibración. | `GameAudio.kt`, `Haptics.kt` |
 | `notify/` | Avisos y recordatorios de la app. | `Notifier.kt`, `Reminders.kt`, `ReminderWorker.kt` |
 | `i18n/` | Traducción al mostrar: el código está en español y `assets/i18n/en.tsv` tiene el inglés. | `I18n.kt` |
@@ -54,7 +54,7 @@ Regla de oro: **todo lo que decide algo del juego está en `engine/`, `ai/` y `s
 | `ui/hub/` | Inicio (las dos partidas), creación del jugador, intro/tutorial, menú principal con sus pestañas, contratos, tienda, ajustes. | `TitleCreation.kt`, `IntroScreens.kt`, `HubScreen.kt`, `CareerScreens.kt`, `Settings.kt`, `SigningScene.kt` |
 | `ui/match/` | Previa, partido en vivo (con el tablero de 22 jugadores), la cinemática de cada jugada, el resumen y la rueda de prensa. | `MatchScreens.kt`, `Board.kt`, `SceneScreen.kt`, `PressScreen.kt` |
 | `ui/training/` | La pantalla de entrenamiento y los 21 minijuegos (3 por actividad). | `TrainingScreen.kt`, `TrainingGames.kt`, `TrainingMini*.kt` |
-| `ui/dt/` | El modo DT: el menú (hoy, equipo con el once sobre la cancha, mercado, historia) y sus partidos (previa, partido con táctica/cambios/charla/decisiones, resumen); la mesa de negociación, el festejo de los títulos y el diario. | `DtHubScreen.kt`, `DtMatchScreens.kt`, `PlayerProfile.kt`, `NegotiationDialog.kt`, `TrophyScreens.kt`, `PressCard.kt` |
+| `ui/dt/` | El modo DT: el menú (hoy, equipo con el once sobre la cancha, mercado, historia) y sus partidos (previa, partido con táctica/cambios/charla/decisiones, resumen); la mesa de negociación, el festejo de los títulos y el diario. | `DtHubScreen.kt`, `DtMatchScreens.kt`, `PlayerBits.kt` (dorsal, media, energía y el editor de táctica), `PlayerProfile.kt`, `NegotiationDialog.kt`, `TrophyScreens.kt` |
 | `ui/pixel/` | El lienzo de baja resolución y los sprites (jugadores hechos de rectángulos, cancha, tribunas, clima). | `PixelScene.kt`, `PixelSprites.kt`, `PixelStage.kt`, `PixelDraw.kt` |
 
 Fuera de `app/`:
@@ -200,8 +200,12 @@ temporada y el presupuesto de fichajes. `MainActivity` elige las pantallas de `u
   corto (`CareerEngine.torneoChampion`) o el ascenso (`startNewSeason`) agregan un `Trophy` a `ManagerState.trophies`,
   lo dejan en `pendingTrophy` para que `ui/dt/TrophyScreens.kt` lo festeje encima del menú (y `dismissTrophy` lo
   apague), y suman el premio al presupuesto.
-- **Prensa** (`engine/DtNews.kt`): titulares que escribe el juego (resultados, mercado, rumores, títulos, dirigencia,
-  resumen semanal) en `ManagerState.news` (las últimas 40); los dibuja `ui/dt/PressCard.kt`.
+- **Prensa** (`engine/DtNews.kt`): titulares sobre tu equipo (resultados, mercado, rumores, títulos, dirigencia) que
+  van al diario común `Career.news` con `WorldNews.push`. `DtEngine.migrate` muda ahí las notas de `ManagerState.news`
+  de partidas viejas. Los dibuja `ui/NewsScreen.kt`.
+- **Táctica**: `TacticsEditor` (`ui/dt/PlayerBits.kt`) se usa en EQUIPO > Táctica y en el partido; cada opción muestra
+  cuánto cambia el ataque y la defensa (`DtEngine.strengthWith`, `DtMatchEngine.previewStrength`). Cambiar la formación
+  no desarma el once (`DtEngine.refitStarters`). En el partido se pueden hacer varios cambios juntos (`substituteAll`).
 - **Ficha de jugador**: `PlayerCards.of(nombre, línea, edad, nivel)` deriva estrellas globales, potencial, estilo,
   rasgos y atributos de forma determinista (del nombre); la dibuja `ui/dt/PlayerProfile.kt`. No se guarda nada.
 - **Misiones y logros** se filtran por modo (`MissionDef.modes`, `Achievement.modes`).
@@ -237,6 +241,7 @@ temporada y el presupuesto de fichajes. `MainActivity` elige las pantallas de `u
 | Cambiar las reglas de una liga (plantel, extranjeros) o agregar una liga nueva a las reglas | `engine/LeagueRules.kt` (`LeagueRulesBook.RULES`) |
 | Cambiar cómo se negocia un fichaje (qué pesa, cuántos intentos) | `engine/Negotiation.kt` (`playerFactors`, `proposalFactors`, `MAX_ROUNDS`) |
 | Agregar un titular de la prensa del DT | `engine/DtNews.kt` |
+| Agregar un chisme, un rumor o una nota del mercado (las dos historias) | `engine/WorldNews.kt` |
 | Agregar algo al cuerpo técnico del DT | `engine/DtEngine.kt` (`STAFF`) |
 | Cambiar las estrellas, estilos o rasgos de la ficha de jugador (modo DT) | `engine/PlayerCard.kt` (`PlayerCards`) |
 | Cambiar colores o fuentes | `ui/Theme.kt` (`C`, `T`) |

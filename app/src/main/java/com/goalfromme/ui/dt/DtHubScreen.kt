@@ -153,8 +153,6 @@ private fun DtTodayTab(vm: GameViewModel, c: Career) {
         Vspace(4.dp)
         Text("Objetivo: ${dt.objective.lowercase()} · presupuesto ${money(dt.budget)}", style = T.Small)
         Vspace(14.dp)
-        PressCard(c)
-        Vspace(10.dp)
         NewsPromoCard(vm)
         Vspace(14.dp)
         vm.message?.let { m ->
@@ -362,7 +360,7 @@ private fun DtOffersCard(vm: GameViewModel, c: Career) {
 
 // ---------------------------------------------------------------- EQUIPO
 
-private enum class TeamPage(val label: String) { ONCE("Once"), SQUAD("Plantel"), DT("DT") }
+private enum class TeamPage(val label: String) { ONCE("Once"), TACTICS("Táctica"), SQUAD("Plantel"), DT("DT") }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -380,6 +378,7 @@ private fun DtTeamTab(vm: GameViewModel, c: Career) {
             PageScroll {
                 when (page) {
                     TeamPage.ONCE -> LineupPage(vm, c)
+                    TeamPage.TACTICS -> c.dt?.let { dt -> TacticsEditor(dt.tactics, { DtEngine.strengthWith(c, it) }) { vm.dtSetTactics(it) } }
                     TeamPage.SQUAD -> SquadPage(c)
                     TeamPage.DT -> ManagerPage(vm, c)
                 }
@@ -424,10 +423,13 @@ fun LineupPage(vm: GameViewModel, c: Career) {
         Column(Modifier.weight(1f)) {
             Text("${dt.tactics.formation.label} · ${dt.tactics.mentality.label} · presión ${dt.tactics.pressing.label.lowercase()}", style = T.Title)
             Text("Ataque ${s.att.toInt()} · defensa ${s.def.toInt()} · cohesión ${dt.cohesion.toInt()}", style = T.Small)
+            Text("La táctica se cambia en la pestaña Táctica, arriba.", style = T.Small.copy(fontSize = 14.sp, color = C.Faint))
         }
         SecondaryButton("Auto") { picked = null; vm.dtAutoPick() }
     }
     Vspace(8.dp)
+    PlayerLegend()
+    Vspace(6.dp)
     Pitch(dt.tactics.formation, starters, picked) { picked = if (picked == it) null else it }
     Vspace(6.dp)
     Text(
@@ -446,26 +448,6 @@ fun LineupPage(vm: GameViewModel, c: Career) {
         }
     }
     profile?.let { p -> SquadPlayerDialog(c, p) { profile = null } }
-    Vspace(14.dp)
-    SectionLabel("Formación")
-    Vspace(6.dp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Formation.entries.forEach { f -> SelectChip(f.label, dt.tactics.formation == f) { picked = null; vm.dtSetTactics(dt.tactics.copy(formation = f)) } }
-    }
-    Vspace(10.dp)
-    SectionLabel("Mentalidad")
-    Vspace(6.dp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Mentality.entries.forEach { m -> SelectChip(m.label, dt.tactics.mentality == m) { vm.dtSetTactics(dt.tactics.copy(mentality = m)) } }
-    }
-    Text(dt.tactics.mentality.blurb, style = T.Small)
-    Vspace(10.dp)
-    SectionLabel("Presión")
-    Vspace(6.dp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pressing.entries.forEach { p -> SelectChip(p.label, dt.tactics.pressing == p) { vm.dtSetTactics(dt.tactics.copy(pressing = p)) } }
-    }
-    Text(dt.tactics.pressing.blurb, style = T.Small)
 }
 
 /** La cancha con los once: cada uno es una casilla con su número y su apellido; el borde dice cuánta energía le queda. */
@@ -491,24 +473,33 @@ internal fun Pitch(formation: Formation, starters: List<DtPlayer>, picked: Strin
             drawRect(line, Offset(w * .04f, h * .5f), Size(w * .92f, 2f))
             drawCircle(line, w * .12f, Offset(w / 2f, h / 2f), style = Stroke(3f))
         }
-        val box = 58.dp
+        val box = 62.dp
         val boxPx = with(androidx.compose.ui.platform.LocalDensity.current) { box.toPx() }
         starters.forEachIndexed { i, p ->
             val (u, v) = slots.getOrElse(i) { .5f to .5f }
             val sel = p.name == picked
+            // Cada ficha: dorsal (camisetita) y media arriba, apellido en el medio, barra de energía abajo.
             Column(
                 Modifier
                     .offset { IntOffset((u * w - boxPx / 2f).roundToInt(), (v * h - boxPx / 2f).roundToInt()) }
                     .width(box)
                     .clip(PxShape)
                     .background(if (sel) C.Lime else Color(0xE607130E))
-                    .border(2.dp, if (sel) C.Ink else energyColor(p.energy), PxShape)
+                    .border(2.dp, if (sel) C.Ink else C.Line, PxShape)
                     .tapClickable { onTap(p.name) }
-                    .padding(horizontal = 3.dp, vertical = 4.dp),
+                    .padding(horizontal = 3.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("${p.number} · ${p.skill.toInt()}", style = T.Label.copy(fontSize = 7.sp, color = if (sel) C.Ink else C.Lime), maxLines = 1)
-                Text(p.short, style = T.Small.copy(fontSize = 14.sp, lineHeight = 15.sp, color = if (sel) C.Ink else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ShirtNumber(p.number, 18.dp, color = if (sel) C.Ink else C.Text, ink = if (sel) C.Lime else C.Ink)
+                    Text(
+                        "${p.skill.toInt()}",
+                        style = T.Title.copy(fontSize = 15.sp, lineHeight = 15.sp, color = if (sel) C.Ink else C.Lime),
+                        textAlign = TextAlign.End, modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(p.short, style = T.Small.copy(fontSize = 13.sp, lineHeight = 14.sp, color = if (sel) C.Ink else C.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                EnergyBar(p.energy, Modifier.fillMaxWidth(), height = 4.dp)
             }
         }
     }
@@ -527,9 +518,9 @@ internal fun PlayerRow(p: DtPlayer, highlight: Boolean = false, enabled: Boolean
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(34.dp).clip(PxShape).background(C.Surface2), contentAlignment = Alignment.Center) {
-            Text("${p.skill.toInt()}", style = T.Title.copy(fontSize = 20.sp, color = if (p.available) C.Lime else C.Faint))
-        }
+        ShirtNumber(p.number, 30.dp, color = if (p.available) C.Text else C.Faint)
+        Hspace(8.dp)
+        MediaBox(p.skill, 38.dp, dim = !p.available)
         Hspace(10.dp)
         Column(Modifier.weight(1f)) {
             Text(p.name, style = T.Body.copy(color = if (p.available) C.Text else C.Faint), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -549,10 +540,7 @@ internal fun PlayerRow(p: DtPlayer, highlight: Boolean = false, enabled: Boolean
         if (trailing != null) {
             Text(trailing, style = T.Title.copy(fontSize = 20.sp, color = C.Lime))
         } else {
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${p.energy.toInt()}", style = T.Title.copy(fontSize = 20.sp, color = energyColor(p.energy)))
-                Text("energía", style = T.Small.copy(fontSize = 12.sp))
-            }
+            EnergyBlock(p.energy)
         }
     }
 }
@@ -564,6 +552,8 @@ private fun SquadPage(c: Career) {
     var profile by remember { mutableStateOf<DtPlayer?>(null) }
     Text("${dt.squad.size} jugadores · ${dt.squad.count { it.injuryDays > 0 }} lesionados · ${dt.squad.count { it.suspended }} suspendidos", style = T.Small)
     Vspace(8.dp)
+    PlayerLegend()
+    Vspace(8.dp)
     for (line in 0..3) {
         SectionLabel(DtPlayer.LINE_LABELS[line] + if (line > 0) "es" else "s")
         Vspace(6.dp)
@@ -572,7 +562,11 @@ private fun SquadPage(c: Career) {
         }
         Vspace(6.dp)
     }
-    Text("El borde verde marca a los titulares. El número grande es el nivel; el de la derecha, la energía. Toca uno para ver su ficha.", style = T.Small)
+    Text(
+        "El borde verde marca a los titulares. A la izquierda, el dorsal (número de camiseta) y la media: lo bueno que es el jugador, de 0 a 100. " +
+            "A la derecha, la energía: lo descansado que está. Con poca energía rinde menos y se lesiona más. Toca uno para ver su ficha.",
+        style = T.Small,
+    )
     profile?.let { p -> SquadPlayerDialog(c, p) { profile = null } }
 }
 
