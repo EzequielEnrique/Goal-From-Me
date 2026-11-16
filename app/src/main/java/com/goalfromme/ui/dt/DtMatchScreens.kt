@@ -547,7 +547,7 @@ fun DtPostMatchScreen(vm: GameViewModel) {
             Vspace(14.dp)
             c.dt?.let { dt ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Meter("Dirigencia", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
+                    Meter("Confianza", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
                     Meter("Hinchada", dt.fans, C.Sky, Modifier.weight(1f))
                 }
             }

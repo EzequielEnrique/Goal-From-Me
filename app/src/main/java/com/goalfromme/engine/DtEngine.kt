@@ -405,9 +405,12 @@ object DtEngine {
         return DtDayReport(advanceDay(next), note)
     }
 
+    /** Cuánta energía recupera cada jugador por noche (más con fisioterapeuta). */
+    fun nightRecovery(c: Career): Float = 9f + if (hasStaff(c, "fisio")) 3f else 0f
+
     /** Una noche: energía, lesiones que curan, ánimo que vuelve al medio. */
     private fun overnight(c: Career, dt: ManagerState): ManagerState {
-        val rec = 9f + if (hasStaff(c, "fisio")) 3f else 0f
+        val rec = nightRecovery(c)
         return dt.copy(squad = dt.squad.map { p ->
             p.copy(
                 energy = (p.energy + rec).coerceAtMost(100f),

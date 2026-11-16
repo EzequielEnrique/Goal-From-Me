@@ -167,7 +167,7 @@ private fun SlotCard(index: Int, career: com.goalfromme.model.Career?, onContinu
         } else {
             Text(career.player.fullName, style = T.Title)
             Text(
-                if (career.isManager) "DT · ${career.club.name} · temporada ${career.season} · dirigencia ${career.dt?.boardTrust?.toInt() ?: 0}"
+                if (career.isManager) "DT · ${career.club.name} · temporada ${career.season} · confianza ${career.dt?.boardTrust?.toInt() ?: 0}"
                 else "${career.player.age} años · media ${career.player.overall} · ${career.club.name} · temporada ${career.season}",
                 style = T.Small,
             )
@@ -521,8 +521,8 @@ fun ClubPicker(
         Vspace(8.dp)
         ModeCard(
             if (manager) "Dirigir un club real" else "Fichar por un club real",
-            if (manager) "Elige un continente, una liga y un club real (en Argentina, también de las divisiones de abajo). Te dan su plantel de verdad, un presupuesto y un objetivo."
-            else "Elige un continente, una liga y un club real con su camiseta (en Argentina, también de las divisiones de abajo). Empiezas entre los suplentes.",
+            if (manager) "Elige un continente, una liga y un club real. En Argentina también puedes dirigir en el ascenso. Recibes su plantel real, un presupuesto para fichar y un objetivo."
+            else "Elige un continente, una liga y un club real con su camiseta. En Argentina también puedes empezar en el ascenso. Empiezas entre los suplentes.",
             realMode,
         ) { onMode(true) }
         if (!realMode) return@Column
@@ -586,7 +586,7 @@ fun ClubPicker(
         }
         Vspace(4.dp)
         Text(
-            if (manager) "La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Cumple y seguís; falla dos veces y te echan."
+            if (manager) "La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Si lo cumples, sigues; si no, pierde la confianza en ti y te puede echar."
             else "Tus estadísticas iniciales se sortean: todas bajas; con suerte alguna destaca, y si no, arrancas parejo.",
             style = T.Small,
         )

@@ -144,11 +144,13 @@ private fun DtTodayTab(vm: GameViewModel, c: Career) {
         }
         Vspace(12.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Meter("Dirigencia", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
+            Meter("Confianza", dt.boardTrust, if (dt.boardTrust < 25f) C.Red else C.Lime, Modifier.weight(1f))
             Meter("Hinchada", dt.fans, C.Sky, Modifier.weight(1f))
             Meter("Cohesión", dt.cohesion, C.Amber, Modifier.weight(1f))
         }
-        Vspace(6.dp)
+        Vspace(4.dp)
+        Text("Confianza: cuánto te banca la dirigencia (por debajo de 20, te echan). Cohesión: cuánto se conoce el equipo.", style = T.Small.copy(fontSize = 15.sp, color = C.Faint))
+        Vspace(4.dp)
         Text("Objetivo: ${dt.objective.lowercase()} · presupuesto ${money(dt.budget)}", style = T.Small)
         Vspace(14.dp)
         PressCard(c)
@@ -238,10 +240,27 @@ private fun DtTrainingCard(vm: GameViewModel, c: Career) {
         }
     }
     Vspace(16.dp)
-    val avgEnergy = dt.squad.filter { it.injuryDays == 0 }.map { it.energy }.average().toFloat()
+    val avgEnergy = dt.squad.filter { it.injuryDays == 0 }.map { it.energy }.average().toFloat().takeIf { !it.isNaN() } ?: 0f
+    val xiEnergy = DtEngine.starters(c).map { it.energy }.average().toFloat().takeIf { !it.isNaN() } ?: 0f
     Text("¿Qué entrena el plantel hoy?", style = T.Headline)
-    Text("Energía media del plantel: ${avgEnergy.toInt()}. " + if (avgEnergy < 55f) "Están cansados: un regenerativo les vendría bien." else "Cada plan mejora a una parte del equipo y gasta energía.", style = T.Small.copy(color = if (avgEnergy < 55f) C.Amber else C.Muted))
     Vspace(8.dp)
+    // La energía: el promedio de los jugadores sanos y el de los titulares (cada uno tiene la suya en EQUIPO).
+    Panel(padding = 12.dp) {
+        Column {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Meter("Energía del plantel", avgEnergy, energyColor(avgEnergy), Modifier.weight(1f))
+                Meter("Energía del once", xiEnergy, energyColor(xiEnergy), Modifier.weight(1f))
+            }
+            Vspace(6.dp)
+            Text(
+                "Es el promedio de tus jugadores sanos; la de cada uno la ves en EQUIPO. Cada plan gasta (o recupera) lo que dice a la derecha, " +
+                    "cada noche recuperan +${DtEngine.nightRecovery(c).toInt()} y los partidos cansan según los minutos jugados.",
+                style = T.Small,
+            )
+            if (avgEnergy < 55f) Text("Están cansados: un regenerativo les vendría bien.", style = T.Small.copy(color = C.Amber))
+        }
+    }
+    Vspace(10.dp)
     DtPlan.entries.forEach { plan ->
         val same = dt.weekPlans[plan.name] ?: 0
         val rest = plan == DtPlan.REGENERATIVO
@@ -261,10 +280,16 @@ private fun DtTrainingCard(vm: GameViewModel, c: Career) {
                 Text(plan.label, style = T.Title.copy(color = if (onLime) C.Bg else C.Text))
                 Text(plan.blurb + if (same > 0) " · ${same}x esta semana" else "", style = T.Small.copy(color = if (onLime) C.Bg else C.Muted))
             }
-            Text(
-                if (plan.energy > 0) "+${plan.energy.toInt()} energía" else "${plan.energy.toInt()} energía",
-                style = T.Small.copy(fontSize = 16.sp, color = if (onLime) C.Bg else if (plan.energy > 0) C.Sky else C.Muted),
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    if (plan.energy > 0) "+${plan.energy.toInt()} energía" else "${plan.energy.toInt()} energía",
+                    style = T.Small.copy(fontSize = 16.sp, color = if (onLime) C.Bg else if (plan.energy > 0) C.Sky else C.Muted),
+                )
+                Text(
+                    "queda en ${(avgEnergy + plan.energy).coerceIn(0f, 100f).toInt()}",
+                    style = T.Small.copy(fontSize = 13.sp, color = if (onLime) C.Bg else C.Faint),
+                )
+            }
         }
     }
 }

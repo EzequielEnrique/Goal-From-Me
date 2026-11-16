@@ -1582,7 +1582,6 @@ Sin la cinta	Armband gone
 El DT ya no confía en ti: {0} le dio la cinta a otro.	The coach no longer trusts you: {0} gave the armband to someone else.
 ¡{0} te dio la cinta de capitán!	{0} gave you the captain's armband!
 El DT te sacó la cinta de capitán.	The coach took your captain's armband away.
-Elige un continente, una liga y un club real con su camiseta (en Argentina, también de las divisiones de abajo). Empiezas entre los suplentes.	Pick a continent, a league and a real club with its shirt (in Argentina, also from the lower divisions). You start among the substitutes.
 División	Division
 Jugando abajo no hay copas, pero se sube y se baja: la pirámide es real.	There are no cups down here, but you go up and down: the pyramid is real.
 Temporada {0} · desciende el último; a la primera se llega por pase	Season {0} · the last one is relegated; you reach the top flight by transfer
@@ -1882,9 +1881,6 @@ Buzo del club	Club tracksuit
 Campera	Jacket
 Dirigir un club real	Manage a real club
 Un club chico de una liga amateur inventada. Hay que subirlo categoría por categoría.	A small club in a made-up amateur league. You have to take it up, division by division.
-Elige un continente, una liga y un club real (en Argentina, también de las divisiones de abajo). Te dan su plantel de verdad, un presupuesto y un objetivo.	Choose a continent, a league and a real club (in Argentina, lower divisions too). You get its real squad, a budget and an objective.
-La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Cumple y seguís; falla dos veces y te echan.	The board sets you an objective based on the club's size and a transfer budget. Deliver and you stay; fail twice and you're out.
-DT · {0} · temporada {1} · dirigencia {2}	Manager · {0} · season {1} · board {2}
 Defensiva	Defensive
 Bloque bajo y pocos riesgos: cuesta que te lleguen, cuesta llegar.	Low block and few risks: hard to get at you, hard to get forward.
 Equilibrada	Balanced
@@ -2135,7 +2131,6 @@ DT sin club · {0}	Manager without a club · {0}
 DT de {0} · {1}	Manager of {0} · {1}
 EQUIPO	TEAM
 MERCADO	MARKET
-Dirigencia	Board
 Hinchada	Fans
 Cohesión	Cohesion
 Objetivo: {0} · presupuesto {1}	Objective: {0} · budget {1}
@@ -2144,9 +2139,7 @@ Tu once: {0} · ataque {1} · defensa {2}	Your eleven: {0} · attack {1} · defe
 Un titular con poca energía. Revisa el once en EQUIPO.	One starter is low on energy. Check the eleven in TEAM.
 {0} titulares con poca energía. Revisa el once en EQUIPO.	{0} starters are low on energy. Check the eleven in TEAM.
 ¿Qué entrena el plantel hoy?	What does the squad train today?
-Energía media del plantel: {0}.	Average squad energy: {0}.
 Están cansados: un regenerativo les vendría bien.	They're tired: a recovery day would do them good.
-Cada plan mejora a una parte del equipo y gasta energía.	Each plan improves a part of the team and costs energy.
 TE ECHARON	YOU'VE BEEN SACKED
 TE TIENTAN	THEY'RE TEMPTING YOU
 TE LLAMAN	THEY'RE CALLING
@@ -2595,3 +2588,13 @@ Si ganas una copa, la liga, un torneo corto o el ascenso, lo festejas en pantall
 US$ {0} mil M	US$ {0} bn
 US$ {0} M	US$ {0} M
 US$ {0} k	US$ {0} k
+Elige un continente, una liga y un club real. En Argentina también puedes dirigir en el ascenso. Recibes su plantel real, un presupuesto para fichar y un objetivo.	Choose a continent, a league and a real club. In Argentina you can also manage in the lower divisions. You get its real squad, a transfer budget and an objective.
+Elige un continente, una liga y un club real con su camiseta. En Argentina también puedes empezar en el ascenso. Empiezas entre los suplentes.	Pick a continent, a league and a real club with its shirt. In Argentina you can also start in the lower divisions. You start among the substitutes.
+La dirigencia te pone un objetivo según el tamaño del club y un presupuesto para fichar. Si lo cumples, sigues; si no, pierde la confianza en ti y te puede echar.	The board sets you an objective based on the club's size and a transfer budget. Meet it and you stay; miss it and they lose faith in you and may sack you.
+DT · {0} · temporada {1} · confianza {2}	Manager · {0} · season {1} · trust {2}
+Confianza	Trust
+Confianza: cuánto te banca la dirigencia (por debajo de 20, te echan). Cohesión: cuánto se conoce el equipo.	Trust: how much the board backs you (below 20, you're sacked). Cohesion: how well the team knows each other.
+Energía del plantel	Squad energy
+Energía del once	Starting XI energy
+Es el promedio de tus jugadores sanos; la de cada uno la ves en EQUIPO. Cada plan gasta (o recupera) lo que dice a la derecha, cada noche recuperan +{0} y los partidos cansan según los minutos jugados.	It's the average of your fit players; each one's is in TEAM. Each plan spends (or restores) what it says on the right, they recover +{0} every night and matches tire them by minutes played.
+queda en {0}	leaves {0}

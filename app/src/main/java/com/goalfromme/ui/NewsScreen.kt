@@ -33,22 +33,34 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.FilterQuality
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import com.goalfromme.GameViewModel
 import com.goalfromme.data.NetPrefs
 import com.goalfromme.data.NewsFeed
 import com.goalfromme.data.NewsItem
 
-/** La foto de portada de una nota; si no hay (o no carga) queda un recuadro del color del juego. */
+/**
+ * La foto de portada de una nota, pixelada para que combine con el juego ([cols] píxeles de ancho). Si no hay (o no
+ * carga) queda un recuadro del color del juego.
+ */
 @Composable
-private fun NewsImage(item: NewsItem, modifier: Modifier) {
+private fun NewsImage(item: NewsItem, modifier: Modifier, cols: Int = 72) {
     if (item.image == null) {
         Box(modifier.background(C.Surface2))
     } else {
+        val ctx = LocalPlatformContext.current
+        val request = remember(item.image, cols) {
+            ImageRequest.Builder(ctx).data(item.image).transformations(Pixelate(cols)).build()
+        }
         AsyncImage(
-            model = item.image,
+            model = request,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.None,
             placeholder = ColorPainter(C.Surface2),
             error = ColorPainter(C.Surface2),
             modifier = modifier.background(C.Surface2),
@@ -176,7 +188,7 @@ fun NewsPromoCard(vm: GameViewModel) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (top != null) {
-            NewsImage(top, Modifier.size(64.dp).clip(PxShape))
+            NewsImage(top, Modifier.size(64.dp).clip(PxShape), cols = 24)
             Hspace(12.dp)
         }
         Column(Modifier.weight(1f)) {

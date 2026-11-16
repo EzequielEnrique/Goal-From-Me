@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Dibuja el icono de Goal From Me en pixel art, estilo arcade de los 80: la pelota blanca y negra NASSAU (la de siempre:
- * "NASSAU" cruzando el centro, parches negros alrededor, escudo azul arriba y "PRO" en rojo abajo) que sale disparada sobre
+ * Dibuja el icono de Goal From Me en pixel art, estilo arcade de los 80: la pelota blanca y negra con el nombre del juego
+ * (escudo azul arriba, "GOAL" y "FROM" en negro cruzando el centro y "ME" en rojo abajo) que sale disparada sobre
  * un atardecer retro en franjas, con estelas de velocidad y su sombra sobre el pasto.
  * Genera vectores de Android (cada pixel es un rectangulo), sin imagenes.
  *
@@ -32,7 +32,7 @@ public class MakeIcon {
     // La pelota: blanca con parches negros y un poco de sombra gris abajo a la derecha (con tramado, como en las consolas viejas).
     static final String WHITE_BALL = "#FFFFFFFF", BALL_SHADE = "#FFD3D6E0", BALL_SHADE_DEEP = "#FFA3A8BA";
     static final String PATCH = INK, PRINT = INK;
-    static final String RED = "#FFE0262A"; // "PRO"
+    static final String RED = "#FFE0262A"; // "ME"
     static final String NAVY = "#FF14286E", BLUE = "#FF2F62E0"; // el escudo
     static final String LIME = "#FFD9F24A";
     static final String STAR = "#FFFFF1B8";
@@ -43,24 +43,26 @@ public class MakeIcon {
     // Letras de 3x5 (la N lleva 4 de ancho para que se lea).
     static final Map<Character, String[]> FONT = new LinkedHashMap<>();
     static {
-        FONT.put('N', new String[]{"X..X", "XX.X", "X.XX", "X..X", "X..X"});
-        FONT.put('A', new String[]{".X.", "X.X", "XXX", "X.X", "X.X"});
-        FONT.put('S', new String[]{"XXX", "X..", "XXX", "..X", "XXX"});
-        FONT.put('U', new String[]{"X.X", "X.X", "X.X", "X.X", "XXX"});
-        FONT.put('P', new String[]{"XXX", "X.X", "XXX", "X..", "X.."});
-        FONT.put('R', new String[]{"XXX.", "X..X", "XXX.", "X.X.", "X..X"}); // 4 de ancho: asi "PRO" mide 12 y queda centrada
+        FONT.put('G', new String[]{"XXX", "X..", "X.X", "X.X", "XXX"});
         FONT.put('O', new String[]{"XXX", "X.X", "X.X", "X.X", "XXX"});
+        FONT.put('A', new String[]{".X.", "X.X", "XXX", "X.X", "X.X"});
+        FONT.put('L', new String[]{"X..", "X..", "X..", "X..", "XXX"});
+        FONT.put('F', new String[]{"XXX", "X..", "XX.", "X..", "X.."});
+        FONT.put('R', new String[]{"XXX.", "X..X", "XXX.", "X.X.", "X..X"}); // 4 de ancho para que no se confunda con la A
+        FONT.put('M', new String[]{"X...X", "XX.XX", "X.X.X", "X...X", "X...X"}); // 5 de ancho: con 3 no se lee
+        FONT.put('E', new String[]{"XXX", "X..", "XX.", "X..", "XXX"});
     }
-    static final String BRAND = "NASSAU";
     static final int[] SLANT = {0, 0, 0, 0, 0}; // corrimiento de cada fila (cursiva); con letras de 3x5 se vuelve ilegible, asi que va derecha
-    static final int TEXT_Y = (int) Math.round(CY) - 3; // la marca queda en el centro de la pelota
-    static final int PRO_Y = TEXT_Y + 7;
-    static final int CREST_Y = TEXT_Y - 9;
+    // Tres renglones: GOAL y FROM en el centro de la pelota, ME (en rojo) abajo; el escudo arriba de todo.
+    static final int TEXT_Y = (int) Math.round(CY) - 6;
+    static final int FROM_Y = TEXT_Y + 6;
+    static final int ME_Y = FROM_Y + 8;
+    static final int CREST_Y = TEXT_Y - 8;
 
     /** Parches negros: centro (dx, dy desde el centro de la pelota), medio ancho, medio alto. Los de los bordes quedan cortados por la pelota. */
     static final double[][] PATCHES = {
         {-10.4, -9.8, 6.4, 5.4}, {10.4, -9.8, 6.4, 5.4},   // arriba, a los lados del escudo
-        {-12.0, 11.0, 5.8, 5.2}, {12.0, 11.0, 5.8, 5.2},   // abajo, a los lados de PRO
+        {-12.0, 11.0, 5.8, 5.2}, {12.0, 11.0, 5.8, 5.2},   // abajo, a los lados de ME
         {0.0, 17.5, 6.0, 6.5},                             // abajo del todo
     };
 
@@ -82,13 +84,14 @@ public class MakeIcon {
         }
     }
 
-    /** Lo estampado en la pelota: la marca, el escudo y "PRO" con su rayita. */
+    /** Lo estampado en la pelota: el nombre del juego, el escudo y una rayita roja sobre "ME". */
     static Map<Long, String> marks() {
         Map<Long, String> out = new LinkedHashMap<>();
-        word(out, BRAND, (int) CX, TEXT_Y, SLANT, PRINT);
-        word(out, "PRO", (int) CX, PRO_Y, null, RED);
-        // "CHAMPIONSHIP": una rayita roja punteada sobre PRO (simetrica respecto del centro).
-        for (int x : new int[]{21, 23, 25, 28, 30, 32}) out.put(key(x, PRO_Y - 2), RED);
+        word(out, "GOAL", (int) CX, TEXT_Y, SLANT, PRINT);
+        word(out, "FROM", (int) CX, FROM_Y, SLANT, PRINT);
+        word(out, "ME", (int) CX, ME_Y, null, RED);
+        // Una rayita roja punteada entre FROM y ME (simetrica respecto del centro).
+        for (int x : new int[]{22, 24, 26, 28, 30, 32}) out.put(key(x, ME_Y - 2), RED);
         // Escudo de 6x7 con un emblema blanco de 2x2.
         String[] crest = {"NNNNNN", "NBBBBN", "NBWWBN", "NBWWBN", "NBBBBN", ".NBBN.", "..NN.."};
         for (int r = 0; r < crest.length; r++)
