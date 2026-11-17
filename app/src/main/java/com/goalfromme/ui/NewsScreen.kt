@@ -32,6 +32,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -214,25 +218,6 @@ internal object NewsSprites {
     )
 }
 
-private const val ART_W = 48
-private const val ART_H = 20
-private const val GROUND = 15
-
-/** El fondo de cada tipo de nota: dos tonos de cielo. */
-private fun skyFor(kind: String): Pair<Color, Color> = when (kind) {
-    WorldNews.MERCADO, WorldNews.PRESTAMO -> Color(0xFF1D3A6E) to Color(0xFF2F5AA0)
-    WorldNews.CHISME -> Color(0xFF5A1473) to Color(0xFFA32673)
-    WorldNews.RUMOR -> Color(0xFF2A1158) to Color(0xFF5A3A9C)
-    WorldNews.TITULO -> Color(0xFF7C4A0A) to Color(0xFFE09A2A)
-    WorldNews.DIRIGENCIA -> Color(0xFF3A1010) to Color(0xFF7A2222)
-    WorldNews.RETIRO -> Color(0xFF2E2E3A) to Color(0xFF55556A)
-    WorldNews.TU -> Color(0xFF0E4A3A) to Color(0xFF1E8A5A)
-    "CLASICO" -> Color(0xFF3A0808) to Color(0xFF9A2018)
-    "CLASICO_GANADO", "ASCENSO" -> Color(0xFF7C4A0A) to Color(0xFFE09A2A)
-    "CLASIFICA" -> Color(0xFF0B2A5A) to Color(0xFF2A6AC0)
-    else -> Color(0xFF140B33) to Color(0xFF3E1368)
-}
-
 internal fun DrawScope.sprite(rows: List<String>, x0: Int, y0: Int, cell: Float, primary: Color, secondary: Color) {
     for ((y, row) in rows.withIndex()) {
         for ((x, ch) in row.withIndex()) {
@@ -251,57 +236,17 @@ internal fun DrawScope.sprite(rows: List<String>, x0: Int, y0: Int, cell: Float,
     }
 }
 
-/** La ilustración de una nota: cielo, pasto y un dibujito según el tipo, con los colores del club. */
+/**
+ * La ilustración de una nota: una escena en pixel art según el tipo, con los colores del club (ver [NewsIllustrations]).
+ * Se pinta una sola vez y queda guardada como imagen: acá solo se copia, sin suavizar los píxeles.
+ */
 @Composable
 fun NewsArt(kind: String, primary: Color, secondary: Color, seed: Int, modifier: Modifier = Modifier, rival: Pair<Color, Color>? = null) {
-    Canvas(modifier.aspectRatio(ART_W / ART_H.toFloat())) {
-        val cell = size.width / ART_W
-        val (top, low) = skyFor(kind)
-        for (y in 0 until GROUND) drawRect(if (y < GROUND / 2) top else low, Offset(0f, y * cell), Size(size.width, cell + .5f))
-        // Estrellas (siempre las mismas para la misma nota).
-        var s = seed
-        repeat(6) {
-            s = s * 1103515245 + 12345
-            val x = ((s ushr 8) and 0x7FFFFFFF) % ART_W
-            val y = ((s ushr 3) and 0x7FFFFFFF) % (GROUND - 4)
-            drawRect(Color(0xFFE9DEFF), Offset(x * cell, y * cell), Size(cell, cell))
-        }
-        for (y in GROUND until ART_H) for (x in 0 until ART_W step 6) {
-            drawRect(if ((x / 6 + y) % 2 == 0) Color(0xFF1E7A3A) else Color(0xFF176330), Offset(x * cell, y * cell), Size(6 * cell + .5f, cell + .5f))
-        }
-        drawRect(Color(0xFF35A04E), Offset(0f, GROUND * cell), Size(size.width, cell))
-        fun at(rows: List<String>, cx: Int, bottom: Int = GROUND + 1) = sprite(rows, cx - rows[0].length / 2, bottom - rows.size, cell, primary, secondary)
-        when (kind) {
-            WorldNews.MERCADO -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.PAPER, 32) }
-            WorldNews.PRESTAMO -> { at(NewsSprites.JERSEY, 14); at(NewsSprites.ARROW, 27, 12); at(NewsSprites.JERSEY, 38) }
-            WorldNews.RETIRO -> { drawRect(Color(0xFF0B0618), Offset(24 * cell, 0f), Size(cell, 4 * cell)); at(NewsSprites.BOOT, 24, 15) }
-            WorldNews.TITULO -> { at(NewsSprites.TROPHY, 24); at(NewsSprites.STAR, 10, 9); at(NewsSprites.STAR, 38, 9) }
-            WorldNews.CHISME -> { at(NewsSprites.BUBBLE, 20, 12); at(NewsSprites.JERSEY, 34) }
-            WorldNews.RUMOR -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.GLASS, 32, 14) }
-            WorldNews.DIRIGENCIA -> { at(NewsSprites.CASE, 18); at(NewsSprites.PAPER, 32) }
-            WorldNews.TU -> { at(NewsSprites.JERSEY, 20); at(NewsSprites.STAR, 34, 10) }
-            "LESION" -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.CROSS, 32, 10) }
-            "CLASICO" -> {
-                // Las dos camisetas frente a frente, con un rayo en el medio.
-                val (ra, rb) = rival ?: (secondary to primary)
-                at(NewsSprites.JERSEY, 13)
-                sprite(NewsSprites.JERSEY, 35 - NewsSprites.JERSEY[0].length / 2, GROUND + 1 - NewsSprites.JERSEY.size, cell, ra, rb)
-                at(NewsSprites.BOLT, 24, 12)
-            }
-            "CLASICO_GANADO" -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.STAR, 32, 8); at(NewsSprites.STAR, 41, 12); at(NewsSprites.STAR, 6, 10) }
-            "ASCENSO" -> { at(NewsSprites.JERSEY, 18); at(NewsSprites.UP, 33, 12); at(NewsSprites.STAR, 42, 8) }
-            "CLASIFICA" -> { at(NewsSprites.TROPHY, 30); at(NewsSprites.BALL, 15); at(NewsSprites.STAR, 42, 9) }
-            else -> {
-                // Un arco con la pelota adentro.
-                val ink = Color(0xFF0B0618)
-                val post = Color(0xFFF6F2E2)
-                for (y in 5..GROUND) { drawRect(post, Offset(12 * cell, y * cell), Size(cell, cell)); drawRect(post, Offset(36 * cell, y * cell), Size(cell, cell)) }
-                drawRect(post, Offset(12 * cell, 5 * cell), Size(25 * cell, cell))
-                for (y in 6 until GROUND) for (x in 13 until 36) if ((x + y) % 3 == 0) drawRect(Color(0x55F6F2E2), Offset(x * cell, y * cell), Size(cell, cell))
-                drawRect(ink, Offset(12 * cell, 4 * cell), Size(25 * cell, cell))
-                at(NewsSprites.BALL, 28, GROUND)
-            }
-        }
+    val img = remember(kind, primary, secondary, seed, rival) {
+        NewsIllustrations.image(kind, primary.toArgb(), secondary.toArgb(), seed, rival?.let { it.first.toArgb() to it.second.toArgb() })
+    }
+    Canvas(modifier.aspectRatio(NewsIllustrations.W / NewsIllustrations.H.toFloat())) {
+        drawImage(img, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.None)
     }
 }
 

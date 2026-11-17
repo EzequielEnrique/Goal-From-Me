@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -136,11 +137,13 @@ fun WelcomeOverlay(vm: GameViewModel) {
 @Composable
 private fun RewardStrip(c: Career, today: Int, day: Int, claimed: Boolean) {
     val streak = if (claimed) c.board.streak else Rewards.liveStreak(c, today)
-    // Un pulso para la casilla de hoy (la que se cobra).
-    var t by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
+    // Un pulso para la casilla de hoy (la que se cobra). El reloj se lee solo dentro de graphicsLayer: así cada cuadro
+    // mueve esa casilla y nada más, sin volver a armar ni a dibujar el resto de la bienvenida (las noticias incluidas).
+    // Ya cobrado, no late más.
+    val clock = remember { mutableFloatStateOf(0f) }
+    if (!claimed) LaunchedEffect(Unit) {
         val t0 = withFrameNanos { it }
-        while (true) withFrameNanos { t = (it - t0) / 1_000_000_000f }
+        while (true) withFrameNanos { clock.floatValue = (it - t0) / 1_000_000_000f }
     }
     Column(
         Modifier
@@ -164,11 +167,13 @@ private fun RewardStrip(c: Career, today: Int, day: Int, claimed: Boolean) {
                 val done = i < day || (i == day && claimed)
                 val current = i == day && !claimed
                 val big = i == last
-                val s = if (current) pulse(t, 1.4f, .08f) else 1f
                 Column(
                     Modifier
                         .weight(if (big) 1.5f else 1f)
-                        .graphicsLayer { scaleX = s; scaleY = s }
+                        .graphicsLayer {
+                            val s = if (current) pulse(clock.floatValue, 1.4f, .08f) else 1f
+                            scaleX = s; scaleY = s
+                        }
                         .clip(PxShape)
                         .background(if (current) C.Lime else if (done) C.Surface2 else if (big) Color(0xFF3A2A08) else C.Bg)
                         .border(2.dp, if (current) C.Ink else if (big) CoinGold else C.Line, PxShape)

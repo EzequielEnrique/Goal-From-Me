@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
         Notifier.foreground = true
         // Volvió el jugador: se deja de contar avisos sin respuesta y, si cambió el día, hay recompensa y misiones nuevas.
         Notifier.resetIgnored(applicationContext)
+        Notifier.clearPosted(applicationContext)
         vm.refreshDay()
     }
 

@@ -121,6 +121,15 @@ object Notifier {
 
     // ------------------------------------------------------------ cuando llega la hora
 
+    /**
+     * Se abrió el juego: los avisos que quedaron en la barra de notificaciones se borran. Ya no hacen falta (el jugador
+     * está adentro y ve el premio o las misiones) y antes se quedaban ahí hasta tocarlos, incluso en pleno partido.
+     */
+    fun clearPosted(context: Context) {
+        val nm = NotificationManagerCompat.from(context.applicationContext)
+        for (k in Kind.entries) runCatching { nm.cancel(k.notificationId) }
+    }
+
     /** Se abrió el juego: el contador de avisos sin respuesta vuelve a cero. */
     fun resetIgnored(context: Context) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("ignored", 0).apply()
