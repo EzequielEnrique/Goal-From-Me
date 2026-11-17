@@ -169,6 +169,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** Cómo estaban las estadísticas antes del partido: para mostrar lo que subió. */
     var hubTab by mutableStateOf(0)
+    /** El DT dejó la previa para retocar el once: el menú muestra el botón para aplicar los cambios y volver. */
+    var dtRetouching by mutableStateOf(false)
+        private set
 
     // ---- minijuego de entrenamiento
     var trainingActivity by mutableStateOf<Activity?>(null)
@@ -390,6 +393,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun goBackToTitle() {
+        dtRetouching = false
         screen = Screen.Title
     }
 
@@ -618,6 +622,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun goToMatch() {
         val c = career ?: return
+        dtRetouching = false
         if (c.isManager) {
             withLoading(
                 "Preparando el partido",
@@ -668,6 +673,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (screen != Screen.PreMatch) return
         dtEngine = null
         hubTab = 1
+        dtRetouching = true
         screen = Screen.Hub
     }
 

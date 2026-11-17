@@ -103,7 +103,8 @@ fun EnergyBlock(energy: Float, width: Dp = 58.dp) {
 }
 
 /** "Arqueros", "Defensores"…: el título de cada puesto en las listas. */
-fun linePlural(line: Int): String = DtPlayer.LINE_LABELS[line.coerceIn(0, 3)] + if (line > 0) "es" else "s"
+private val LINE_PLURALS = listOf("Arqueros", "Defensores", "Mediocampistas", "Delanteros")
+fun linePlural(line: Int): String = LINE_PLURALS[line.coerceIn(0, 3)]
 
 /**
  * El separador de un puesto en una lista de jugadores: el nombre del puesto y una raya, con aire arriba para que cada

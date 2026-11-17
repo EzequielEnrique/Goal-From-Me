@@ -28,6 +28,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -270,11 +273,14 @@ fun CreationScreen(vm: GameViewModel) {
     var mode by remember { mutableStateOf(CareerMode.JUGADOR) }
     var philosophy by remember { mutableStateOf(Philosophy.EQUILIBRADA) }
     val manager = mode == CareerMode.DT
-    var first by remember { mutableStateOf("") }
-    var last by remember { mutableStateOf("") }
-    var nick by remember { mutableStateOf("") }
+    // Los textos que se escriben viven en su propio estado y solo los leen sus campos: así cada letra redibuja el campo y
+    // no la pantalla entera (que con el retrato y las tarjetas hacía que el teclado se trabara).
+    val firstS = remember { mutableStateOf("") }
+    val lastS = remember { mutableStateOf("") }
+    val nickS = remember { mutableStateOf("") }
     var country by remember { mutableStateOf("Argentina") }
-    var number by remember { mutableStateOf("9") }
+    val numberS = remember { mutableStateOf("9") }
+    val shirt by remember { derivedStateOf { numberS.value.toIntOrNull() ?: 9 } }
     var position by remember { mutableStateOf(Position.DELANTERO) }
     var foot by remember { mutableStateOf(Foot.DERECHO) }
     var look by remember { mutableStateOf(Appearance()) }
@@ -289,7 +295,7 @@ fun CreationScreen(vm: GameViewModel) {
 
     val kitA = pickedReal?.let { Color(it.primary) } ?: C.Lime
     val kitB = pickedReal?.let { Color(it.secondary) } ?: C.Bg
-    val nameOk = first.isNotBlank() && last.isNotBlank()
+    val nameOk by remember { derivedStateOf { firstS.value.isNotBlank() && lastS.value.isNotBlank() } }
 
     // Al elegir una liga (o una división) la lista de clubes aparece abajo de todo: la pantalla baja sola hasta ella.
     val scroll = rememberScrollState()
@@ -323,13 +329,10 @@ fun CreationScreen(vm: GameViewModel) {
                     },
                     style = T.Display,
                 )
-                Text(
-                    listOf(first, last).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Sin nombre todavía" },
-                    style = T.Body.copy(color = C.Muted),
-                )
+                TypedName(firstS, lastS)
             }
             PlayerPortrait(
-                look, kitA, kitB, number.toIntOrNull() ?: 9,
+                look, kitA, kitB, shirt,
                 Modifier
                     .size(92.dp)
                     .clip(PxShape)
@@ -354,42 +357,18 @@ fun CreationScreen(vm: GameViewModel) {
                         RoleCard("Director técnico", "Armas el once, eliges la táctica, fichas y decides desde el banco.", mode == CareerMode.DT, Modifier.weight(1f)) { mode = CareerMode.DT }
                     }
                     Vspace(14.dp)
-                    OutlinedTextField(
-                        value = first, onValueChange = { first = it.take(14) },
-                        label = { Text("Nombre") }, singleLine = true, colors = inputColors, shape = PxShape,
-                        textStyle = T.Body,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    NameField(firstS, "Nombre", 14)
                     Vspace(10.dp)
-                    OutlinedTextField(
-                        value = last, onValueChange = { last = it.take(16) },
-                        label = { Text("Apellido") }, singleLine = true, colors = inputColors, shape = PxShape,
-                        textStyle = T.Body,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    NameField(lastS, "Apellido", 16)
                     if (!manager) {
                         Vspace(10.dp)
-                        OutlinedTextField(
-                            value = nick, onValueChange = { nick = it.take(16) },
-                            label = { Text("Cómo te dice el relator (opcional)") }, singleLine = true, colors = inputColors, shape = PxShape,
-                            textStyle = T.Body,
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        NameField(nickS, "Cómo te dice el relator (opcional)", 16)
                         Text(
                             "Si lo dejas vacío dirá tu apellido, y con el tiempo el público te pone un apodo según cómo juegues.",
                             style = T.Small,
                         )
                         Vspace(10.dp)
-                        OutlinedTextField(
-                            value = number, onValueChange = { v -> number = v.filter { it.isDigit() }.take(2) },
-                            label = { Text("Número de camiseta") }, singleLine = true, colors = inputColors, shape = PxShape,
-                            textStyle = T.Body,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        NameField(numberS, "Número de camiseta", 2, digits = true)
                     }
                     Vspace(16.dp)
                     SectionLabel("País")
@@ -474,12 +453,12 @@ fun CreationScreen(vm: GameViewModel) {
                 } else {
                     vm.startCareer(
                         NewPlayerInput(
-                            first.trim(), last.trim(), country, position, foot,
-                            (number.toIntOrNull() ?: 9).coerceIn(1, 99), look,
+                            firstS.value.trim(), lastS.value.trim(), country, position, foot,
+                            shirt.coerceIn(1, 99), look,
                             realLeague = if (realMode) leagueKey else null,
                             realClub = if (realMode) pickedClub else null,
                             realTier = division,
-                            nickname = if (manager) "" else nick.trim(),
+                            nickname = if (manager) "" else nickS.value.trim(),
                             mode = mode,
                             philosophy = philosophy,
                         ),
@@ -488,6 +467,28 @@ fun CreationScreen(vm: GameViewModel) {
             }
         }
     }
+}
+
+/** Un campo de texto de la creación: lee y escribe solo su propio estado, así escribir no redibuja la pantalla entera. */
+@Composable
+private fun NameField(state: MutableState<String>, label: String, max: Int, digits: Boolean = false) {
+    OutlinedTextField(
+        value = state.value,
+        onValueChange = { v -> state.value = (if (digits) v.filter { it.isDigit() } else v).take(max) },
+        label = { Text(label) }, singleLine = true, colors = inputColors, shape = PxShape,
+        textStyle = T.Body,
+        keyboardOptions = if (digits) KeyboardOptions(keyboardType = KeyboardType.Number)
+        else KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** El nombre escrito hasta ahora, arriba del retrato. No pasa por el traductor: es lo que escribió el jugador. */
+@Composable
+private fun TypedName(first: State<String>, last: State<String>) {
+    val name = listOf(first.value, last.value).filter { it.isNotBlank() }.joinToString(" ")
+    if (name.isEmpty()) Text("Sin nombre todavía", style = T.Body.copy(color = C.Muted))
+    else androidx.compose.material3.Text(name, style = T.Body.copy(color = C.Muted), maxLines = 1)
 }
 
 /** Elegir el club: del mundo ficticio (arrancas de abajo) o uno real de su liga. */

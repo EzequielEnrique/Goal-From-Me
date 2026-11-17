@@ -93,6 +93,13 @@ fun DtHubScreen(vm: GameViewModel) {
                 else -> DtStoryTab(c)
             }
         }
+        // Volviste de la previa a retocar el once: los cambios ya quedaron guardados, este botón te lleva de nuevo al
+        // partido con el once nuevo.
+        if (vm.dtRetouching && c.hasMatchToday && !c.dt!!.sacked && c.pendingEvent == null) {
+            Box(Modifier.fillMaxWidth().background(C.Bg).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                PrimaryButton("Aplicar cambios y volver al partido", onClick = vm::goToMatch)
+            }
+        }
         BottomTabs(
             vm.hubTab, false, Rewards.hasSomethingToCollect(c, vm.dayStamp),
             tabs = listOf("HOY", "EQUIPO", "LIGA", "MERCADO", "HISTORIA", "METAS"),
