@@ -45,6 +45,7 @@ internal class HurdlesGame(val rng: Random, val d: Float) : Mini() {
     internal var cleared = 0
         private set
     private var clock = 0f
+    private var run = 0f
     private var jump = -1f
     private var stumble = 0f
 
@@ -80,6 +81,7 @@ internal class HurdlesGame(val rng: Random, val d: Float) : Mini() {
         recover = max(0f, recover - dt)
         val v = speed * (if (stumble > 0f) .5f else 1f)
         for (i in 0 until total) xs[i] -= v * dt
+        run += v * dt
         if (jump >= 0f) { jump += dt; if (jump > airTime) { jump = -1f; recover = RECOVER } }
         for (i in 0 until total) {
             if (done[i]) continue
@@ -100,12 +102,13 @@ internal class HurdlesGame(val rng: Random, val d: Float) : Mini() {
         val sh = w * .2f
         // Las marcas de la pista pasan hacia atrás.
         for (i in 0 until 8) {
-            val x = (i * .2f) - (clock * speed) % .2f
+            val x = (i * .2f) - run % .2f
             drawLine(Color(0x33FFFFFF), px(x, gy + .03f), px(x, gy + .06f), 2f)
         }
         for (i in 0 until total) {
             if (xs[i] < -.1f || xs[i] > 1.1f) continue
-            hurdle(px(xs[i], gy), sh * (.5f + .18f * d), hitFlag[i])
+            // Alto dibujado = alto que hay que superar: así no se ve al jugador atravesando la barra.
+            hurdle(px(xs[i], gy), clearH * h * .45f, hitFlag[i])
         }
         val up = height() * h * .45f
         val pose = when {
@@ -137,12 +140,14 @@ internal class LaunchGame(val rng: Random, val d: Float) : Mini() {
     private var sum = 0f
     private var lastScore = 0f
     private var run = 0f
+    private var base = .6f
+    private var clock = 0f
     internal val zw get() = .09f - .02f * d
     internal val rate get() = 1.3f + .9f * d
     override val score get() = (sum / rounds).coerceIn(0f, 1f)
 
     init { newZone() }
-    private fun newZone() { zone = .4f + rng.nextFloat() * .52f; p = 0f }
+    private fun newZone() { base = .4f + rng.nextFloat() * .5f; zone = base; clock = 0f; p = 0f }
 
     override fun tick(dt: Float) {
         hud = "Arranque ${min(round + 1, rounds)}/$rounds"
@@ -153,6 +158,9 @@ internal class LaunchGame(val rng: Random, val d: Float) : Mini() {
             if (wait <= 0f) { msg = ""; run = 0f; if (round >= rounds) finished = true else newZone() }
             return
         }
+        // Con nivel, la zona se mueve mientras cargas.
+        clock += dt
+        zone = (base + .06f * d * sin(clock * 2f)).coerceIn(.05f, .97f)
         if (holding) p = min(1f, p + dt * rate)
         // Se pasa de rosca si llega al tope.
         if (holding && p >= 1f) release()
@@ -214,6 +222,7 @@ internal class ShadowGame(val rng: Random, val d: Float) : Mini() {
     private var tx = .5f
     private var ty = .7f
     private var next = 0f
+    private var burst = 0f
     private var inside = 0f
     internal val r get() = .115f - .04f * d
     override val score get() = (inside / duration * 1.05f).coerceIn(0f, 1f)
@@ -225,13 +234,14 @@ internal class ShadowGame(val rng: Random, val d: Float) : Mini() {
         if (finished) return
         t += dt
         next -= dt
+        burst = max(0f, burst - dt)
         if (next <= 0f) {
             gx = .1f + rng.nextFloat() * .8f; gy = .1f + rng.nextFloat() * .75f
             next = (1.0f - .5f * d) * (.6f + rng.nextFloat() * .8f)
-            // Amague: cambia de golpe.
-            if (d > .25f && rng.nextFloat() < .35f) { ax = gx; ay = gy }
+            // Amague: cambia de ritmo con un pique corto (antes saltaba de golpe al destino).
+            if (d > .25f && rng.nextFloat() < .35f) burst = .35f
         }
-        val sp = .42f + .42f * d
+        val sp = (.42f + .42f * d) * (if (burst > 0f) 2.2f else 1f)
         val dx = gx - ax; val dy = gy - ay
         val len = max(.001f, kotlin.math.hypot(dx, dy))
         ax += dx / len * sp * dt * min(1f, len * 4f); ay += dy / len * sp * dt * min(1f, len * 4f)
@@ -514,7 +524,9 @@ internal class FreeManGame(val rng: Random, val d: Float) : Mini() {
     private var sum = 0f
     internal val limit get() = 3.8f - 1.6f * d
     override val score get() = (sum / rounds).coerceIn(0f, 1f)
-    private val free_r = .2f
+    private val free_r = .26f
+    private var passTo = -1
+    private companion object { const val MARKED = .13f }
 
     init { layout() }
 
@@ -523,12 +535,27 @@ internal class FreeManGame(val rng: Random, val d: Float) : Mini() {
         var tries = 0
         do {
             for (i in 0 until 5) { mx[i] = .12f + rng.nextFloat() * .76f; my[i] = .1f + rng.nextFloat() * .68f }
-            for (i in 0 until rivals) { rx[i] = .12f + rng.nextFloat() * .76f; ry[i] = .1f + rng.nextFloat() * .68f }
-            val frees = (0 until 5).filter { m -> (0 until rivals).none { dist(mx[m], my[m], rx[it], ry[it]) < free_r } }
-            val spaced = (0 until 5).all { a -> (0 until 5).all { b -> a == b || dist(mx[a], my[a], mx[b], my[b]) > .12f } }
-            if (frees.size == 1 && spaced) { free = frees[0]; return }
+            val spaced = (0 until 5).all { a -> (0 until 5).all { b -> a == b || dist(mx[a], my[a], mx[b], my[b]) > .14f } }
+            if (!spaced) continue
+            val f = rng.nextInt(5)
+            // Un rival pegado a cada compañero marcado; los que sobran, lejos del libre.
+            val marked = (0 until 5).filter { it != f }.shuffled(rng)
+            for (i in 0 until rivals) {
+                if (i < marked.size) {
+                    val m = marked[i]
+                    val ang = rng.nextFloat() * 6.283f
+                    val r = .05f + rng.nextFloat() * .05f
+                    rx[i] = (mx[m] + cos(ang) * r).coerceIn(.06f, .94f); ry[i] = (my[m] + sin(ang) * r).coerceIn(.06f, .86f)
+                } else { rx[i] = .12f + rng.nextFloat() * .76f; ry[i] = .1f + rng.nextFloat() * .68f }
+            }
+            // El libre tiene que verse libre: nadie cerca de él y los demás bien marcados (sin casos dudosos).
+            val near = (0 until 5).map { m -> (0 until rivals).minOf { dist(mx[m], my[m], rx[it], ry[it]) } }
+            val frees = (0 until 5).filter { near[it] > free_r }
+            val clear = (0 until 5).all { it in frees || near[it] < MARKED }
+            if (frees == listOf(f) && clear) { free = f; passTo = -1; return }
         } while (++tries < 400)
         // Último recurso: forzamos un compañero libre.
+        passTo = -1
         free = 0; mx[0] = .5f; my[0] = .5f
         for (i in 0 until rivals) { rx[i] = if (i % 2 == 0) .1f else .9f; ry[i] = if (i < 2) .1f else .75f }
         for (m in 1 until 5) { mx[m] = if (m % 2 == 0) .2f else .8f; my[m] = if (m < 3) .2f else .7f; rx[m - 1] = mx[m] + .02f; ry[m - 1] = my[m] }
@@ -551,6 +578,7 @@ internal class FreeManGame(val rng: Random, val d: Float) : Mini() {
         if (pause > 0f || finished) return
         val m = (0 until 5).minByOrNull { dist(x, y, mx[it], my[it]) } ?: return
         if (dist(x, y, mx[m], my[m]) > .1f) return
+        passTo = m
         if (m == free) { sum += .6f + .4f * (1f - t / limit); msg = "¡Libre!"; good = true }
         else { msg = "Ese tiene marca"; good = false }
         round++
@@ -568,7 +596,10 @@ internal class FreeManGame(val rng: Random, val d: Float) : Mini() {
         }
         // Tú, con la pelota, abajo: eres el que tiene que pasar.
         athlete(0, Who.ME, px(.5f, .95f), height = sh * 1.1f, heading = Facing.UP)
-        pixelBall(px(.55f, .94f), w * .014f)
+        // La pelota va hacia el compañero que tocaste.
+        val k = if (pause > 0f && passTo >= 0) ((1f - pause) / .3f).coerceIn(0f, 1f) else 0f
+        val to = if (passTo >= 0) Offset(mx[passTo], my[passTo] + .03f) else Offset(.55f, .94f)
+        pixelBall(px(lerp(.55f, to.x, k), lerp(.94f, to.y, k)), w * .014f)
         rectN(Good, .05f, .985f, .9f * (1f - t / limit).coerceIn(0f, 1f), .012f)
     }
 }
@@ -607,9 +638,13 @@ internal class SpotChangeGame(val rng: Random, val d: Float) : Mini() {
             ax[i] = bx[i]; ay[i] = by[i]
         }
         moved = rng.nextInt(n)
-        val a = rng.nextFloat() * 6.283f
-        ax[moved] = (bx[moved] + cos(a) * delta / aspect.coerceAtLeast(.3f)).coerceIn(.08f, .92f)
-        ay[moved] = (by[moved] + sin(a) * delta).coerceIn(.08f, .92f)
+        var tries = 0
+        do {
+            val a = rng.nextFloat() * 6.283f
+            ax[moved] = (bx[moved] + cos(a) * delta / aspect.coerceAtLeast(.3f)).coerceIn(.08f, .92f)
+            ay[moved] = (by[moved] + sin(a) * delta).coerceIn(.08f, .92f)
+        } while ((dist(ax[moved], ay[moved], bx[moved], by[moved]) < delta * .8f ||
+                (0 until n).any { it != moved && dist(ax[moved], ay[moved], bx[it], by[it]) < .12f }) && ++tries < 40)
         phase = 0; t = 0f
     }
 

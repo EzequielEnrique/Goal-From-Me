@@ -26,13 +26,15 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 /**
- * ¿Es un clásico? Dos clubes del mismo país (no invitados de copa) de la misma zona, o con historia entre ellos (sale de
- * sus semillas, así que siempre es igual para el mismo par).
+ * ¿Es un clásico? Entre clubes reales, solo si es un clásico de verdad (la tabla de [com.goalfromme.world.Derbies]):
+ * Boca–River sí, Boca–Newell's no, y un club puede no tener ninguno. Entre clubes inventados (sin país), los de la
+ * misma ciudad. Los invitados de copa nunca.
  */
-fun isDerby(a: com.goalfromme.model.Club, b: com.goalfromme.model.Club): Boolean =
-    a.id != b.id && b.tier != com.goalfromme.engine.Competitions.GUEST_TIER && a.tier != com.goalfromme.engine.Competitions.GUEST_TIER &&
-        b.country == a.country && a.city.isNotEmpty() && b.city.isNotEmpty() &&
-        (a.city.first() == b.city.first() || (a.seed xor b.seed) % 9L == 0L)
+fun isDerby(a: com.goalfromme.model.Club, b: com.goalfromme.model.Club): Boolean {
+    if (a.id == b.id || a.tier == com.goalfromme.engine.Competitions.GUEST_TIER || b.tier == com.goalfromme.engine.Competitions.GUEST_TIER) return false
+    if (a.country.isEmpty() && b.country.isEmpty()) return a.city.isNotEmpty() && a.city == b.city
+    return a.country == b.country && com.goalfromme.world.Derbies.are(a.country, a.name, a.city, b.name, b.city)
+}
 
 enum class MatchArc {
     DEBUT, DERBY, SCOUT, REVENGE, RELEGATION, TITLE_RACE, ULTIMATUM, FAMILY, COMEBACK, ORDINARY

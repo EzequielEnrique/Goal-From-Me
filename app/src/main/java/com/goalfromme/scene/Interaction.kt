@@ -121,13 +121,22 @@ abstract class Interaction(
     /** Si pasa tanto tiempo sin hacer nada, el gesto se resuelve solo. */
     protected open val patience: Float get() = 6f
 
+    /** ¿Se está haciendo el gesto (dibujando, cargando)? Mientras tanto no se corta por tiempo. */
+    protected open val busy: Boolean get() = false
+
+    /**
+     * Segundos en que los toques todavía no cuentan. Si el gesto llega mientras se machacaba para correr, el dedo sigue
+     * tocando un instante por reflejo: esos toques no tienen que contar como respuesta.
+     */
+    var armDelay = 0f
+
     val grade: Grade get() = Grade.of(quality)
 
     fun tick(dt: Float) {
         if (done) return
         age += dt
         step(dt)
-        if (!done && age >= patience) timeOut()
+        if (!done && age >= patience && !busy) timeOut()
     }
 
     protected abstract fun step(dt: Float)
@@ -156,7 +165,9 @@ abstract class Interaction(
 internal fun windowQuality(d: Float, half: Float): Float {
     val perfect = half * TouchTuning.PERFECT_FRAC
     if (d <= perfect) return 1f
-    return (1f - (d - perfect) / (half * 2.6f)).coerceIn(0f, 1f).pow(1.25f)
+    // La zona dibujada es el límite de la nota: adentro va de PERFECTO a BIEN; afuera nunca pasa de FLOJO.
+    if (d <= half) return TouchTuning.lerp(1f, .62f, (d - perfect) / (half - perfect))
+    return (1f - (d - half) / half).coerceIn(0f, 1f) * .37f
 }
 
 // ------------------------------------------------------------------------------------------------ timing
@@ -189,7 +200,7 @@ class TimingInteraction(
     private val speed: Float
 
     /** Hasta que no pasa este ratito los toques no cuentan: evita que un toque anterior dispare el gesto. */
-    val armed: Boolean get() = age >= ARM
+    val armed: Boolean get() = age >= max(ARM, armDelay)
 
     /** Hacia dónde y qué tan rápido va el cursor (barras por segundo): sirve para dibujarle una estela. */
     val velocity: Float get() = if (ring) speed else dir * speed
@@ -274,8 +285,10 @@ class HoldInteraction(
         }
     }
 
+    override val busy: Boolean get() = holding
+
     override fun down(x: Float, y: Float) {
-        if (!done) holding = true
+        if (!done && age >= armDelay) holding = true
     }
 
     override fun up(x: Float, y: Float) {
@@ -350,6 +363,7 @@ class TraceInteraction(
     private var startedAt = 0f
 
     override val patience: Float get() = 6f + drawTime
+    override val busy: Boolean get() = drawing
 
     /** Tiempo que le queda para dibujar (1 = recién apoyó, 0 = se acabó). */
     val timeLeft: Float get() = if (!drawing) 1f else (1f - (age - startedAt) / drawTime).coerceIn(0f, 1f)
@@ -363,7 +377,7 @@ class TraceInteraction(
     fun areaY(v: Float) = .5f + (v - .5f) * boxH()
 
     override fun down(x: Float, y: Float) {
-        if (done || drawing) return
+        if (done || drawing || age < armDelay) return
         drawing = true
         startedAt = age
         sx.clear()

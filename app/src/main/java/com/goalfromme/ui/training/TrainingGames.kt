@@ -4,7 +4,6 @@ import com.goalfromme.ui.*
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -71,7 +71,9 @@ fun TrainingGame(
     DisposableEffect(art) { onDispose { if (miniArt === art) miniArt = null } }
     // Todos los juegos comparten los efectos y la cuenta regresiva 3-2-1-¡YA! del arranque. Van en modo calmo: sin rachas con
     // cartel, papelitos, destellos ni sacudidas, para no cargar la pantalla mientras se juega.
-    val fx = rememberFx(seed = seed, calm = true)
+    // La carrera de velocidad original ya tiene su propia señal ("Preparados…" y "¡YA!"): con la cuenta regresiva común
+    // aparecían dos "¡YA!" y tocar con el primero contaba como salida en falso.
+    val fx = rememberFx(withCountdown = !(activity == Activity.SPRINT && v == 0), seed = seed, calm = true)
     val scope = rememberCoroutineScope()
     val finish: (Float) -> Unit = { score ->
         // Un instante de silbato y "¡FIN!" antes de mostrar la nota: se disfruta el último toque.
@@ -165,14 +167,21 @@ internal fun GameShell(title: String, hud: String, hint: String, content: @Compo
 
 internal fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
 
+/** Cada dedo que apoya cuenta como un toque, aunque otro siga apoyado (detectTapGestures ignoraba al segundo dedo). */
 private fun Modifier.onPress(block: (Offset, Float, Float) -> Unit): Modifier =
     pointerInput(Unit) {
-        detectTapGestures(onPress = {
-            val w = size.width.toFloat().coerceAtLeast(1f)
-            val h = size.height.toFloat().coerceAtLeast(1f)
-            LastTap.set(it.x / w, it.y / h)
-            block(it, w, h)
-        })
+        awaitPointerEventScope {
+            while (true) {
+                val ev = awaitPointerEvent()
+                val w = size.width.toFloat().coerceAtLeast(1f)
+                val h = size.height.toFloat().coerceAtLeast(1f)
+                for (c in ev.changes) if (c.changedToDown()) {
+                    LastTap.set(c.position.x / w, c.position.y / h)
+                    block(c.position, w, h)
+                    c.consume()
+                }
+            }
+        }
     }
 
 @Composable
@@ -220,11 +229,27 @@ internal class FinState(val rng: Random, val d: Float) : MsgSource() {
     init { newTarget() }
 
     private fun newTarget() {
-        tu = if (rng.nextBoolean()) .16f + rng.nextFloat() * .14f else .70f + rng.nextFloat() * .14f
-        tv = .2f + rng.nextFloat() * .55f
-        ph1 = rng.nextFloat() * 6.28f
-        ph2 = rng.nextFloat() * 6.28f
+        // La mira recorre una curva fija: se sortea de nuevo hasta que esa curva pase por el blanco en los primeros segundos
+        // (si no, había blancos a los que la mira no llegaba nunca).
+        var tries = 0
+        do {
+            tu = if (rng.nextBoolean()) .16f + rng.nextFloat() * .14f else .70f + rng.nextFloat() * .14f
+            tv = .2f + rng.nextFloat() * .55f
+            ph1 = rng.nextFloat() * 6.28f
+            ph2 = rng.nextFloat() * 6.28f
+        } while (!reachable() && ++tries < 80)
         t = 0f
+    }
+
+    private fun reachable(): Boolean {
+        var tt = .6f
+        while (tt < 5f) {
+            val uu = .5f + .62f * sin(w1 * tt + ph1)
+            val vv = .5f + .62f * sin(w2 * tt + ph2)
+            if (hypot(uu - tu, (vv - tv) * aspect) < r * .7f) return true
+            tt += .02f
+        }
+        return false
     }
 
     fun tick(dt: Float) {
@@ -667,9 +692,12 @@ private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
     val fx = LocalFx.current
     var hud by remember { mutableStateOf("") }
     var big by remember { mutableStateOf("Preparados…") }
+    // El último lado tocado como estado: si no, el resaltado de IZQ/DER no se redibujaba.
+    var lastSide by remember { mutableIntStateOf(-1) }
     val seen = remember { IntArray(3) }
     val frame = rememberFrame { dt ->
         st.tick(dt)
+        if (st.last != lastSide) lastSide = st.last
         val h = if (st.phase >= 2) "${st.steps} pasos · ${max(0f, st.runTime - st.runT).toInt() + 1}s" else ""
         if (h != hud) hud = h
         val b = when (st.phase) { 0 -> if (st.falseStart) "¡Te adelantaste!" else "Preparados…"; 1 -> "¡YA!"; else -> "" }
@@ -701,7 +729,7 @@ private fun SprintGame(d: Float, seed: Long, onFinish: (Float) -> Unit) {
                             .weight(1f)
                             .fillMaxSize()
                             .padding(6.dp)
-                            .background(if (side == st.last) C.Surface2 else C.Surface, PxShape)
+                            .background(if (side == lastSide) C.Surface2 else C.Surface, PxShape)
                             .onPress { _, _, _ -> st.tap(side) },
                         contentAlignment = Alignment.Center,
                     ) { Text(if (side == 0) "IZQ" else "DER", style = T.Display.copy(fontSize = 48.sp, color = C.Lime)) }
@@ -766,7 +794,11 @@ internal class DefState(val rng: Random, val d: Float) : MsgSource() {
         if (phase != 0 || finished) return
         val off = abs(x - zoneC)
         if (off < zoneW / 2f) end("¡Quite limpio!", true, 1f - .45f * off / (zoneW / 2f))
-        else end(if (x > zoneC) "Llegaste tarde: falta" else "Te lanzaste antes: lo pasó", false, 0f)
+        else {
+            // Tarde = el atacante ya pasó la zona en el sentido en que corre (x crece cuando cos(ph) > 0).
+            val late = if (cos(ph) > 0f) x > zoneC else x < zoneC
+            end(if (late) "Llegaste tarde: falta" else "Te lanzaste antes: lo pasó", false, 0f)
+        }
     }
 
     fun draw(s: DrawScope) = with(s) {

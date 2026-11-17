@@ -98,23 +98,31 @@ internal class PenaltyGame(val rng: Random, val d: Float) : Mini() {
         // Arquero: se mueve sobre la línea y, cuando patean, se tira hacia el lado que eligió.
         val kh = size.height * .18f
         val lineY = .48f
+        // Tiempo desde el remate: no se reinicia al pasar de la fase 1 a la 2 (si no, el tiro se repetía).
+        val at = if (phase == 1) t else .8f + t
         if (phase == 0 || diveTo < 0) {
             athlete(7, Who.KEEPER, px(.5f, lineY), height = kh, heading = Facing.DOWN, moving = true, pace = .7f)
         } else {
-            val k = (t / .45f).coerceIn(0f, 1f)
+            val k = (at / .45f).coerceIn(0f, 1f)
             val c = cellCenter(diveTo)
             val fx = .5f + (c.x - .5f) * k
             val up = if (diveTo / 3 == 0) k * size.height * .12f else 0f
-            athlete(7, Who.KEEPER, px(fx, lineY), height = kh, heading = Facing.DOWN, pose = Pose.DIVE, poseT = t, lift = up, diveDir = if (c.x >= .5f) 1f else -1f)
+            athlete(7, Who.KEEPER, px(fx, lineY), height = kh, heading = Facing.DOWN, pose = Pose.DIVE, poseT = at, lift = up, diveDir = if (c.x >= .5f) 1f else -1f)
         }
         // Pelota y tu jugador (de espaldas, con la pelota en el punto penal).
-        val target = if (pick < 0) Offset(.5f, .3f) else if (result == 3) Offset(cellCenter(pick).x, .06f) else cellCenter(pick)
+        val target = when {
+            pick < 0 -> Offset(.5f, .3f)
+            result == 3 -> Offset(cellCenter(pick).x, .06f)
+            // Al palo: la pelota va al poste más cercano, no adentro del arco.
+            result == 1 -> Offset(if (pick % 3 == 2) .88f else if (pick % 3 == 0) .12f else cellCenter(pick).x, if (pick % 3 == 1) .12f else cellCenter(pick).y)
+            else -> cellCenter(pick)
+        }
         val bp = if (phase == 0 || pick < 0) Offset(.5f, .78f) else {
-            val k = (t / .4f).coerceIn(0f, 1f)
+            val k = (at / .4f).coerceIn(0f, 1f)
             Offset(.5f + (target.x - .5f) * k, .78f + (target.y - .78f) * k)
         }
         athlete(0, Who.ME, px(.43f, .985f), height = w * .34f, heading = Facing.UP, pose = if (phase == 1 && t < .5f) Pose.KICK else Pose.IDLE, poseT = t)
-        pixelBall(px(bp.x, bp.y), w * .028f, spin = t * 14f)
+        pixelBall(px(bp.x, bp.y), w * .028f, spin = at * 14f)
     }
 }
 
@@ -138,6 +146,8 @@ internal class TargetsGame(val rng: Random, val d: Float) : Mini() {
         private set
     private var gap = .6f
     private var kickAge = 9f
+    private var shotX = .5f
+    private var shotY = .86f
     private val r get() = .072f - .030f * d
     private val maxLife get() = 1.25f - .6f * d
     override val score get() = (hits.toFloat() / total).coerceIn(0f, 1f)
@@ -165,6 +175,7 @@ internal class TargetsGame(val rng: Random, val d: Float) : Mini() {
     override fun tap(x0: Float, y0: Float) {
         if (!alive || finished) return
         kickAge = 0f
+        shotX = x0; shotY = y0
         if (dist(x0, y0, x, y) < r * 1.15f) { hits++; alive = false; gap = .2f; msg = "¡Al ángulo!"; good = true }
         else {
             // Un tiro errado le quita tiempo al blanco: así no sirve tocar a lo loco por todo el arco.
@@ -188,7 +199,10 @@ internal class TargetsGame(val rng: Random, val d: Float) : Mini() {
             drawCircle(Good, rr * (1f + .6f * k), px(x, y), style = Stroke(w * .008f))
         }
         athlete(0, Who.ME, px(.4f, .995f), height = w * .3f, heading = Facing.UP, pose = if (kickAge < .35f) Pose.KICK else Pose.IDLE, poseT = kickAge)
-        pixelBall(px(.5f, .86f), w * .03f, spin = kickAge * 14f)
+        // La pelota vuela hacia donde tocaste y vuelve al punto de remate.
+        val k = (kickAge / .3f).coerceIn(0f, 1f)
+        val bp = if (kickAge < .45f) px(lerp(.5f, shotX, k), lerp(.86f, shotY, k)) else px(.5f, .86f)
+        pixelBall(bp, w * .03f * (1f - .45f * if (kickAge < .45f) k else 0f), spin = kickAge * 14f)
     }
 }
 
@@ -265,8 +279,8 @@ internal class ChainGame(val rng: Random, val d: Float) : Mini() {
         timeLeft -= dt
         for (i in 0 until count) {
             xs[i] += vx[i] * dt; ys[i] += vy[i] * dt
-            if (xs[i] < .1f || xs[i] > .9f) vx[i] = -vx[i]
-            if (ys[i] < .1f || ys[i] > .78f) vy[i] = -vy[i]
+            if (xs[i] < .1f) vx[i] = abs(vx[i]) else if (xs[i] > .9f) vx[i] = -abs(vx[i])
+            if (ys[i] < .1f) vy[i] = abs(vy[i]) else if (ys[i] > .78f) vy[i] = -abs(vy[i])
         }
         if (timeLeft <= 0f) endRound(false)
     }
@@ -327,6 +341,7 @@ internal class AimPassGame(val rng: Random, val d: Float) : Mini() {
     private var wait = 0f
     private var sum = 0f
     private var shot = Float.NaN
+    private var passAge = 9f
     internal val tol get() = 7.5f - 3f * d
     private val omega get() = 2.0f + 2.2f * d
     override val score get() = (sum / rounds).coerceIn(0f, 1f)
@@ -338,6 +353,7 @@ internal class AimPassGame(val rng: Random, val d: Float) : Mini() {
         hud = "Pase ${min(round + 1, rounds)}/$rounds"
         if (finished) return
         clock += dt
+        passAge += dt
         if (wait > 0f) {
             wait -= dt
             if (wait <= 0f) {
@@ -352,6 +368,7 @@ internal class AimPassGame(val rng: Random, val d: Float) : Mini() {
         if (wait > 0f || finished) return
         val a = aim()
         shot = a
+        passAge = 0f
         val e = abs(a - angles[target])
         when {
             e <= tol -> { sum += 1f; msg = "¡Al pie!"; good = true }
@@ -367,7 +384,8 @@ internal class AimPassGame(val rng: Random, val d: Float) : Mini() {
         val w = size.width
         val sh = w * .14f
         val base = px(.5f, .9f)
-        val len = size.height * .64f
+        // El abanico entra en el ancho: si no, los compañeros de los costados (y la mira) quedaban fuera de la pantalla.
+        val len = min(size.height * .64f, size.width * .44f / sin(Math.toRadians(62.0)).toFloat())
         fun tip(deg: Float, k: Float = 1f): Offset {
             val r = (deg - 90f) * (PI / 180.0).toFloat()
             return Offset(base.x + cos(r) * len * k, base.y + sin(r) * len * k)
@@ -387,6 +405,10 @@ internal class AimPassGame(val rng: Random, val d: Float) : Mini() {
         drawLine(if (wait > 0f) Color.White else Good, base, tip(a), w * .008f)
         drawCircle(Good, w * .012f, tip(a))
         athlete(0, Who.ME, Offset(base.x, base.y + sh * .5f), height = sh * 1.2f, heading = Facing.UP, pose = if (wait > .4f) Pose.KICK else Pose.IDLE, poseT = .7f - wait)
+        // La pelota sale por la línea de la mira.
+        val bk = if (wait > 0f && !shot.isNaN()) (passAge / .3f).coerceIn(0f, 1f) else 0f
+        val end = tip(a)
+        pixelBall(Offset(lerp(base.x, end.x, bk), lerp(base.y, end.y, bk)), w * .016f, spin = passAge * 12f)
     }
 }
 
@@ -415,7 +437,8 @@ internal class SlalomGame(val rng: Random, val d: Float) : Mini() {
     internal var clock = 0f
         private set
     private val speed get() = .44f + .30f * d
-    internal val half get() = .07f - .02f * d
+    /** Medio ancho de choque: el cono dibujado (≈.05 del ancho) más el cuerpo del jugador. */
+    internal val half get() = .085f + .01f * d
     override val score get() = (1f - hit.count { it }.toFloat() / total * 1.15f).coerceIn(0f, 1f)
 
     internal fun coneX(i: Int) = cx[i] + sin(clock * 1.8f + phase[i]) * sway[i]
@@ -430,7 +453,7 @@ internal class SlalomGame(val rng: Random, val d: Float) : Mini() {
         bx += (tx - bx) * min(1f, dt * 14f)
         s += speed * dt * (if (slow > 0f) .55f else 1f)
         for (i in 0 until total) {
-            if (!hit[i] && abs(ty[i] - s) < .03f && abs(coneX(i) - bx) * aspect < half) { hit[i] = true; slow = .5f; msg = "¡Cono!"; good = false }
+            if (!hit[i] && abs(ty[i] - s) < .03f && abs(coneX(i) - bx) < half) { hit[i] = true; slow = .5f; msg = "¡Cono!"; good = false }
         }
         if (msg.isNotEmpty() && slow <= 0f) msg = ""
         if (s > ty[total - 1] + .35f) finished = true
@@ -445,7 +468,7 @@ internal class SlalomGame(val rng: Random, val d: Float) : Mini() {
             val sy = .8f - (ty[i] - s)
             if (sy < -.1f || sy > 1.1f) continue
             val c = px(coneX(i), sy)
-            cone(Offset(c.x, c.y + sh * .1f), sh * .42f, fallen = hit[i])
+            cone(Offset(c.x, c.y + sh * .1f), sh * .9f, fallen = hit[i])
         }
         val me = px(bx, .8f)
         athlete(0, Who.ME, Offset(me.x, me.y + sh * .5f), height = sh * 1.3f, heading = Facing.UP, moving = true, pace = if (slow > 0f) .7f else 1.3f)
@@ -504,7 +527,7 @@ internal class MovesGame(val rng: Random, val d: Float) : Mini() {
         if (pause > 0f || finished || answered) return
         answered = true
         val dx = x - .5f
-        val dy = (y - .5f) / 1.4f
+        val dy = y - .5f
         val got = if (abs(dx) > abs(dy)) (if (dx < 0) 2 else 3) else (if (dy < 0) 0 else 1)
         if (fake) { msg = "¡Era trampa!"; good = false }
         else if (got == dir) { sum += (.6f + .4f * (1f - t / window)); msg = "¡Limpio!"; good = true }
@@ -531,7 +554,7 @@ internal class MovesGame(val rng: Random, val d: Float) : Mini() {
         drawPath(path, col)
         // Tú, de espaldas con la pelota: amagas mientras esperas la orden y arrancas hacia donde acertaste.
         val sh = w * .22f
-        val sx = if (pause > 0f && !fake) ux.first * .14f else 0f
+        val sx = if (pause > 0f && good && !fake) ux.first * .14f * (1f - pause / .45f) else 0f
         val moving = pause > 0f && (ux.first != 0f || good)
         athlete(
             0, Who.ME, px(.5f + sx, .93f), height = sh,

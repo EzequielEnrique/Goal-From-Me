@@ -192,6 +192,11 @@ private class Flight(
     var skill: Skill? = null
     /** Vaselina: pasa por arriba de las manos del arquero. */
     var chip = false
+    /** Pase con gesto: el punto justo de la carrera. El receptor va ahí; si la fuerza no fue la justa, la pelota no llega o se pasa. */
+    var leadX = Float.NaN
+    var leadY = Float.NaN
+    /** Segundos que la pelota lleva quieta al final del recorrido esperando al receptor. */
+    var overT = 0f
     /** Un "casi" (va al palo o rozándolo): el arquero la ve pasar. */
     var nearMiss = false
 }
@@ -359,7 +364,7 @@ class SceneSim(val spec: SceneSpec) {
         ball0y = ball.y
         prepareBuildUp()
         for (a in everyone) if (a.heading == 0f) a.heading = faceAngle(a)
-        ballFollow()
+        ballFollow(snap = true)
     }
 
     private fun sprintSpeed() = 5.2f + s[Attr.PACE] * .036f
@@ -388,7 +393,7 @@ class SceneSim(val spec: SceneSpec) {
             SceneType.RECOVERY, SceneType.VOLLEY -> giveBall(rivals.first { it.spec.role == Role.TARGET })
             else -> giveBall(me)
         }
-        ballFollow()
+        ballFollow(snap = true)
     }
 
     private fun giveBall(a: Actor) {
@@ -455,11 +460,14 @@ class SceneSim(val spec: SceneSpec) {
             then(null)
             return
         }
+        val wasRunning = runAsk != null || (lastTouch?.kind == TouchKind.MASH && lastTouchAge < .6f)
         runAsk?.let {
             it.cutShort()
-            logTouch(it)
+            // Se anota sin destello ni veredicto: si no, el "SIN PIQUE" de la carrera tapaba el gesto que acaba de aparecer.
+            touchNotes += it.note()
             runAsk = null
         }
+        if (wasRunning) i.armDelay = .55f
         ask = i
         askThen = then
     }
@@ -650,7 +658,7 @@ class SceneSim(val spec: SceneSpec) {
                     val side = if (s.leftFooted) 1f else -1f
                     me.tx = ball.x - dx * .60f + (-dy) * .115f * side
                     me.ty = ball.y - dy * .60f + dx * .115f * side
-                    me.maxSpeed = 3.6f
+                    me.maxSpeed = 4.6f
                     me.pose = Pose.RUN
                     me.hasRun = true
                 }
@@ -1110,8 +1118,8 @@ class SceneSim(val spec: SceneSpec) {
                 else if (h === me) carryTarget(a)
                 else if (flight?.to === me) {
                     val f = flight!!
-                    a.tx = f.tx
-                    a.ty = f.ty
+                    a.tx = if (f.leadX.isNaN()) f.tx else f.leadX
+                    a.ty = if (f.leadY.isNaN()) f.ty else f.leadY
                 }
             }
             Side.MATE -> {
@@ -1123,8 +1131,8 @@ class SceneSim(val spec: SceneSpec) {
                     a.ty = max(10f, a.y - 8f)
                 } else if (flight?.to === a) {
                     val f = flight!!
-                    a.tx = f.tx
-                    a.ty = f.ty
+                    a.tx = if (f.leadX.isNaN()) f.tx else f.leadX
+                    a.ty = if (f.leadY.isNaN()) f.ty else f.leadY
                 } else if (a.spec.role == Role.RUNNER) {
                     a.tx = a.spec.runX ?: a.x
                     a.ty = a.spec.runY ?: a.y
@@ -1135,6 +1143,12 @@ class SceneSim(val spec: SceneSpec) {
     }
 
     private fun rivalAi(a: Actor) {
+        val f = flight
+        if (f != null && f.to === a && f.from?.side == Side.RIVAL && f.kind == FlightKind.PASS) {
+            a.tx = f.tx
+            a.ty = f.ty
+            return
+        }
         when (a.spec.role) {
             Role.WALL, Role.TAKER -> return
             Role.TARGET -> {
@@ -1250,7 +1264,7 @@ class SceneSim(val spec: SceneSpec) {
      * La pelota que lleva un jugador no va pegada: la empuja en cada paso, rueda un poco más rápido que él
      * y la alcanza para el siguiente toque.
      */
-    private fun ballFollow() {
+    private fun ballFollow(snap: Boolean = false) {
         val h = holder ?: return
         if (kickBusy) return // durante el armado de la patada la pelota se queda donde está
         val ch = cos(h.heading)
@@ -1262,11 +1276,14 @@ class SceneSim(val spec: SceneSpec) {
             return
         }
         val sp = h.speed
+        val nx: Float
+        val ny: Float
+        val nz: Float
         if (sp < .8f) {
             // Parado: la pelota junto al pie.
-            ball.x = h.x + ch * .5f - sh * .10f
-            ball.y = h.y + sh * .5f + ch * .10f
-            ball.z = .11f
+            nx = h.x + ch * .5f - sh * .10f
+            ny = h.y + sh * .5f + ch * .10f
+            nz = .11f
         } else {
             val st = h.stride * 2f
             val ph = st - floor(st)
@@ -1274,10 +1291,15 @@ class SceneSim(val spec: SceneSpec) {
             val d = .38f + amp * sin(PI.toFloat() * ph.pow(.6f))
             val step = floor(st).toInt()
             val lat = (if (step % 2 == 0) .1f else -.1f) * sin(PI.toFloat() * ph)
-            ball.x = h.x + ch * d - sh * lat
-            ball.y = h.y + sh * d + ch * lat
-            ball.z = .11f + .03f * sin(PI.toFloat() * ph)
+            nx = h.x + ch * d - sh * lat
+            ny = h.y + sh * d + ch * lat
+            nz = .11f + .03f * sin(PI.toFloat() * ph)
         }
+        // Recién recibida, la pelota llega al pie en un instante en vez de aparecer de golpe ahí.
+        val k = if (!snap && clock - holderSince < .18f) min(1f, STEP * 18f) else 1f
+        ball.x += (nx - ball.x) * k
+        ball.y += (ny - ball.y) * k
+        ball.z += (nz - ball.z) * k
         ball.spin += sp * .05f
     }
 
@@ -1467,6 +1489,9 @@ class SceneSim(val spec: SceneSpec) {
                     dist >= 26f -> "¡PASE LARGO!"
                     else -> "¡PASE!"
                 }
+                // Se marca a quién va el pase mientras se carga la fuerza (la jugada está quieta, el cartel queda fijo).
+                passTarget = to
+                tag(to, if (to === me) "TÚ" else to.spec.short.uppercase(), TAG_MATE, 99f)
                 askFor(Touches.pass(s, dist, title)) { t -> deliverPass(from, to, forced, t) }
                 return
             }
@@ -1477,10 +1502,15 @@ class SceneSim(val spec: SceneSpec) {
     /** El gesto del último pase mío, para explicar si se quedó corto o se pasó. */
     private var passTouch: Interaction? = null
 
+    /** A quién va el pase que se está cargando (la cámara lo encuadra junto con la pelota). */
+    var passTarget: Actor? = null
+        private set
+
     /** [touch] es el gesto de la persona (null si el pase sale solo). */
     private fun deliverPass(from: Actor, to: Actor, forced: Boolean, touch: Interaction?) {
         val dist0 = hypot(to.x - from.x, to.y - from.y)
         val isMe = from === me
+        passTarget = null
         if (isMe) passTouch = touch
         val power = if (isMe) 13f + s[Attr.PASSING] * .1f else 13f + from.spec.skill * .09f
         val contact = if (forced) .24f else .21f
@@ -1526,7 +1556,9 @@ class SceneSim(val spec: SceneSpec) {
         }
         val dist = hypot(tx - from.x, ty - from.y)
         val lofted = dist > 26f || (!forced && dist > 15f && laneFactor(from.x, from.y, tx, ty) < .5f)
-        val speed = (if (lofted) power * .78f else power * pitchPassFactor)
+        // Con gesto, la fuerza también cambia la velocidad: de más, la pelota llega antes que el compañero y se le pasa.
+        val force = if (touch != null) (1f + .4f * touch.signed).coerceIn(.65f, 1.4f) else 1f
+        val speed = (if (lofted) power * .78f else power * pitchPassFactor) * force
         val apex = if (lofted) (dist * .13f).coerceIn(2.6f, 6f) else .05f
         val px = -(ty - from.y) / max(dist, .1f)
         val py = (tx - from.x) / max(dist, .1f)
@@ -1539,6 +1571,7 @@ class SceneSim(val spec: SceneSpec) {
         // Un pase rasante va perdiendo velocidad por el pasto; uno elevado casi no.
         fl.decel = if (lofted) .05f else (.10f / pitchPassFactor).coerceIn(.07f, .17f)
         fl.skill = passSkill
+        if (touch != null) { fl.leadX = leadX; fl.leadY = leadY }
         release(from, fl, contact, tx, ty, ((speed - 10f) / 14f), passPose) {
             mePassedLast = isMe
             passSkill?.let { tag(from, it.label.uppercase(), TAG_GOOD, 1.6f) }
@@ -1563,10 +1596,10 @@ class SceneSim(val spec: SceneSpec) {
         }
         if (f.from?.side == Side.RIVAL) {
             val to = f.to
-            if (to != null && (f.u >= 1f || (f.u > .55f && hypot(to.x - ball.x, to.y - ball.y) < 1.3f))) {
-                flight = null
-                holder = to
-            }
+            if (to == null) return
+            if (f.u >= 1f) f.overT += STEP
+            // Lo recibe cuando llega a la pelota (antes la pelota saltaba hasta él desde varios metros).
+            if ((f.u > .55f && hypot(to.x - ball.x, to.y - ball.y) < 1.3f) || f.overT > 2.5f) giveBall(to)
             return
         }
         // Pases rasantes: un rival que llega puede cortarlos.
@@ -1620,7 +1653,7 @@ class SceneSim(val spec: SceneSpec) {
     private fun badPass(f: Flight) {
         flight = null
         holder = null
-        looseFrom(f, -.4f)
+        looseFrom(f, .45f)
         if (f.from === me) {
             passesBad++
             f.to?.let { tag(it, "SIN PASE", TAG_BAD, 1.4f) }

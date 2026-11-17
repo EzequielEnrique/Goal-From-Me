@@ -143,12 +143,12 @@ object TrainingVariants {
         Activity.SPRINT -> listOf(
             Variant("Pique", TrainingInfo.howTo(a)),
             Variant("Vallas", "Corres solo: toca para saltar cada valla justo a tiempo. Con más nivel son más rápidas y menos espaciadas."),
-            Variant("Arranques", "Mantén apretado para cargar la barra y suelta dentro de la zona verde. Cinco arranques; con más nivel la zona es más angosta y se mueve."),
+            Variant("Arranques", "Mantén apretado para cargar la barra y suelta dentro de la zona verde. Seis arranques; con más nivel la zona es más angosta y se mueve."),
         )
         Activity.DEFENDING -> listOf(
             Variant("Quite", TrainingInfo.howTo(a)),
             Variant("Marca al hombre", "Arrastra el dedo para quedarte pegado al atacante rojo. Mientras estés dentro del aro sumas. Con más nivel acelera y amaga."),
-            Variant("Contra la contra", "Los atacantes bajan por cuatro carriles. Toca el carril cuando estén en la zona de quite. Si tocas antes o después, ese carril se traba un momento."),
+            Variant("Contra la contra", "Los atacantes bajan por cuatro o cinco carriles. Toca el carril cuando estén en la zona de quite. Si tocas antes o después, ese carril se traba un momento."),
         )
         Activity.GYM -> listOf(
             Variant("Repeticiones", TrainingInfo.howTo(a)),

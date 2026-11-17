@@ -16,9 +16,11 @@ import com.goalfromme.model.Appearance
 import com.goalfromme.scene.Actor
 import com.goalfromme.scene.Ball
 import com.goalfromme.scene.CamShot
+import com.goalfromme.scene.HoldInteraction
 import com.goalfromme.scene.SceneEnv
 import com.goalfromme.scene.SceneSim
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -34,6 +36,10 @@ class PixelCameraRig {
     private var shotFromX = 0f
     private var shotFromY = 0f
     private var primed = false
+
+    /** Tamaño del bitmap donde se dibuja (lo actualiza [PixelScene.render]): para encuadrar dos puntos a la vez. */
+    var viewW = 180f
+    var viewH = 390f
 
     fun update(sim: SceneSim, dt: Float) {
         val b = sim.ball
@@ -88,6 +94,16 @@ class PixelCameraRig {
                 speed = 6f
             }
         }
+        // Mientras se carga la fuerza de un pase, entran en cuadro la pelota y el compañero que lo va a recibir.
+        val pt = sim.passTarget
+        if (pt != null && sim.ask is HoldInteraction) {
+            tx = (b.x + pt.x) / 2f
+            ty = (b.y + pt.y) / 2f - 1f
+            val fitW = viewW * .7f / max(abs(b.x - pt.x), 1f)
+            val fitH = viewH * .5f / (max(abs(b.y - pt.y), 1f) * Proj.TILT)
+            ppm = minOf(ppm, fitW, fitH).coerceAtLeast(6f)
+            speed = 6f
+        }
         val c = cam
         val k = if (cut || !primed) 1f else min(1f, dt * speed)
         primed = true
@@ -108,6 +124,8 @@ class PixelScene(env: SceneEnv, look: Appearance, seed: Long) {
     val proj = Proj()
 
     fun render(c: Canvas, w: Int, h: Int, sim: SceneSim) {
+        rig.viewW = w.toFloat()
+        rig.viewH = h.toFloat()
         proj.set(rig.cam, w, h)
         stage.drawGround(c, proj, sim.clock, sim.crowdExcite)
         sprites.drawEntities(c, proj, sim.everyone, sim.ball, sim.clock)
