@@ -204,6 +204,7 @@ private fun AchievementsSection(c: Career) {
                     if (!ok && a.target > 1) {
                         Vspace(4.dp)
                         ProgressBar(have, a.target, color = C.LimeDim)
+                        Vspace(3.dp)
                         Text("${n(have)} / ${n(a.target)}", style = T.Small.copy(fontSize = 15.sp, color = C.Faint))
                     }
                 }

@@ -9,6 +9,8 @@ import com.goalfromme.ui.C
 import com.goalfromme.ui.Meter
 import com.goalfromme.ui.T
 import com.goalfromme.ui.Text
+import com.goalfromme.ui.Vspace
+import androidx.compose.ui.unit.dp
 
 /** La moral del equipo: la barra y, debajo, cómo está y hacia dónde va desde el último partido. */
 @Composable
@@ -22,6 +24,7 @@ fun TeamMoraleMeter(dt: ManagerState, modifier: Modifier = Modifier) {
     }
     Column(modifier) {
         Meter("Moral", m, color)
+        Vspace(4.dp)
         val label = TeamMorale.label(m)
         Text(
             when (TeamMorale.trend(dt)) {

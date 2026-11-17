@@ -572,8 +572,9 @@ enum class Pressing(val label: String, val blurb: String, val gain: Float, val f
 }
 
 /**
- * La táctica del DT. Si [spots] tiene los diez jugadores de campo, es una táctica propia armada en la pizarra (el
- * dibujo sale de dónde quedó cada uno); si está vacío, manda [formation].
+ * La táctica del DT. Si [spots] tiene posiciones, es una táctica propia armada en la pizarra (el dibujo sale de dónde
+ * quedó cada uno): son diez antes del partido, y pueden ser menos en pleno partido si alguien se fue expulsado sin
+ * reemplazo. Si está vacío, manda [formation].
  */
 @Serializable
 data class Tactics(
@@ -582,7 +583,7 @@ data class Tactics(
     val pressing: Pressing = Pressing.MEDIA,
     val spots: List<Spot> = emptyList(),
 ) {
-    val custom: Boolean get() = spots.size == 10
+    val custom: Boolean get() = spots.isNotEmpty()
     val def: Int get() = if (custom) spots.count { it.line == 1 } else formation.def
     val mid: Int get() = if (custom) spots.count { it.line == 2 } else formation.mid
     val att: Int get() = if (custom) spots.count { it.line == 3 } else formation.att

@@ -95,8 +95,33 @@ fun EnergyBar(energy: Float, modifier: Modifier = Modifier, height: Dp = 5.dp) {
 fun EnergyBlock(energy: Float, width: Dp = 58.dp) {
     Column(Modifier.width(width), horizontalAlignment = Alignment.End) {
         Text("${energy.toInt()}", style = T.Title.copy(fontSize = 18.sp, lineHeight = 19.sp, color = energyColor(energy)))
+        Vspace(1.dp)
         EnergyBar(energy, Modifier.fillMaxWidth())
-        Text("ENERGÍA", style = T.Label.copy(fontSize = 6.sp, color = C.Muted))
+        Vspace(4.dp)
+        Text("ENERGÍA", style = T.Label.copy(fontSize = 6.sp, lineHeight = 7.sp, color = C.Muted))
+    }
+}
+
+/** "Arqueros", "Defensores"…: el título de cada puesto en las listas. */
+fun linePlural(line: Int): String = DtPlayer.LINE_LABELS[line.coerceIn(0, 3)] + if (line > 0) "es" else "s"
+
+/**
+ * El separador de un puesto en una lista de jugadores: el nombre del puesto y una raya, con aire arriba para que cada
+ * grupo se distinga de un vistazo. [note] va al lado en verde (por ejemplo "misma posición").
+ */
+@Composable
+fun LineHeader(line: Int, note: String? = null, first: Boolean = false) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = if (first) 2.dp else 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(linePlural(line), style = T.Label.copy(color = C.Muted))
+        if (note != null) {
+            Hspace(8.dp)
+            Text(note, style = T.Small.copy(fontSize = 14.sp, color = C.Lime))
+        }
+        Hspace(8.dp)
+        Box(Modifier.weight(1f).height(1.dp).background(C.Line))
     }
 }
 
@@ -284,14 +309,14 @@ private fun <E> OptionRow(
 @Composable
 fun TacticsBoard(
     tactics: Tactics,
-    starters: List<DtPlayer>,
+    keeper: DtPlayer?,
+    field: List<DtPlayer>,
     onLayout: (List<Pair<String, Spot>>) -> Unit,
     onReset: () -> Unit,
 ) {
-    val field = starters.drop(1)
     val slots = tactics.slots().drop(1)
     // Posiciones mientras arrastras: arrancan donde está cada uno y se guardan al soltar.
-    val pos = remember(tactics, starters.map { it.name }) {
+    val pos = remember(tactics, field.map { it.name }) {
         mutableStateMapOf<String, Spot>().apply { field.forEachIndexed { i, p -> put(p.name, slots.getOrElse(i) { Spot(.5f, .5f) }) } }
     }
     val shape = listOf(1, 2, 3).map { l -> pos.values.count { it.line == l } }
@@ -299,7 +324,8 @@ fun TacticsBoard(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("${shape[0]}-${shape[1]}-${shape[2]}", style = T.Title.copy(color = if (tactics.custom) C.Lime else C.Text), modifier = Modifier.weight(1f))
         SecondaryButton("Desde cero") {
-            field.forEachIndexed { i, p -> pos[p.name] = Spot((i % 5 + 1f) / 6f, if (i < 5) .42f else .52f) }
+            // Todos al medio, en dos filas que no se tapan: de ahí los llevas adonde quieras.
+            field.forEachIndexed { i, p -> pos[p.name] = Spot((i % 5 + 1f) / 6f, if (i < 5) .39f else .55f) }
             commit()
         }
         if (tactics.custom) {
@@ -335,13 +361,15 @@ fun TacticsBoard(
         val box = 58.dp
         val boxPx = with(LocalDensity.current) { box.toPx() }
         // El arquero no se mueve.
-        starters.firstOrNull()?.let { gk -> BoardTile(gk, .5f * w - boxPx / 2f, .9f * h - boxPx / 2f, box, fixed = true) }
+        keeper?.let { gk -> BoardTile(gk, .5f * w - boxPx / 2f, .9f * h - boxPx / 2f, box, fixed = true) }
         field.forEach { p ->
             val s = pos[p.name] ?: return@forEach
             key(p.name) {
                 BoardTile(
                     p, s.x * w - boxPx / 2f, s.y * h - boxPx / 2f, box,
-                    Modifier.pointerInput(p.name, w, h) {
+                    // [pos] va en las claves: al guardar se arma un mapa nuevo y el gesto tiene que usar ese, no el
+                    // de antes (si no, el siguiente arrastre vuelve a guardar las posiciones viejas).
+                    Modifier.pointerInput(p.name, w, h, pos) {
                         detectDragGestures(onDragEnd = { commit() }, onDragCancel = { commit() }) { change, drag ->
                             change.consume()
                             val cur = pos[p.name] ?: return@detectDragGestures

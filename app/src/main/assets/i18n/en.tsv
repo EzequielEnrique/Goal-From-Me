@@ -2461,7 +2461,6 @@ US$ {0} k	US$ {0} k
 DT · {0} · temporada {1} · confianza {2}	Manager · {0} · season {1} · trust {2}
 Confianza	Trust
 Energía del plantel	Squad energy
-Energía del once	Starting XI energy
 EL DIARIO	THE PAPER
 El diario	The paper
 Mercado	Market
@@ -3159,3 +3158,57 @@ goles en la temporada	goals this season
 asistencias en la temporada	assists this season
 Cada gol y cada asistencia dejan monedas al momento. Ganar o entrenar a veces también… y muy de vez en cuando cae el premio gordo.	Every goal and every assist drops coins on the spot. Winning or training sometimes does too… and once in a while the jackpot drops.
 Los goles de tu equipo, las victorias y los entrenamientos a veces dejan monedas al momento… y muy de vez en cuando, el premio gordo.	Your team's goals, wins and training sessions sometimes drop coins on the spot… and once in a while, the jackpot.
+PASO 1 DE 2	STEP 1 OF 2
+PASO 2 DE 2	STEP 2 OF 2
+▼ ¿Quién sale?	▼ Who comes off?
+▲ ¿Quién entra?	▲ Who comes on?
+Toca al jugador en cancha que quieres sacar.	Tap the player on the pitch you want to take off.
+Toca al suplente que reemplaza a {0}.	Tap the substitute who replaces {0}.
+▼ SALE	▼ OFF
+misma posición	same position
+Volver: elegir otro que salga	Back: choose another player to take off
+entró	came on
+Táctica y once	Tactics and XI
+La línea se ordena enseguida: las bandas quedan cerradas.	The back line organises at once: the flanks are shut.
+Cuesta acomodarse, pero el rival llega menos.	It takes a while to adjust, but the opponent gets through less.
+Salen a morder arriba y el rival se incomoda.	They go hunting high up and the opponent gets uncomfortable.
+Les falta aire para presionar: quedan huecos atrás.	They lack the legs to press: gaps open at the back.
+El equipo no se desespera y la tormenta pasa.	The team keeps its head and the storm passes.
+Nadie da una indicación y el rival sigue encima.	Nobody gives an instruction and the opponent keeps coming.
+La tribuna empuja: el equipo se va encima.	The stands roar them on: the team piles forward.
+Van con el corazón, pero sin piernas.	They go with heart, but no legs.
+Todos arriba… y el rival espera la contra.	Everyone forward… and the opponent waits for the counter.
+Todos arriba a buscar el empate.	Everyone forward looking for the equaliser.
+Uno más arriba: el equipo se adelanta.	One more up front: the team pushes higher.
+Confían en el plan y no pierden la cabeza.	They trust the plan and keep their heads.
+El equipo espera una señal que no llega.	The team waits for a sign that never comes.
+El bloque se arma, pero están fundidos: cada pelota cuesta.	The block forms, but they're exhausted: every ball is a struggle.
+Cinco atrás y bloque bajo: el rival no encuentra espacios.	Five at the back and a low block: the opponent finds no space.
+Vienen bien y van por el segundo.	They're on top and going for a second.
+Siguen jugando, aunque el partido está cortado.	They keep playing, though the game is stop-start.
+Cada demora enciende a la tribuna rival.	Every delay fires up the home crowd.
+El árbitro mira el reloj y se pone serio.	The referee checks his watch and gets serious.
+El partido se corta cada dos minutos.	The game stops every two minutes.
+Lo buscan con lo que les queda.	They go for it with what they have left.
+Se cierran atrás: el punto se cuida.	They shut up shop: the point is protected.
+Vienen bien: no hace falta tocar nada.	They're on top: no need to change anything.
+Se calma y el equipo también.	He calms down and so does the team.
+La tribuna lo banca y el árbitro duda.	The crowd backs him and the referee hesitates.
+Sigue protestando.	He keeps protesting.
+El 10 rival desaparece del partido.	The opposing number 10 disappears from the game.
+Lo siguen a todos lados, pero se les escapa igual.	They follow him everywhere, but he still gets away.
+La línea se cierra bien y lo controla.	The line closes well and keeps him quiet.
+Primera pelota que toca, lo bajan. Ya sabe que está en un partido.	First ball he touches, he's brought down. Now he knows he's in a game.
+No queda con qué cambiar: el equipo sigue igual.	Nobody left to bring on: the team stays the same.
+{0} no te escucha del todo, pero al menos baja el tono.	{0} doesn't fully listen, but at least tones it down.
+{0} entra con todo y le da aire al equipo.	{0} comes on full of energy and gives the team a lift.
+No hay a quién poner: {0} sigue como puede.	Nobody to bring on: {0} carries on as best he can.
+{0} aprieta los dientes y sigue: el equipo lo aplaude.	{0} grits his teeth and carries on: the team applauds him.
+{0} sigue, pero arrastra la pierna.	{0} carries on, but he's dragging his leg.
+Bajaste el ritmo del vestuario: a cuidar la ventaja con la cabeza fría y las piernas un poco más frescas.	You calmed the dressing room: protect the lead with cool heads and slightly fresher legs.
+Cortaste la mala racha: salen tranquilos y con algo más de aire.	You broke the bad spell: they go out calm and with a bit more air.
+Hablaste, pero el ánimo está por el piso: las palabras rebotan.	You spoke, but morale is on the floor: the words bounce off.
+Lindo discurso, pero el marcador pesa.	Nice speech, but the scoreline weighs heavy.
+Palabras justas, y se escucha a la gente desde el vestuario. Salen con ganas.	The right words, and you can hear the fans from the dressing room. They go out fired up.
+1 lesionado: no entrena hasta recuperarse.	1 injured player: he won't train until he recovers.
+{0} lesionados: no entrenan hasta recuperarse.	{0} injured players: they won't train until they recover.

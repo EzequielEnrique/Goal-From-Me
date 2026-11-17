@@ -151,10 +151,8 @@ private fun DtTodayTab(vm: GameViewModel, c: Career) {
             Meter("Hinchada", dt.fans, C.Sky, Modifier.weight(1f))
         }
         Vspace(8.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Meter("Cohesión", dt.cohesion, C.Amber, Modifier.weight(1f))
-            TeamMoraleMeter(dt, Modifier.weight(1f))
-        }
+        // La moral va abajo, junto a la energía del plantel (donde se decide el entrenamiento).
+        Meter("Cohesión", dt.cohesion, C.Amber, Modifier.fillMaxWidth())
         Vspace(4.dp)
         Text("Objetivo: ${dt.objective.lowercase()} · presupuesto ${money(dt.budget)}", style = T.Small)
         Vspace(14.dp)
@@ -247,18 +245,22 @@ private fun DtTrainingCard(vm: GameViewModel, c: Career) {
     }
     Vspace(16.dp)
     val avgEnergy = DtEngine.squadEnergy(c)
-    val xiEnergy = DtEngine.starters(c).map { it.energy }.average().toFloat().takeIf { !it.isNaN() } ?: 0f
+    val hurt = dt.squad.count { it.injuryDays > 0 }
     Text("¿Qué entrena el plantel hoy?", style = T.Headline)
     Vspace(8.dp)
-    // La energía: el promedio de los jugadores sanos y el de los titulares.
+    // La energía del plantel (el promedio de los sanos: los lesionados no entrenan) y la moral del equipo.
     Panel(padding = 12.dp) {
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Meter("Energía del plantel", avgEnergy, energyColor(avgEnergy), Modifier.weight(1f))
-                Meter("Energía del once", xiEnergy, energyColor(xiEnergy), Modifier.weight(1f))
+                TeamMoraleMeter(dt, Modifier.weight(1f))
             }
             Vspace(4.dp)
             Text("Recuperación por noche: +${DtEngine.nightRecovery(c).toInt()}", style = T.Small)
+            if (hurt > 0) Text(
+                if (hurt == 1) "1 lesionado: no entrena hasta recuperarse." else "$hurt lesionados: no entrenan hasta recuperarse.",
+                style = T.Small.copy(color = C.Amber),
+            )
         }
     }
     Vspace(10.dp)
@@ -384,7 +386,10 @@ private fun DtTeamTab(vm: GameViewModel, c: Career) {
                     TeamPage.TACTICS -> c.dt?.let { dt ->
                         TacticsEditor(
                             dt.tactics, { DtEngine.strengthWith(c, it) },
-                            board = { TacticsBoard(dt.tactics, DtEngine.starters(c), vm::dtSetLayout) { vm.dtSetTactics(dt.tactics.copy(spots = emptyList())) } },
+                            board = {
+                                val xi = DtEngine.starters(c)
+                                TacticsBoard(dt.tactics, xi.firstOrNull(), xi.drop(1), vm::dtSetLayout) { vm.dtSetTactics(dt.tactics.copy(spots = emptyList())) }
+                            },
                         ) { vm.dtSetTactics(it) }
                     }
                     TeamPage.SQUAD -> SquadPage(c)
@@ -434,11 +439,15 @@ fun LineupPage(vm: GameViewModel, c: Career) {
     Vspace(10.dp)
     SectionLabel("Banco (${bench.size})")
     Vspace(6.dp)
-    bench.forEach { p ->
-        PlayerRow(p, highlight = picked != null && p.available, enabled = picked == null || p.available) {
-            val out = picked
-            if (out == null) profile = p
-            else { vm.dtSwap(out, p.name); picked = null }
+    val groups = bench.groupBy { it.line }.toSortedMap()
+    groups.forEach { (line, group) ->
+        LineHeader(line, first = line == groups.firstKey())
+        group.sortedWith(compareBy<DtPlayer> { !it.available }.thenByDescending { it.skill }).forEach { p ->
+            PlayerRow(p, highlight = picked != null && p.available, enabled = picked == null || p.available) {
+                val out = picked
+                if (out == null) profile = p
+                else { vm.dtSwap(out, p.name); picked = null }
+            }
         }
     }
     profile?.let { p -> SquadPlayerDialog(c, p) { profile = null } }
@@ -551,7 +560,7 @@ private fun SquadPage(c: Career) {
     PlayerLegend()
     Vspace(8.dp)
     for (line in 0..3) {
-        SectionLabel(DtPlayer.LINE_LABELS[line] + if (line > 0) "es" else "s")
+        SectionLabel(linePlural(line))
         Vspace(6.dp)
         dt.squad.filter { it.line == line }.sortedByDescending { it.skill }.forEach { p ->
             PlayerRow(p, highlight = p.name in starters) { profile = p }

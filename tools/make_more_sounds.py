@@ -5,8 +5,7 @@ cero, WAV mono de 22,05 kHz y 16 bits en app/src/main/res/raw/. No pisa los soni
 
     python3 tools/make_more_sounds.py
 
-Nada de voces: el murmullo de la sala de prensa es ruido con forma de habla (sílabas y formantes que se mueven),
-tan filtrado que no se entiende ninguna palabra.
+Nada de voces: la sala de prensa suena a un colchón musical suave con el aire de la sala y alguna cámara lejos.
 """
 import os
 import sys
@@ -102,17 +101,25 @@ def cheer():
 # ------------------------------------------------------------------ prensa y diario
 
 def camera():
-    """Obturador de cámara de fotos (dos chasquidos) con el silbido del flash cargando."""
-    x = np.zeros(int(SR * .45))
-    for s, a in ((0, 1), (.055, .7)):
-        n = int(.03 * SR)
-        c = fft_filter(noise(.03), lo=1800, hi=9000) * np.exp(-np.arange(n) / SR * 160)
-        c += np.sin(2 * np.pi * 900 * np.arange(n) / SR) * np.exp(-np.arange(n) / SR * 200) * .4
-        place(x, s, c * a)
-    t = t_axis(.3)
-    whine = np.sin(2 * np.pi * np.cumsum(3800 + 2600 * t / .3) / SR) * np.exp(-t * 9) * .05
-    place(x, .1, whine)
-    return norm(x, .7)
+    """
+    Obturador de una cámara réflex: el espejo que sube y la cortina que cierra (dos chasquidos secos con la resonancia
+    del cuerpo de la cámara). Sin el silbido del flash. Tiene su propio azar para no cambiar los otros sonidos.
+    """
+    r = np.random.default_rng(77)
+    x = np.zeros(int(SR * .32))
+
+    def snap(gain, bright):
+        n = int(.05 * SR)
+        tt = np.arange(n) / SR
+        burst = fft_filter(r.standard_normal(n), lo=1600, hi=8000) * np.exp(-tt * 300)
+        burst /= np.max(np.abs(burst))
+        body = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * d) for f, a, d in ((1180, .5, 150), (2420, .35, 190), (3950, .2, 260)))
+        thunk = np.sin(2 * np.pi * 135 * tt) * np.exp(-tt * 85) * .45
+        return (burst * .9 * bright + body * .45 + thunk) * env_ar(n, .0004, .01) * gain
+
+    place(x, 0, snap(1, 1))
+    place(x, .068, snap(.7, .75))
+    return norm(fft_filter(x, lo=90), .7)
 
 
 def paper():
@@ -151,45 +158,74 @@ def pen():
 
 def press_room():
     """
-    La sala de conferencias, en loop de 12 s: el murmullo de los periodistas (muchas "voces" de ruido con sílabas y
-    formantes propios, sin palabras), alguna silla, papeles y cámaras que disparan. Todo es circular para que el loop
-    no tenga costura.
+    La sala de conferencias, en loop de 12 s. Nada de murmullo de ruido: un colchón musical suave y cálido (cuatro
+    acordes con notas que se funden y un piano eléctrico que puntea de a ratos), el aire de la sala muy bajito y alguna
+    cámara lejos. La reverberación es circular (convolución por FFT), así el final empalma con el principio sin costura.
     """
+    r = np.random.default_rng(424)
     dur = 12.0
     n = int(SR * dur)
     t = np.arange(n) / SR
-    f = np.fft.rfftfreq(n, 1 / SR)
-    babble = np.zeros(n)
-    for _ in range(14):
-        # Una "voz": ruido con dos formantes que suben y bajan, prendida y apagada al ritmo de las sílabas.
-        spec = np.fft.rfft(rng.standard_normal(n))
-        f1 = rng.uniform(380, 720)
-        f2 = rng.uniform(1100, 1900)
-        g = np.exp(-((f - f1) / (f1 * .35)) ** 2) + .55 * np.exp(-((f - f2) / (f2 * .3)) ** 2)
-        voice = np.fft.irfft(spec * g, n)
-        syl = fft_filter(rng.standard_normal(n), lo=2.5, hi=6.5, order=1)
-        syl = np.clip(syl / np.std(syl), 0, None) ** 1.2
-        # Habla de a ratos: frases y silencios (ciclos enteros en 12 s para que empalme).
-        k = rng.integers(2, 6)
-        phrase = np.clip(np.sin(2 * np.pi * k * t / dur + rng.uniform(0, 6.28)) + rng.uniform(-.2, .6), 0, 1)
-        babble += voice / np.std(voice) * syl * phrase * rng.uniform(.4, 1)
-    # Lejos y apagado: nadie se entiende.
-    babble = fft_filter(babble, lo=180, hi=2400, order=2)
-    babble = babble / np.max(np.abs(babble)) * .55
-    room = fft_filter(rng.standard_normal(n), lo=60, hi=500) * .04
-    x = babble + room
-    # Cámaras, papeles y alguna silla.
+
+    def hz(m):
+        return 440 * 2 ** ((m - 69) / 12)
+
+    # Am9 → Fmaj7 → Cmaj7/E → G6sus: tranquilo, ni triste ni de fiesta. Tres segundos cada uno.
+    chords = [(45, 57, 60, 64, 71), (41, 57, 60, 64, 69), (40, 55, 60, 64, 71), (43, 55, 62, 64, 69)]
+    seg = dur / len(chords)
+    pad = np.zeros(n)
+    for i, notes in enumerate(chords):
+        # Envolvente periódica: sube despacio, se sostiene y se funde con el acorde siguiente (también el último con el
+        # primero, dando la vuelta).
+        start = i * seg
+        d = (t - start) % dur
+        fade = .9
+        env = np.clip(d / fade, 0, 1) * np.clip((seg + fade - d) / fade, 0, 1)
+        env = np.sin(env * np.pi / 2) ** 2
+        for m in notes:
+            f = hz(m)
+            # Ciclos enteros en 12 s para que la onda también empalme.
+            for det in (-.0018, .0018):
+                ff = round(f * (1 + det) * dur) / dur
+                ph = r.uniform(0, 2 * np.pi)
+                w = np.sin(2 * np.pi * ff * t + ph) + .18 * np.sin(4 * np.pi * ff * t + ph) + .06 * np.sin(6 * np.pi * ff * t + ph)
+                pad += w * env * (.55 if m < 50 else .32)
+    pad = fft_filter(pad, lo=50, hi=2600)
+    pad /= np.max(np.abs(pad))
+
+    # Piano eléctrico suave: una nota del acorde cada tanto, arriba.
+    keys = np.zeros(n)
+    tops = [(69, 72, 76), (69, 72, 77), (67, 72, 76), (67, 71, 74)]
+    for i, notes in enumerate(tops):
+        for j, when in enumerate((.35, 1.4, 2.2)):
+            m = notes[(j + i) % len(notes)]
+            nt = t_axis(2.4)
+            f = hz(m)
+            tone = (np.sin(2 * np.pi * f * nt) + .25 * np.sin(2 * np.pi * 2 * f * nt) * np.exp(-nt * 3)
+                    + .08 * np.sin(2 * np.pi * 7 * f * nt) * np.exp(-nt * 18))
+            tone *= np.exp(-nt * 1.8) * env_ar(len(nt), .006, .3) * r.uniform(.6, .9)
+            s0 = int((i * seg + when) * SR)
+            idx = (s0 + np.arange(len(tone))) % n
+            np.add.at(keys, idx, tone)
+    keys = keys / np.max(np.abs(keys))
+
+    dry = pad * .62 + keys * .3
+    # Reverb de sala: cola de ruido que se apaga en ~2 s, aplicada en círculo.
+    ir_t = np.arange(int(2.2 * SR)) / SR
+    ir = fft_filter(r.standard_normal(len(ir_t)), lo=200, hi=4500) * np.exp(-ir_t * 3.2)
+    ir_full = np.zeros(n)
+    ir_full[:len(ir)] = ir
+    wet = np.fft.irfft(np.fft.rfft(dry) * np.fft.rfft(ir_full), n)
+    wet /= np.max(np.abs(wet))
+    x = dry * .7 + wet * .45
+
+    # El aire de la sala, apenas.
+    air = fft_filter(r.standard_normal(n), lo=40, hi=320)
+    x += air / np.max(np.abs(air)) * .035
+    # Dos o tres cámaras lejos, bajitas.
     shutter = camera()
-    for _ in range(7):
-        place(x, rng.uniform(.2, dur - .6), shutter * rng.uniform(.12, .3))
-    sheet = paper()
-    for _ in range(3):
-        place(x, rng.uniform(.2, dur - .6), sheet * rng.uniform(.1, .2))
-    for _ in range(2):
-        d = .35
-        tt = t_axis(d)
-        creak = np.sin(2 * np.pi * np.cumsum(180 + 90 * np.sin(2 * np.pi * 3 * tt)) / SR) * np.sin(np.pi * tt / d) * .06
-        place(x, rng.uniform(.2, dur - .6), fft_filter(creak, hi=1600))
+    for s0 in (2.1, 6.7, 9.9):
+        place(x, s0, shutter * .09)
     return norm(x, .5)
 
 

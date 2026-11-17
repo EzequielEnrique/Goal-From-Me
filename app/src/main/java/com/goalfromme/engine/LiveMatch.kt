@@ -22,6 +22,8 @@ data class MatchStep(
     val tactics: Tactics? = null,
     val subs: List<Pair<String, String>> = emptyList(),
     val talk: TalkKind? = null,
+    /** En un TACTICS con pizarra: el orden de los jugadores de campo (cada uno va a la posición de [tactics] con su índice). */
+    val order: List<String> = emptyList(),
 ) {
     companion object {
         const val SCENE = "SCENE"

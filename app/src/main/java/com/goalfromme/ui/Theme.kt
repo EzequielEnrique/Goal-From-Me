@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -195,9 +196,12 @@ fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, e
 @Composable
 fun Meter(label: String, value: Float, color: Color, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(up(label), style = T.Label)
-            Text("${value.toInt()}", style = T.Label.copy(color = C.Text))
+        // El rótulo se corta con "…" si no entra; el número nunca se parte (antes un rótulo largo lo apretaba hasta
+        // dejar "1", "0", "0" uno debajo del otro).
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(up(label), style = T.Label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(6.dp))
+            Text("${value.toInt()}", style = T.Label.copy(color = C.Text), maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.height(5.dp))
         Canvas(Modifier.fillMaxWidth().height(12.dp)) {

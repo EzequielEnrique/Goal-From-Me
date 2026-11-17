@@ -265,13 +265,17 @@ object DtEngine {
         val gk = dt.starters.firstOrNull() ?: return null
         val names = layout.map { it.first }
         if (gk in names || names.toSet().size != 10 || names.any { n -> dt.squad.none { it.name == n } }) return null
-        val sorted = layout.map { (n, s) -> n to Spot(s.x.coerceIn(.06f, .94f), s.y.coerceIn(.1f, .8f)) }
-            .sortedWith(compareBy<Pair<String, Spot>> { it.second.line }.thenBy { it.second.x })
+        val sorted = sortLayout(layout)
         return c.copy(dt = dt.copy(
             tactics = dt.tactics.copy(spots = sorted.map { it.second }),
             starters = listOf(gk) + sorted.map { it.first },
         ))
     }
+
+    /** La pizarra en orden: de atrás hacia adelante y, en cada línea, de izquierda a derecha (dentro de la cancha). */
+    fun sortLayout(layout: List<Pair<String, Spot>>): List<Pair<String, Spot>> =
+        layout.map { (n, s) -> n to Spot(s.x.coerceIn(.06f, .94f), s.y.coerceIn(.1f, .8f)) }
+            .sortedWith(compareBy<Pair<String, Spot>> { it.second.line }.thenBy { it.second.x })
 
     /**
      * El once para otra formación sin desarmar el que elegiste: cada línea se llena primero con tus titulares de esa
