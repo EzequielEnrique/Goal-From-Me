@@ -53,7 +53,7 @@ Lista de los logros del juego (`app/src/main/java/com/goalfromme/engine/Achievem
 | `nickname` | Ya tienes apodo | Que el público te bautice con un apodo. | Estándar | — | 10 |
 | `captain` | Capitán | Gánate la cinta de capitán. | Estándar | — | 20 |
 | `transfer_1` | Nuevo club | Ficha por otro club. | Estándar | — | 10 |
-| `transfer_5` | Trotamundos | Ficha por 5 clubes distintos. | Incremental | 5 | 15 |
+| `transfer_5` | Trotamundos | Cambia de club 5 veces. | Incremental | 5 | 15 |
 | `promotion` | Ascenso | Sube de división con tu club. | Estándar | — | 15 |
 | `cup_title` | Campeón de copa | Gana una copa. | Estándar | — | 30 |
 | `league_title` | Campeón de liga | Sé campeón de la liga con tu club. | Estándar | — | 35 |

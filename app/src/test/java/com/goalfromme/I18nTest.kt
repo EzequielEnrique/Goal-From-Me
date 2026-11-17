@@ -45,6 +45,33 @@ class I18nTest {
         assertEquals("Boca Juniors", I18n.tr("Boca Juniors"))
     }
 
+    /**
+     * Los textos fijos de las pantallas (`Text("…")`, botones, etiquetas) tienen que estar en en.tsv: si no, en inglés se
+     * ven en español. Los que se escriben igual en los dos idiomas van en [SAME_IN_ENGLISH].
+     */
+    @Test
+    fun everyFixedScreenTextHasTranslation() {
+        val root = listOf("src/main/java/com/goalfromme/ui", "app/src/main/java/com/goalfromme/ui").map(::File).first { it.exists() }
+        val keys = lines.map { it.substringBefore('\t').replace("\\n", "\n") }.toSet()
+        val upper = keys.map { it.uppercase() }.toSet()
+        I18n.apply(Lang.EN, I18n.parse(lines))
+        val call = Regex("""(?<![A-Za-z_])(?:Text|SectionLabel|PrimaryButton|SecondaryButton|SelectChip|Meter|Banner)\(\s*"((?:[^"\\$]|\\.)*)"""")
+        val missing = ArrayList<String>()
+        root.walkTopDown().filter { it.extension == "kt" }.forEach { f ->
+            for (m in call.findAll(f.readText())) {
+                val s = m.groupValues[1].replace("\\n", "\n")
+                if (!Regex("[A-Za-zÁÉÍÓÚáéíóúñÑ]{3}").containsMatchIn(s) || s in SAME_IN_ENGLISH) continue
+                if (s in keys || s.uppercase() in upper || I18n.tr(s) != s) continue
+                missing += "${f.name}: $s"
+            }
+        }
+        assertTrue("textos de pantalla sin traducción: $missing", missing.isEmpty())
+    }
+
+    private companion object {
+        val SAME_IN_ENGLISH = setOf("CLUB", "PTS", "GOAL")
+    }
+
     @Test
     fun almostEveryTemplateSampleTranslatesBack() {
         I18n.apply(Lang.EN, I18n.parse(lines))

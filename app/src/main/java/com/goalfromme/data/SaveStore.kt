@@ -32,9 +32,25 @@ class SaveStore(context: Context, slot: Int = 1) {
     private val live = File(context.filesDir, "$name.live.json")
     private val liveTmp = File(context.filesDir, "$name.live.json.tmp")
 
-    fun load(): Career? = runCatching {
-        if (file.exists()) SaveCodec.decode(file.readText()) else null
-    }.getOrNull()
+    /** Copia de una partida que no se pudo leer: no se borra al empezar otra historia en la ranura. */
+    private val damagedCopy = File(context.filesDir, "$name.damaged.json")
+
+    /** La última [load] encontró una partida pero no la pudo leer (se apartó una copia en [damagedCopy]). */
+    var damaged = false
+        private set
+
+    fun load(): Career? {
+        damaged = false
+        if (!file.exists()) return null
+        return runCatching { SaveCodec.decode(file.readText()) }.getOrElse {
+            // Si se cortó justo antes de renombrar, lo último quedó entero en el temporal.
+            runCatching { if (tmp.exists()) SaveCodec.decode(tmp.readText()) else null }.getOrNull() ?: run {
+                runCatching { file.copyTo(damagedCopy, overwrite = true) }
+                damaged = true
+                null
+            }
+        }
+    }
 
     /**
      * Guarda en segundo plano: serializar una carrera con planteles reales lleva decenas de milisegundos y, en el hilo

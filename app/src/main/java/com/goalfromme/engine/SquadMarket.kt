@@ -129,9 +129,10 @@ object SquadMarket {
         }
 
         // 5) Las canteras tapan huecos y se recortan los planteles que se pasaron.
+        // Los nombres de los juveniles no repiten ninguno del mundo (si no, aparecen "el mismo jugador" en dos clubes).
+        val used = squads.values.flatMap { l -> l.map { RealSquads.fold(it.name) } }.toMutableSet()
         for ((id, list) in squads) {
             val club = byId.getValue(id)
-            val used = list.map { RealSquads.fold(it.name) }.toMutableSet()
             for (line in 0..3) {
                 var missing = MIN_BY_LINE[line] - list.count { it.line == line }
                 while (missing-- > 0) list += youth(club, line, used, rng)
@@ -161,13 +162,7 @@ object SquadMarket {
             club.copy(squad = Roster.of(club).map { n ->
                 val age = 18 + r.nextInt(16)
                 if (used.add(RealSquads.fold(n.name))) return@map SquadMember(n.name, n.short, n.line, age, n.skill)
-                val firsts = Names.firstFor(club.country)
-                val lasts = Names.lastFor(club.country)
-                var name: String
-                var tries = 0
-                do {
-                    name = "${firsts[r.nextInt(firsts.size)]} ${lasts[r.nextInt(lasts.size)]}"
-                } while (!used.add(RealSquads.fold(name)) && tries++ < 40)
+                val name = freshName(club.country, used, r)
                 SquadMember(name, name.substringAfterLast(' '), n.line, age, n.skill)
             })
         })
@@ -232,14 +227,29 @@ object SquadMarket {
         return options.lastOrNull()
     }
 
+    /**
+     * Un nombre que no está en [used] (y lo agrega). Primero con los nombres del país; si están casi todos tomados (pasa
+     * con muchos planteles inventados de un mismo país), con los generales y, al final, con dos apellidos.
+     */
+    internal fun freshName(country: String, used: MutableSet<String>, rng: Random): String {
+        val firsts = Names.firstFor(country)
+        val lasts = Names.lastFor(country)
+        repeat(30) {
+            val name = "${firsts[rng.nextInt(firsts.size)]} ${lasts[rng.nextInt(lasts.size)]}"
+            if (used.add(RealSquads.fold(name))) return name
+        }
+        repeat(30) {
+            val name = "${Names.FIRST[rng.nextInt(Names.FIRST.size)]} ${Names.LAST[rng.nextInt(Names.LAST.size)]}"
+            if (used.add(RealSquads.fold(name))) return name
+        }
+        while (true) {
+            val name = "${firsts[rng.nextInt(firsts.size)]} ${lasts[rng.nextInt(lasts.size)]} ${lasts[rng.nextInt(lasts.size)]}"
+            if (used.add(RealSquads.fold(name))) return name
+        }
+    }
+
     private fun youth(club: Club, line: Int, used: MutableSet<String>, rng: Random): SquadMember {
-        val firsts = Names.firstFor(club.country)
-        val lasts = Names.lastFor(club.country)
-        var name: String
-        var tries = 0
-        do {
-            name = "${firsts[rng.nextInt(firsts.size)]} ${lasts[rng.nextInt(lasts.size)]}"
-        } while (!used.add(RealSquads.fold(name)) && tries++ < 20)
+        val name = freshName(club.country, used, rng)
         val base = if (line >= 3) club.attack else if (line == 2) club.quality else club.defense
         return SquadMember(name, name.substringAfterLast(' '), line, 17 + rng.nextInt(3), (base - 9f + rng.nextFloat() * 5f).coerceIn(25f, 94f))
     }

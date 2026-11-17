@@ -124,7 +124,7 @@ object DtEngine {
         val ranked = lg.clubIds.map { c.clubById(it) }.sortedByDescending { it.quality }
         val n = ranked.size
         val rank = ranked.indexOfFirst { it.id == club.id } + 1
-        val relegates = c.realWorld == null || club.tier < 3
+        val relegates = club.tier > 0 && CareerEngine.promotionSlots(c, club.tier - 1) > 0
         return when {
             rank == 1 -> "Salir campeón" to 1
             rank <= maxOf(2, Math.round(n * .2f)) -> {
@@ -225,9 +225,10 @@ object DtEngine {
             val first = squad.filter { it.line == line && it.available && it.name !in taken }.sortedByDescending { it.skill }.take(n)
             first.forEach { taken.add(it.name) }
             if (first.size == n) return first.map { it.name }
-            // Faltan de esa línea: se completa con los más parecidos de las líneas vecinas.
-            val fill = squad.filter { it.available && it.name !in taken && it.line != 0 }
-                .sortedWith(compareBy<DtPlayer> { kotlin.math.abs(it.line - line) }.thenByDescending { it.skill })
+            // Faltan de esa línea: se completa con los más parecidos de las líneas vecinas (y si no queda nadie, con un
+            // arquero suplente antes que jugar con uno menos).
+            val fill = squad.filter { it.available && it.name !in taken }
+                .sortedWith(compareBy<DtPlayer> { it.line == 0 }.thenBy { kotlin.math.abs(it.line - line) }.thenByDescending { it.skill })
                 .take(n - first.size)
             fill.forEach { taken.add(it.name) }
             return first.map { it.name } + fill.map { it.name }
@@ -290,8 +291,8 @@ object DtEngine {
                 .sortedWith(compareBy<DtPlayer> { it.name !in mine }.thenByDescending { it.skill }).take(n)
             first.forEach { taken.add(it.name) }
             if (first.size == n) return first.map { it.name }
-            val fill = pool.filter { it.name !in taken && it.line != 0 }
-                .sortedWith(compareBy<DtPlayer> { kotlin.math.abs(it.line - line) }.thenBy { it.name !in mine }.thenByDescending { it.skill })
+            val fill = pool.filter { it.name !in taken }
+                .sortedWith(compareBy<DtPlayer> { it.line == 0 }.thenBy { kotlin.math.abs(it.line - line) }.thenBy { it.name !in mine }.thenByDescending { it.skill })
                 .take(n - first.size)
             fill.forEach { taken.add(it.name) }
             return first.map { it.name } + fill.map { it.name }
@@ -316,15 +317,46 @@ object DtEngine {
     }
 
     /** Vuelve a armar el once con los mejores disponibles. */
-    fun autoPick(c: Career): Career {
+    fun autoPick(c0: Career): Career {
+        val c = callUpYouth(c0)
         val dt = c.dt ?: return c
         return c.copy(dt = dt.copy(starters = autoStarters(dt.squad, dt.tactics)))
     }
 
-    /** Si en el once hay un lesionado o un suspendido (o faltan nombres), se rearma solo. */
+    /**
+     * Si entre lesionados, suspendidos y ventas no quedan once disponibles, suben juveniles de urgencia (con contrato
+     * hasta fin de temporada) para no salir a la cancha con uno menos. Primero un arquero, si no hay ninguno sano.
+     */
+    private fun callUpYouth(c: Career): Career {
+        val dt = c.dt ?: return c
+        val missing = minOf(11 - dt.squad.count { it.available }, MAX_SQUAD - dt.squad.size)
+        if (missing <= 0) return c
+        val rng = CareerEngine.dayRng(c, 0xE11L)
+        val used = dt.squad.map { it.name }.toMutableSet()
+        val numbers = dt.squad.map { it.number }.toMutableSet()
+        val needKeeper = dt.squad.none { it.line == 0 && it.available }
+        val kids = (0 until missing).map { i ->
+            val line = if (needKeeper && i == 0) 0 else 1 + rng.nextInt(3)
+            val number = (1..99).first { it !in numbers }.also { numbers += it }
+            youthPlayer(c.club, line, used, rng, number, dt.philosophy).copy(contractEnd = c.season).also { used += it.name }
+        }
+        val next = c.copy(dt = dt.copy(squad = dt.squad + kids))
+        return syncClubSquad(next).addDiary(
+            "Urgencia en la cantera",
+            "No alcanzan los sanos: suben ${kids.joinToString(", ") { it.name }} para completar el once.",
+            DiaryKind.MERCADO,
+        )
+    }
+
+    /**
+     * Si en el once hay un lesionado o un suspendido (o faltan nombres, o hay repetidos), se rearma solo. También si en el
+     * arco hay un jugador de campo habiendo un arquero sano (pasa cuando se lesionaron todos y después vuelve uno).
+     */
     fun ensureEleven(c: Career): Career {
+        val dt = c.dt ?: return c
         val xi = starters(c)
-        return if (xi.size < 11 || xi.any { !it.available }) autoPick(c) else c
+        val noKeeper = xi.firstOrNull()?.line != 0 && dt.squad.any { it.line == 0 && it.available }
+        return if (xi.size < 11 || xi.map { it.name }.toSet().size < xi.size || xi.any { !it.available } || noKeeper) autoPick(c) else c
     }
 
     /**
@@ -521,7 +553,11 @@ object DtEngine {
             if (bill > cap) c = c.copy(dt = c.dt!!.copy(boardTrust = (c.dt!!.boardTrust - 2f).coerceAtLeast(0f)))
                 .addDiary("Masa salarial excedida", "Los sueldos del plantel (${Economy.fmt(bill)} por mes) superan el tope de la liga (${Economy.fmt(cap)}). La dirigencia pide que vendas.", DiaryKind.MERCADO)
         }
-        if (!c.retired && !c.dt!!.sacked && (c.seasonDay == CareerEngine.MID_SEASON_DAY || c.seasonDay == ROUNDS_PER_SEASON * 7)) c = DtNews.windowOpen(c)
+        if (c.seasonDay == CareerEngine.MID_SEASON_DAY || c.seasonDay == ROUNDS_PER_SEASON * 7) {
+            // Abre otra ventana: se puede subir otro juvenil.
+            c = c.copy(dt = c.dt!!.copy(youthThisWindow = 0))
+            if (!c.retired && !c.dt!!.sacked) c = DtNews.windowOpen(c)
+        }
         if (c.seasonDay == CareerEngine.MID_SEASON_DAY && !c.retired) c = midSeasonReview(SquadMarket.winter(c, CareerEngine.dayRng(c, 811L), keep = c.clubId))
         c = WorldNews.daily(c)
         if (c.seasonDay == ROUNDS_PER_SEASON * 7) c = SeasonReviews.draft(closeSeason(c))
@@ -687,7 +723,7 @@ object DtEngine {
             reputation = reputation.coerceIn(0f, 100f),
             stats = stats,
             money = c.money + (if (won) c.contract.perAppearance else if (!lost) c.contract.perAppearance / 3 else 0L) +
-                Bonus.total(Bonus.dtMatch(c0, rep.myGoals, rep.oppGoals)),
+                Bonus.total(Bonus.dtMatch(c0, rep.myGoals, rep.oppGoals, rep.forfeited)),
             rivalNotes = c.rivalNotes + (script.oppId to prev.copy(goalsFor = rep.myGoals, goalsAgainst = rep.oppGoals, rating = rep.rating)),
             ledger = rep.seen.toList(),
             recentRatings = (c.recentRatings + rep.rating).takeLast(5),
@@ -851,7 +887,12 @@ object DtEngine {
             pendingOffers = emptyList(),
             recentRatings = emptyList(),
             history = if (closed != null) c.history + closed else c.history,
-            stats = if (offer.midSeason) SeasonStats(season = c.season, clubName = club.name, tier = club.tier) else c.stats.copy(clubName = club.name, tier = club.tier),
+            // Con la liga ya terminada, la temporada que se cierra es del club anterior: no se le cambia el nombre.
+            stats = when {
+                offer.midSeason -> SeasonStats(season = c.season, clubName = club.name, tier = club.tier)
+                c.isOffSeason -> c.stats
+                else -> c.stats.copy(clubName = club.name, tier = club.tier)
+            },
             dt = dt.copy(sacked = false, boardTrust = 50f, fans = 50f, cohesion = 35f, budget = budgetFor(club), clubsManaged = dt.clubsManaged + club.id, youthThisWindow = 0, spentThisSeason = 0, talks = emptyMap()),
         )
         next = start(next)
@@ -951,7 +992,7 @@ object DtEngine {
         if (leaving.isNotEmpty()) {
             next = next.addDiary("Se van libres", leaving.joinToString(" ") { "${it.name} no renueva y se va." }, DiaryKind.MERCADO)
         }
-        if (club.tier > c0.club.tier && club.tier <= 3) {
+        if (club.tier > c0.club.tier && club.tier <= 3 && c0.stats.clubName == club.name) {
             next = addTrophy(next, Trophy(next.season - 1, "ASCENSO", "Ascenso a ${next.tierName(club.tier)}", club.name, "${c0.stats.wins}G ${c0.stats.draws}E ${c0.stats.losses}P en ${c0.tierName(c0.club.tier)}."))
         }
         next = DtNews.windowOpen(next)
@@ -1072,6 +1113,8 @@ object DtEngine {
         val dt = c.dt ?: return null
         val p = dt.squad.firstOrNull { it.name == name } ?: return null
         if (!windowOpen(c) || dt.squad.size <= MIN_SQUAD) return null
+        // El último arquero no se vende: sin él, el plantel quedaría sin nadie para el arco.
+        if (p.line == 0 && dt.squad.count { it.line == 0 } <= 1) return null
         val price = sellPrice(p)
         val squad = dt.squad - p
         var next = c.copy(dt = dt.copy(squad = squad, budget = dt.budget + price, cohesion = (dt.cohesion - 2f).coerceAtLeast(0f), starters = dt.starters.filter { it != name }))

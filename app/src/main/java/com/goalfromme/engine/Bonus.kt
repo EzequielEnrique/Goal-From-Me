@@ -55,7 +55,7 @@ object Bonus {
 
     /** Todos los premios de un partido del jugador: uno por gol y asistencia (en el orden en que pasaron) y el del resultado. */
     fun playerMatch(c: Career, rep: MatchReport): List<BonusDrop> {
-        if (rep.minutes <= 0) return emptyList()
+        if (rep.minutes <= 0 || rep.forfeited) return emptyList()
         val order = rep.contributions.ifEmpty { List(rep.line.goals) { true } + List(rep.line.assists) { false } }
         val drops = order.mapIndexed { k, goal -> contribution(c, k, goal) }
         return drops + listOfNotNull(result(c, rep.myGoals > rep.oppGoals, rep.myGoals == rep.oppGoals))
@@ -69,8 +69,8 @@ object Bonus {
     /** El premio del gol número [k] (desde 0) de tu equipo en el partido de hoy. */
     fun dtGoal(c: Career, k: Int): BonusDrop? = roll(c, 4000L + k, 8.0, "Gol del equipo", smallP = .7f)
 
-    fun dtMatch(c: Career, myGoals: Int, oppGoals: Int): List<BonusDrop> =
-        (0 until myGoals).mapNotNull { dtGoal(c, it) } + listOfNotNull(result(c, myGoals > oppGoals, myGoals == oppGoals))
+    fun dtMatch(c: Career, myGoals: Int, oppGoals: Int, forfeited: Boolean = false): List<BonusDrop> =
+        if (forfeited) emptyList() else (0 until myGoals).mapNotNull { dtGoal(c, it) } + listOfNotNull(result(c, myGoals > oppGoals, myGoals == oppGoals))
 
     /** Un día de entrenamiento del plantel. */
     fun dtPlan(c: Career): BonusDrop? = roll(c, 5000L, 5.0, "Entrenamiento", smallP = .45f)

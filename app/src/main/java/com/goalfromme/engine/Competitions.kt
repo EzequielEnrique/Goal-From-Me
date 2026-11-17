@@ -153,14 +153,20 @@ object Competitions {
         }
     }
 
-    /** Las copas de la temporada para el club del jugador. `rank` es su puesto en la liga la temporada pasada. */
+    /**
+     * Las copas de la temporada para el club del jugador. `rank` es su puesto en la liga la temporada pasada. La copa
+     * local la juega cualquier club de una división real (la Copa Argentina, la FA Cup… también son del ascenso); las
+     * continentales, solo los de primera, y no a préstamo.
+     */
     fun setup(c: Career, rank: Int, rng: Random): List<CupRun> {
         val key = c.realWorld ?: return emptyList()
         val club = c.club
-        if (club.tier != 3 || c.loan != null) return emptyList()
-        val defs = BY_LEAGUE[key].orEmpty()
+        if (club.tier !in 0..3 || club.country.isEmpty()) return emptyList()
+        val top = club.tier == 3 && c.loan == null
+        val defs = BY_LEAGUE[key].orEmpty().filter { top || it.kind == Kind.DOMESTIC }
         val real = c.clubs.filter { it.tier == 3 && it.id != club.id }
-        val lower = c.clubs.filter { it.tier == 2 }
+        // Los rivales de las primeras rondas: la segunda división real (y la propia, si el club es de más abajo).
+        val lower = c.clubs.filter { (it.tier == 2 || it.tier == club.tier) && it.tier < 3 && it.id != club.id }
         val wonLast = c.cups.filter { it.champion }.map { it.id }.toSet()
 
         val chosen = defs.filter { d -> d.continental && (d.everyone || rank in d.ranks) }.toMutableList()

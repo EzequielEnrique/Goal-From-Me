@@ -26,6 +26,7 @@ import com.goalfromme.model.TableRow
 import com.goalfromme.model.Trait
 import com.goalfromme.model.TransferOffer
 import com.goalfromme.model.overall
+import com.goalfromme.world.RealWorld
 import kotlin.math.exp
 import kotlin.random.Random
 
@@ -208,7 +209,7 @@ object CareerEngine {
                 p = p.copy(morale = (p.morale + 8f).coerceAtMost(100f), energy = (p.energy - 12f).coerceAtLeast(0f))
                 msg = "Te reíste como hacía tiempo. Mañana lo vas a sentir."
             } else {
-                next = next.copy(trust = next.trust + .6f)
+                next = next.copy(trust = (next.trust + .6f).coerceAtMost(100f))
                 msg = "Te acuestas temprano. Alguien lo nota."
             }
             "extra" -> if (optionA) {
@@ -224,7 +225,7 @@ object CareerEngine {
                 msg = "Sigues de largo. Te mira raro al pasar."
             }
             "press" -> if (optionA) {
-                next = next.copy(reputation = next.reputation + .8f)
+                next = next.copy(reputation = (next.reputation + .8f).coerceAtMost(100f))
                 msg = "Saliste tranquilo al aire. Tu vieja lo grabó."
             } else msg = "Mejor callado por ahora."
             "kids" -> if (optionA) {
@@ -763,7 +764,7 @@ object CareerEngine {
 
     /** Las copas que juega un club a esta altura de la temporada: se simulan las fases que ya pasaron. */
     internal fun cupsAfterMove(c: Career, club: Club): List<CupRun> {
-        if (club.tier != 3 || c.realWorld == null) return emptyList()
+        if (c.realWorld == null) return emptyList()
         val rng = Random(c.seed xor (c.day.toLong() * 131L) xor club.id.toLong())
         var cur = c.copy(cups = Competitions.setup(c, Competitions.rankByQuality(c), rng), cupNote = null)
         for (run in cur.cups) {
@@ -804,7 +805,7 @@ object CareerEngine {
             suspended = false,
             yellowAccum = 0,
         )
-        next = next.copy(cups = if (loan == null) cupsAfterMove(next, club) else emptyList(), cupNote = null)
+        next = next.copy(cups = cupsAfterMove(next, club), cupNote = null)
         val pos = sortedTable(next.league).indexOfFirst { it.clubId == club.id } + 1
         val alive = next.cups.filter { !it.finished }.joinToString { "${it.name} (${it.stageName.lowercase()})" }
         val where = "${club.name} es ${pos}º en la ${next.league.name}" + if (alive.isNotEmpty()) " y sigue en: $alive." else "."
@@ -849,6 +850,7 @@ object CareerEngine {
             contract = offer.contract,
             money = c.money + offer.contract.signingBonus,
             loan = null,
+            freeAgent = false,
             // En un club nuevo se empieza de cero con el DT.
             trust = (c.trust * .35f).coerceAtMost(25f),
             pendingOffers = emptyList(),
@@ -889,6 +891,30 @@ object CareerEngine {
         return next.copy(pendingOffers = emptyList(), trust = (next.trust + if (loanOffer == null) 3f else 0f).coerceAtMost(100f))
     }
 
+    /** Descensos de la primera de cada liga real que tiene su segunda división real (como en la vida real, simplificado). */
+    private val TOP_FLIGHT_MOVES = mapOf("AR" to 2, "BR" to 4, "EN" to 3, "ES" to 3, "DE" to 2, "IT" to 3, "FR" to 2)
+
+    /**
+     * Cuántos clubes suben de la división [lowTier] a la de arriba (y cuántos bajan de esa a [lowTier]) al terminar la
+     * temporada; 0 si entre esas dos no hay ascensos ni descensos. En el mundo inventado es uno solo. Con una liga
+     * real, la primera solo tiene descensos si debajo está su segunda división real (no se sube un club inventado a la
+     * Premier); entre dos divisiones reales de abajo (Argentina) son dos, y donde hay una inventada, uno.
+     */
+    fun promotionSlots(c: Career, lowTier: Int): Int {
+        if (lowTier !in 0..2 || lowTier + 1 >= c.leagues.size) return 0
+        val key = c.realWorld ?: return 1
+        val real = RealWorld.LEAGUES.firstOrNull { it.key == key } ?: return 0
+        val lowReal = real.division(lowTier) != null
+        val n = when {
+            lowTier == 2 -> if (lowReal) TOP_FLIGHT_MOVES[key] ?: 2 else 0
+            lowReal && real.division(lowTier + 1) != null -> 2
+            else -> 1
+        }
+        // Nunca más de un tercio de la división más chica: sigue habiendo una liga reconocible.
+        val smallest = minOf(c.leagues[lowTier].clubIds.size, c.leagues[lowTier + 1].clubIds.size)
+        return n.coerceAtMost(smallest / 3)
+    }
+
     /**
      * Lo que le pasa al mundo entre temporadas, sea quien sea el protagonista (jugador o DT): ascensos y descensos, un
      * poco de cambio natural en el nivel de cada club y calendarios nuevos. Anota en el diario si tu club subió o bajó.
@@ -896,12 +922,11 @@ object CareerEngine {
     internal fun rolloverWorld(c0: Career, rng: Random): Career {
         val clubs = c0.clubs.toMutableList()
         val swaps = mutableListOf<Pair<Int, Int>>()
-        // Con una liga real elegida, la primera no cambia de clubes: nadie sube ni baja de ella.
-        for (tier in 0..(if (c0.realWorld != null) 1 else 2)) {
-            val low = c0.leagues[tier]
-            val high = c0.leagues[tier + 1]
-            swaps += sortedTable(low).first().clubId to tier + 1
-            swaps += sortedTable(high).last().clubId to tier
+        for (tier in 0..2) {
+            val n = promotionSlots(c0, tier)
+            if (n == 0) continue
+            swaps += sortedTable(c0.leagues[tier]).take(n).map { it.clubId to tier + 1 }
+            swaps += sortedTable(c0.leagues[tier + 1]).takeLast(n).map { it.clubId to tier }
         }
         var c = c0
         for ((id, newTier) in swaps) {

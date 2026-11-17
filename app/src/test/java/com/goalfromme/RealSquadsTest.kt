@@ -128,7 +128,8 @@ class RealSquadsTest {
         assertEquals(2, c.club.tier)
         assertEquals(3, c.chapter)
         assertEquals("AR", c.realWorld)
-        assertTrue(c.cups.isEmpty())
+        // Abajo no hay copas continentales, pero sí la Copa Argentina.
+        assertEquals(listOf("COPA_AR"), c.cups.map { it.id })
         // Y la temporada se juega entera, también abajo.
         var s = c
         var guard = 0

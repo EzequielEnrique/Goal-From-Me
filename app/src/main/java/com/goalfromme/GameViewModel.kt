@@ -92,6 +92,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         return false
     }
 
+    /**
+     * Las acciones que hacen avanzar la historia solo valen desde el menú: mientras la pantalla anterior se desvanece todavía
+     * se pueden tocar sus botones, y un toque ahí (por ejemplo, descansar justo cuando se abre la previa) pasaba el día con
+     * el partido de hoy ya armado.
+     */
+    private fun onHub(): Boolean = screen == Screen.Hub
+
     private companion object {
         const val STEP_DEBOUNCE_MS = 400L
     }
@@ -100,11 +107,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
      * Hace un trabajo pesado en segundo plano mostrando una barra de carga (al menos [minMs] milisegundos, para que se lea
      * qué está pasando). Cuando terminan el trabajo y la barra, llama a [done] en el hilo principal.
      */
-    private fun <T> withLoading(title: String, steps: List<String>, minMs: Long, work: () -> T, done: (T) -> Unit) {
+    private fun <T> withLoading(title: String, steps: List<String>, minMs: Long, work: () -> T, failed: () -> Unit = {}, done: (T) -> Unit) {
         if (loading != null) return
         loading = LoadingState(title, 0f, steps.first())
         viewModelScope.launch {
-            val job = async(Dispatchers.Default) { work() }
+            // Si el trabajo falla (por ejemplo, un partido guardado por una versión vieja que ya no se puede rearmar), se
+            // saca la barra y se avisa con [failed]; antes la excepción cerraba el juego.
+            val job = async(Dispatchers.Default) { runCatching(work) }
             val t0 = System.currentTimeMillis()
             while (true) {
                 val elapsed = System.currentTimeMillis() - t0
@@ -117,7 +126,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             loading = LoadingState(title, 1f, steps.last())
             delay(160)
             loading = null
-            done(result)
+            result.fold(done) { failed() }
         }
     }
 
@@ -140,6 +149,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** Las dos partidas guardadas (null = ranura vacía). */
     var slots by mutableStateOf(stores.map { it.load() })
+        private set
+    /** Ranuras cuya partida estaba dañada y no se pudo abrir (se muestran con un aviso en vez de "Vacía"). */
+    var damagedSlots by mutableStateOf(stores.map { it.damaged })
         private set
     var activeSlot by mutableStateOf(0)
         private set
@@ -307,10 +319,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun resumeLive() {
         val c = career ?: return
         val m = pendingLive ?: return
+        if (loading != null) return
         pendingLive = null
+        // Si la carrera ya avanzó, ese partido no es el de hoy: rearmarlo jugaría otro partido con las jugadas de aquel.
+        if (!LiveMatches.belongsTo(m, c)) {
+            store.clearLive()
+            return
+        }
         withLoading("Volviendo al partido", listOf("Buscando dónde quedó…", "Volviendo a la cancha…"), 900, {
             if (c.isManager) LiveMatches.rebuildDt(c, m) else LiveMatches.rebuild(c, m)
-        }) { e ->
+        }, failed = { store.clearLive() }) { e ->
             if (e is DtMatchEngine) dtEngine = e else engine = e as MatchEngine
             screen = Screen.Match
             attachLive()
@@ -321,10 +339,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun forfeitLive() {
         val c = career ?: return
         val m = pendingLive ?: return
+        if (loading != null) return
         pendingLive = null
+        if (!LiveMatches.belongsTo(m, c)) {
+            store.clearLive()
+            return
+        }
         withLoading("Cerrando el partido", listOf("Avisando a la liga…", "Firmando el acta…"), 900, {
             if (c.isManager) LiveMatches.rebuildDt(c, m).also { it.forfeit() } else LiveMatches.rebuild(c, m).also { it.forfeit() }
-        }) { e ->
+        }, failed = { store.clearLive() }) { e ->
             if (e is DtMatchEngine) dtEngine = e else engine = e as MatchEngine
             screen = Screen.Match
             endMatch()
@@ -346,6 +369,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         career = c
         store.save(c)
         slots = slots.toMutableList().also { it[activeSlot] = c }
+        if (damagedSlots[activeSlot]) damagedSlots = damagedSlots.toMutableList().also { it[activeSlot] = false }
         PlayGames.sync(c)
     }
 
@@ -388,8 +412,37 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Empezar una historia nueva en la ranura [slot] (si había una, se pisa). */
     fun goCreate(slot: Int) {
+        // La partida abierta es de otra ranura (o se va a pisar): se suelta. Si quedaba cargada, al volver al juego otro día
+        // `refreshDay` la guardaba en la ranura nueva y las dos ranuras quedaban con la misma carrera.
+        resetSession()
         activeSlot = slot
         screen = Screen.Creation
+    }
+
+    /** Se cambia de partida: nada de lo que quedaba en pantalla de la anterior (partido, avisos, entrenamiento) le corresponde. */
+    private fun resetSession() {
+        career = null
+        lastDay = null
+        message = null
+        engine = null
+        report = null
+        dtEngine = null
+        dtReport = null
+        dtRetouching = false
+        trainingActivity = null
+        trainingGrade = null
+        pressQuestions = emptyList()
+        pressAnswer = null
+        pressDone = false
+        newSkills = emptyList()
+        achievementQueue = emptyList()
+        bonusToast = null
+        talkOutcome = null
+        headlines = emptyList()
+        pendingLive = null
+        showWelcome = false
+        derbyShownDay = -1
+        hubTab = 0
     }
 
     fun goBackToTitle() {
@@ -401,15 +454,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun continueSlot(slot: Int) {
         val c = slots.getOrNull(slot) ?: return
         withLoading("Cargando la partida", listOf("Leyendo tu carrera…", "Preparando el menú…"), 900, { DtEngine.migrate(c) to stores[slot].loadLive() }) { (loaded, live) ->
-            activeSlot = slot
             // Otra partida: lo que quedaba por mostrar de la anterior no corresponde.
-            career = null
-            headlines = emptyList()
+            resetSession()
+            activeSlot = slot
             // Pasa por update: asigna las misiones de hoy y reconoce los logros que una partida vieja ya había cumplido.
             update(loaded)
-            lastDay = null
-            message = null
-            hubTab = 0
             // Si se cerró el juego en pleno partido, se ofrece retomarlo (o darlo por perdido).
             pendingLive = live?.takeIf { LiveMatches.belongsTo(it, loaded) }
             if (live != null && pendingLive == null) store.clearLive()
@@ -456,13 +505,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             loading = LoadingState(title, 1f, steps.last())
             delay(160)
             loading = null
-            lastDay = null
-            message = null
-            hubTab = 0
-            career = null
-            headlines = emptyList()
-            pendingLive = null
-            showWelcome = false
+            resetSession()
             stores[activeSlot].clearLive()
             update(c)
             introStep = 0
@@ -506,7 +549,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun doActivity(activity: Activity, intensity: Intensity) {
         val c = career ?: return
-        if (tooSoon()) return
+        if (!onHub() || tooSoon()) return
         val day = CareerEngine.doActivity(c, activity, intensity)
         lastDay = day
         message = null
@@ -515,6 +558,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Entrenar abre el minijuego de esa actividad; descansar es directo. */
     fun startTraining(activity: Activity, intensity: Intensity) {
+        if (!onHub()) return
         if (activity == Activity.REST) {
             doActivity(activity, intensity)
             return
@@ -549,6 +593,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startPress() {
         val c = career ?: return
+        if (screen != Screen.PostMatch) return
         pressQuestions = if (c.isManager) Press.dtConference(c, dtReport ?: return) else Press.conference(c, report ?: return)
         pressIndex = 0
         pressAnswer = null
@@ -568,6 +613,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun nextPress() {
+        // Solo después de contestar: un doble toque en "Siguiente pregunta" se salteaba la pregunta que venía sin mostrarla.
+        if (pressAnswer == null || screen != Screen.Press) return
         if (pressIndex + 1 >= pressQuestions.size) {
             pressDone = true
             screen = Screen.PostMatch
@@ -579,13 +626,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Salir sin contestar todo: lo ya respondido queda aplicado. */
     fun skipPress() {
+        if (screen != Screen.Press) return
         pressDone = true
         screen = Screen.PostMatch
     }
 
     fun recoverDay() {
         val c = career ?: return
-        if (tooSoon()) return
+        if (!onHub() || tooSoon()) return
         val day = CareerEngine.recoverDay(c)
         lastDay = day
         message = null
@@ -594,7 +642,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resolveEvent(optionA: Boolean) {
         val c = career ?: return
-        if (c.pendingEvent == null || tooSoon()) return
+        if (c.pendingEvent == null || !onHub() || tooSoon()) return
         val (next, text) = if (c.isManager) DtEngine.resolveEvent(c, optionA) else CareerEngine.resolveEvent(c, optionA)
         message = text
         lastDay = null
@@ -622,6 +670,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun goToMatch() {
         val c = career ?: return
+        if (!onHub()) return
         dtRetouching = false
         if (c.isManager) {
             withLoading(
@@ -664,6 +713,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun kickOff() {
+        // Solo desde la previa y con el partido armado: "Retocar el once" y "Empezar" tocados casi juntos dejaban la
+        // pantalla del partido sin partido (en negro y sin salida).
+        if (screen != Screen.PreMatch) return
+        if ((if (career?.isManager == true) dtEngine else engine) == null) return
         screen = Screen.Match
         attachLive()
     }
@@ -709,6 +762,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun leavePostMatch() {
+        if (screen != Screen.PostMatch) return
         engine = null
         report = null
         dtEngine = null
@@ -721,6 +775,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun acceptOffer(o: TransferOffer) {
         val c = career ?: return
+        if (!onHub()) return
         val club = c.clubById(o.clubId)
         withLoading(
             "Cargando ${club.name}",
@@ -735,7 +790,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun declineOffers() {
         val c = career ?: return
-        if (c.pendingOffers.isEmpty()) return
+        if (c.pendingOffers.isEmpty() || !onHub()) return
         update(if (c.isManager) DtEngine.declineOffers(c) else CareerEngine.declineOffers(c))
     }
 
@@ -744,7 +799,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Un día de entrenamiento del plantel (sin minijuego): el día pasa. */
     fun dtPlan(plan: DtPlan) {
         val c = career ?: return
-        if (!c.isManager || tooSoon()) return
+        if (!c.isManager || !onHub() || tooSoon()) return
         val r = DtEngine.doPlan(c, plan)
         lastDay = null
         message = r.note

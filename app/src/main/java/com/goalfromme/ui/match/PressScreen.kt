@@ -1,5 +1,6 @@
 package com.goalfromme.ui.match
 
+import androidx.activity.compose.BackHandler
 import com.goalfromme.ui.*
 
 import androidx.compose.foundation.background
@@ -48,6 +49,8 @@ private fun fx(v: Float): String = (if (v >= 0f) "+" else "") + String.format(Lo
 /** Rueda de prensa: cada respuesta mueve la fama, el ánimo y la confianza del DT. */
 @Composable
 fun PressScreen(vm: GameViewModel) {
+    // "Atrás" termina la conferencia, como "Terminar sin responder más".
+    BackHandler(onBack = vm::skipPress)
     val c = vm.career ?: return
     val q = vm.pressQuestions.getOrNull(vm.pressIndex) ?: return
     val answer = vm.pressAnswer

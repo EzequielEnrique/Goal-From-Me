@@ -116,7 +116,7 @@ fun TitleScreen(vm: GameViewModel) {
             )
             Vspace(20.dp)
             vm.slots.forEachIndexed { i, career ->
-                SlotCard(i, career, onContinue = { vm.continueSlot(i) },
+                SlotCard(i, career, vm.damagedSlots.getOrElse(i) { false }, onContinue = { vm.continueSlot(i) },
                     onNew = { if (career == null) vm.goCreate(i) else confirm = i to false },
                     onDelete = { confirm = i to true })
                 Vspace(10.dp)
@@ -152,7 +152,7 @@ fun TitleScreen(vm: GameViewModel) {
 }
 
 @Composable
-private fun SlotCard(index: Int, career: com.goalfromme.model.Career?, onContinue: () -> Unit, onNew: () -> Unit, onDelete: () -> Unit) {
+private fun SlotCard(index: Int, career: com.goalfromme.model.Career?, damaged: Boolean, onContinue: () -> Unit, onNew: () -> Unit, onDelete: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -163,7 +163,12 @@ private fun SlotCard(index: Int, career: com.goalfromme.model.Career?, onContinu
     ) {
         SectionLabel("Partida ${index + 1}")
         Vspace(4.dp)
-        if (career == null) {
+        if (career == null && damaged) {
+            Text("No se pudo abrir la partida guardada: el archivo está dañado.", style = T.Body.copy(color = C.Amber))
+            Text("Quedó una copia aparte, así que empezar otra historia acá no la borra.", style = T.Small)
+            Vspace(8.dp)
+            PrimaryButton("Empezar otra historia", onClick = onNew)
+        } else if (career == null) {
             Text("Vacía", style = T.Body.copy(color = C.Muted))
             Vspace(8.dp)
             PrimaryButton("Empezar mi historia", onClick = onNew)

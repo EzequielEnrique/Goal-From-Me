@@ -111,7 +111,7 @@ fun TrophyCelebration(vm: GameViewModel) {
         "TORNEO" -> "${t.clubName} gana el ${t.name}"
         else -> "${t.clubName} gana la ${t.name}"
     }
-    FxHost(fx, Modifier.fillMaxSize().background(Color(0xF2040F0C))) {
+    FxHost(fx, Modifier.fillMaxSize().background(Color(0xF2040F0C)).blockTouches()) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -1,5 +1,6 @@
 package com.goalfromme.ui.match
 
+import androidx.lifecycle.compose.currentStateAsState
 import com.goalfromme.ui.*
 
 import androidx.activity.compose.BackHandler
@@ -64,8 +65,16 @@ private val es = Locale("es")
 private fun dec(v: Float, d: Int = 1) = String.format(es, "%.${d}f", v)
 private fun signed(v: Float) = (if (v >= 0f) "+" else "") + dec(v, 2)
 
+/** true mientras la app está en primer plano; false si pasó a segundo plano o se apagó la pantalla. */
+@Composable
+internal fun isOnScreen(): Boolean =
+    androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
+        .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+
 @Composable
 fun PreMatchScreen(vm: GameViewModel) {
+    // El partido es hoy: "Atrás" no lo saltea (ni cierra el juego).
+    BackHandler { }
     val e = vm.engine ?: return
     val s = e.script
     Column(
@@ -178,8 +187,10 @@ fun MatchScreen(vm: GameViewModel) {
         if (ended) board.fullTime()
     }
 
-    LaunchedEffect(e, occasion, flashing, halftime, ended, speed) {
-        if (occasion != null || flashing != null || halftime != null || ended) return@LaunchedEffect
+    // Con el juego en segundo plano (o la pantalla apagada) el reloj se frena: nadie se pierde una jugada.
+    val onScreen = isOnScreen()
+    LaunchedEffect(e, occasion, flashing, halftime, ended, speed, onScreen) {
+        if (occasion != null || flashing != null || halftime != null || ended || !onScreen) return@LaunchedEffect
         while (true) {
             delay((1050L / speed).coerceAtLeast(120L))
             val t = e.tick()
@@ -369,6 +380,8 @@ private fun FeedRow(item: FeedItem) {
 
 @Composable
 fun PostMatchScreen(vm: GameViewModel) {
+    // El partido ya está anotado: "Atrás" es lo mismo que "Seguir con mi historia".
+    BackHandler(onBack = vm::leavePostMatch)
     val r = vm.report ?: return
     val c = vm.career ?: return
     val e = vm.engine ?: return

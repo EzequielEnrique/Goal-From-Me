@@ -81,7 +81,7 @@ fun WelcomeOverlay(vm: GameViewModel) {
     LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow)) }
     BackHandler(onBack = vm::closeWelcome)
 
-    FxHost(fx, Modifier.fillMaxSize().background(Color(0xF0040F0C))) {
+    FxHost(fx, Modifier.fillMaxSize().background(Color(0xF0040F0C)).blockTouches()) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -233,7 +233,7 @@ private fun NewsCarousel(c: Career, news: List<NewsLine>) {
                         (slideOutHorizontally(tween(260)) { w -> -w * direction } + fadeOut(tween(160)))
                 },
                 label = "news",
-            ) { i -> NewsMini(c, news[i]) }
+            ) { i -> news.getOrNull(i)?.let { NewsMini(c, it) } }
         }
         Hspace(6.dp)
         ArrowButton("›", enabled = index < news.lastIndex) { go(1) }
@@ -302,7 +302,7 @@ fun LiveMatchDialog(vm: GameViewModel) {
     val m = vm.pendingLive ?: return
     val opp = c.clubs.firstOrNull { it.id == m.oppId } ?: return
     BackHandler { }
-    Box(Modifier.fillMaxSize().background(Color(0xF0040F0C)).safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color(0xF0040F0C)).blockTouches().safeDrawingPadding().padding(20.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -363,7 +363,7 @@ fun HeadlineSplash(vm: GameViewModel) {
     BackHandler(onBack = vm::dismissHeadline)
     val mine = c.clubs.firstOrNull { it.id == h.clubId } ?: c.club
     val rival = c.clubs.firstOrNull { it.id == h.oppId }
-    FxHost(fx, Modifier.fillMaxSize().background(Color(0xEE040F0C))) {
+    FxHost(fx, Modifier.fillMaxSize().background(Color(0xEE040F0C)).blockTouches()) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,

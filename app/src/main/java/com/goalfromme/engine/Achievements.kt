@@ -92,7 +92,7 @@ object Achievements {
         // ---- carrera
         Achievement("captain", "Capitán", "Gánate la cinta de capitán.", 20, progress = flag { it.captainClubId >= 0 }, modes = P),
         Achievement("transfer_1", "Nuevo club", "Ficha por otro club.", 10, progress = metric(Metrics.TRANSFERS)),
-        Achievement("transfer_5", "Trotamundos", "Ficha por 5 clubes distintos.", 15, 5, true, progress = metric(Metrics.TRANSFERS)),
+        Achievement("transfer_5", "Trotamundos", "Cambia de club 5 veces.", 15, 5, true, progress = metric(Metrics.TRANSFERS)),
         Achievement("promotion", "Ascenso", "Sube de división con tu club.", 15, progress = metric(Metrics.PROMOTIONS)),
         Achievement("cup_title", "Campeón de copa", "Gana una copa.", 30, progress = metric(Metrics.CUP_TITLES)),
         Achievement("league_title", "Campeón de liga", "Sé campeón de la liga con tu club.", 35, progress = metric(Metrics.LEAGUE_TITLES)),

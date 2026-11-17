@@ -116,11 +116,12 @@ class CareerSystemsTest {
         val paydays = (0 until 140).count { c.copy(day = it).isPayday }
         assertEquals(12, paydays)
         assertEquals(12, c.copy(day = 0).daysToPayday)
-        // Y se cobra de verdad: tras un año de juego el dinero sube unas 11-12 veces el sueldo (más primas).
-        var d = c.copy(money = 0)
+        // Y se cobra de verdad: tras un año de juego se cobraron los 12 sueldos (más primas), el primero al firmar.
+        assertEquals("el primer sueldo se cobra al firmar", c.contract.monthlyWage, c.money)
+        var d = c
         var guard = 0
         while (d.day < 140 && guard++ < 400) d = if (d.hasMatchToday) CareerEngine.skipMatch(d).first else if (d.pendingEvent != null) CareerEngine.resolveEvent(d, true).first else CareerEngine.doActivity(d, Activity.REST, Intensity.NORMAL).career
-        assertTrue("cobró ${d.money} con sueldo ${c.contract.monthlyWage}", d.money >= c.contract.monthlyWage * 11)
+        assertTrue("cobró ${d.money} con sueldo ${c.contract.monthlyWage}", d.money >= c.contract.monthlyWage * 12)
     }
 
     @Test

@@ -687,13 +687,12 @@ internal fun tableZones(c: Career, tier: Int, torneo: Int, size: Int): List<Tabl
             val r = z.ranks.first..minOf(z.ranks.last, size)
             if (!r.isEmpty()) out += TableZone(r, z.name, colors.getOrElse(z.level) { C.Muted })
         }
-        return out
-    }
-    if (tier == 3) out += TableZone(1..1, "Campeón", C.Amber)
-    // Ascenso: el primero sube (con una liga real, a la primera no se sube desde la segunda).
-    if (tier < 3 && (real == null || tier < 2)) out += TableZone(1..1, "Ascenso", C.Lime)
-    // Descenso: baja el último (la primera de una liga real no tiene descensos).
-    if (tier > 0 && (real == null || tier < 3)) out += TableZone(size..size, "Descenso", C.Red)
+    } else if (tier == 3) out += TableZone(1..1, "Campeón", C.Amber)
+    // Ascenso: los primeros suben; descenso: los últimos bajan (cuántos depende de la liga, ver promotionSlots).
+    val up = if (tier < 3) com.goalfromme.engine.CareerEngine.promotionSlots(c, tier) else 0
+    if (up > 0) out += TableZone(1..minOf(up, size), "Ascenso", C.Lime)
+    val down = if (tier > 0) com.goalfromme.engine.CareerEngine.promotionSlots(c, tier - 1) else 0
+    if (down > 0 && size > down) out += TableZone(size - down + 1..size, "Descenso", C.Red)
     return out
 }
 

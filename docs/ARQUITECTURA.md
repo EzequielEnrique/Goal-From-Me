@@ -154,7 +154,9 @@ Durante el partido (`ui/match/MatchScreens.kt`):
 
 En el día 126 (`closeSeason`): posición final, diario, y se generan las ofertas (`generateOffers`): renovación si
 vence el contrato, cesión si el club es muy grande para ti y no juegas, ofertas de otros clubes si rendiste bien.
-En el día 140 (`startNewSeason`): ascensos y descensos (en liga real, la primera no cambia), los clubes se
+En el día 140 (`startNewSeason`): ascensos y descensos (`promotionSlots`: uno por división en el mundo inventado;
+en una liga real, la primera solo tiene descensos si debajo está su segunda real: 2 en Argentina, Alemania y Francia,
+3 en Inglaterra, España e Italia, 4 en Brasil), los clubes se
 mueven un poco de nivel, nuevos calendarios, vuelta de cesiones, prórroga si no firmaste nada, el mercado de los
 demás planteles (`SquadMarket.offseason`: edad, retiros, pases, cesiones, canteras), apodo del público desde la
 temporada 4 y las copas del año según cómo terminaste.

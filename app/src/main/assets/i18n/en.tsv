@@ -1117,6 +1117,9 @@ Sí, empezar otra	Yes, start another
 Partida {0}	Save {0}
 Vacía	Empty
 Empezar mi historia	Start my story
+No se pudo abrir la partida guardada: el archivo está dañado.	The saved game couldn't be opened: the file is damaged.
+Quedó una copia aparte, así que empezar otra historia acá no la borra.	A copy was kept aside, so starting a new story here won't delete it.
+Empezar otra historia	Start another story
 {0} años · media {1} · {2} · temporada {3}	{0} years old · overall {1} · {2} · season {3}
 Otra historia aquí	Another story here
 Paso {0} de 4	Step {0} of 4
@@ -1682,7 +1685,7 @@ Gánate la cinta de capitán.	Earn the captain's armband.
 Nuevo club	New club
 Ficha por otro club.	Sign for another club.
 Trotamundos	Globetrotter
-Ficha por 5 clubes distintos.	Sign for 5 different clubs.
+Cambia de club 5 veces.	Change clubs 5 times.
 Ascenso	Promotion
 Sube de división con tu club.	Move up a division with your club.
 Campeón de copa	Cup champion
@@ -3213,3 +3216,5 @@ Palabras justas, y se escucha a la gente desde el vestuario. Salen con ganas.	Th
 1 lesionado: no entrena hasta recuperarse.	1 injured player: he won't train until he recovers.
 {0} lesionados: no entrenan hasta recuperarse.	{0} injured players: they won't train until they recover.
 Aplicar cambios y volver al partido	Apply changes and return to the match
+Urgencia en la cantera	Academy emergency
+No alcanzan los sanos: suben {0} para completar el once.	Not enough fit players: {0} come up to complete the eleven.

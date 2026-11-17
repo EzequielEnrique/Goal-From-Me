@@ -30,7 +30,16 @@ object SquadMemberSerializer : KSerializer<SquadMember> {
     override fun serialize(encoder: Encoder, value: SquadMember) {
         val n = value.name.replace('|', ' ')
         val s = value.short.replace('|', ' ')
-        encoder.encodeString("$n|$s|${value.line}|${value.age}|${"%.1f".format(java.util.Locale.US, value.skill)}|${value.loanOf}")
+        encoder.encodeString("$n|$s|${value.line}|${value.age}|${skillText(value.skill)}|${value.loanOf}")
+    }
+
+    /**
+     * Con un decimal si alcanza para que vuelva igual; si no, el número exacto. Los niveles cambian de a décimas sueltas
+     * (el mercado, la edad): redondearlos al guardar hacía que la partida cargada no fuera la misma que se guardó.
+     */
+    internal fun skillText(v: Float): String {
+        val short = "%.1f".format(java.util.Locale.US, v)
+        return if (short.toFloat() == v) short else v.toString()
     }
 
     override fun deserialize(decoder: Decoder): SquadMember {

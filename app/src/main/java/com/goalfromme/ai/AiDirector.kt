@@ -160,7 +160,7 @@ object AiDirector {
             if (isDerby(c.club, opp)) add(MatchArc.DERBY to 24f)
             add(MatchArc.SCOUT to 8f + c.reputation * .15f)
             if (note != null && note.goalsAgainst > note.goalsFor) add(MatchArc.REVENGE to 24f)
-            if (round > 8 && myPos >= c.league.clubIds.size - 2 && (c.realWorld == null || c.club.tier < 3)) add(MatchArc.RELEGATION to 26f)
+            if (round > 8 && c.club.tier > 0 && myPos >= c.league.clubIds.size - 1 - com.goalfromme.engine.CareerEngine.promotionSlots(c, c.club.tier - 1)) add(MatchArc.RELEGATION to 26f)
             if (round > 8 && myPos <= 2 && oppPos <= 4) add(MatchArc.TITLE_RACE to 34f)
             if (c.recentRatings.size >= 3 && c.recentRatings.takeLast(3).average() < 6.1) add(MatchArc.ULTIMATUM to 34f)
             add(MatchArc.FAMILY to 6f)

@@ -212,7 +212,8 @@ fun DtMatchScreen(vm: GameViewModel) {
     LaunchedEffect(ended) { if (ended) board.fullTime() }
 
     // El partido se detiene mientras decides algo (táctica, cambios, charla, un momento clave).
-    val paused = halftime || decision != null || sheet != null || ended
+    // Y también con el juego en segundo plano (o la pantalla apagada).
+    val paused = halftime || decision != null || sheet != null || ended || !com.goalfromme.ui.match.isOnScreen()
     LaunchedEffect(e, paused, speed) {
         if (paused) return@LaunchedEffect
         while (true) {
@@ -616,6 +617,8 @@ private fun SubsSheet(e: DtMatchEngine, onDone: () -> Unit, onClose: () -> Unit)
 
 @Composable
 fun DtPostMatchScreen(vm: GameViewModel) {
+    // El partido ya está anotado: "Atrás" es lo mismo que "Seguir con mi historia".
+    BackHandler(onBack = vm::leavePostMatch)
     val r = vm.dtReport ?: return
     val c = vm.career ?: return
     val e = vm.dtEngine ?: return
@@ -624,7 +627,7 @@ fun DtPostMatchScreen(vm: GameViewModel) {
     val won = r.myGoals > r.oppGoals
     val lost = r.myGoals < r.oppGoals
     val points = if (won) 3f else if (lost) 0f else 1f
-    val drops = remember(r) { com.goalfromme.engine.Bonus.dtMatch(e.career, r.myGoals, r.oppGoals) }
+    val drops = remember(r) { com.goalfromme.engine.Bonus.dtMatch(e.career, r.myGoals, r.oppGoals, r.forfeited) }
     LaunchedEffect(r) { if (won) GameAudio.play(Sfx.CHEER) }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(

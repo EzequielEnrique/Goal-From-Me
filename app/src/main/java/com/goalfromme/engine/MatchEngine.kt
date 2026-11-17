@@ -73,6 +73,8 @@ data class MatchReport(
     val lastScene: SceneType?,
     /** Tus goles (true) y asistencias (false) en el orden en que pasaron: cada uno paga su premio (ver `Bonus`). */
     val contributions: List<Boolean> = emptyList(),
+    /** Lo abandonaste: se da por perdido y no paga premios. */
+    val forfeited: Boolean = false,
 )
 
 data class Tick(
@@ -232,6 +234,9 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
         if (savedPlays.size == plays.size) { plays.clear(); plays.addAll(savedPlays) }
     }
 
+    var forfeited = false
+        private set
+
     /**
      * Abandonar el partido: se da por perdido 3-0 (o por más, si ya ibas perdiendo por más). Tus goles y asistencias no
      * cuentan y la nota no pasa de 5.
@@ -239,6 +244,7 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
     fun forfeit() {
         if (ended) return
         val (m, o) = LiveMatches.forfeitScore(oppGoals)
+        forfeited = true
         myGoals = m
         oppGoals = o
         line.goals = 0
@@ -545,6 +551,7 @@ class MatchEngine(override val career: Career, val script: MatchScript) : BoardF
             verdict = Narrator.coachVerdict(rng, finalRating, minutesPlayed),
             lastScene = usedTypes.lastOrNull(),
             contributions = contributions.toList(),
+            forfeited = forfeited,
         )
     }
 

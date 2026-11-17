@@ -58,7 +58,7 @@ fun SeasonReviewOverlay(vm: GameViewModel) {
         }
     }
     BackHandler(onBack = vm::dismissSeasonReview)
-    FxHost(fx, Modifier.fillMaxSize().background(Color(0xF2040F0C))) {
+    FxHost(fx, Modifier.fillMaxSize().background(Color(0xF2040F0C)).blockTouches()) {
         Column(
             Modifier
                 .fillMaxSize()

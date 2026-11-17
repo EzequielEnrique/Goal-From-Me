@@ -234,8 +234,10 @@ object WorldGen {
                 ),
             ),
         )
-        // Copas de la primera temporada: según el nivel del club.
-        val withCups = if (isReal) career.copy(cups = Competitions.setup(career, Competitions.rankByQuality(career), rng)) else career
+        // Copas de la primera temporada: según el nivel del club. Y el primer sueldo, que se cobra el día que se firma
+        // (el día 0 es día de pago, pero la carrera ya arranca en él y `advanceDay` no lo vuelve a pasar).
+        val paid = career.copy(money = career.money + career.contract.monthlyWage)
+        val withCups = if (isReal) paid.copy(cups = Competitions.setup(paid, Competitions.rankByQuality(paid), rng)) else paid
         return if (manager) DtEngine.start(withCups, input.philosophy) else withCups
     }
 

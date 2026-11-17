@@ -164,6 +164,9 @@ class LiveMatchTest {
         assertEquals(0, r.line.goals)
         val after = CareerEngine.applyMatch(c, r)
         assertEquals(c.stats.goals, after.stats.goals)
+        // Abandonar no paga premios sorpresa (ni el "Por el esfuerzo").
+        assertTrue(r.forfeited)
+        assertTrue(com.goalfromme.engine.Bonus.playerMatch(c, r).isEmpty())
 
         val m = manager(32L)
         val d = DtMatchEngine(DtEngine.ensureEleven(m), DtEngine.scriptToday(m))
@@ -173,6 +176,8 @@ class LiveMatchTest {
         assertEquals(0, dr.myGoals)
         assertTrue(dr.oppGoals >= 3)
         assertTrue(dr.lineup.all { it.goals == 0 })
+        assertTrue(dr.forfeited)
+        assertTrue(com.goalfromme.engine.Bonus.dtMatch(m, dr.myGoals, dr.oppGoals, dr.forfeited).isEmpty())
     }
 
     @Test fun `un partido guardado de otro dia o de otra carrera no se ofrece`() {

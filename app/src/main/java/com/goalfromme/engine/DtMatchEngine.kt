@@ -66,6 +66,8 @@ data class DtMatchReport(
     val motm: String?,
     val seen: Set<Long>,
     val tactics: Tactics,
+    /** Lo abandonaste: se da por perdido y no paga premios. */
+    val forfeited: Boolean = false,
 )
 
 /**
@@ -207,9 +209,13 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
         if (savedEvents.size == events.size) { events.clear(); events.addAll(savedEvents) }
     }
 
+    var forfeited = false
+        private set
+
     /** Abandonar el partido: se da por perdido 3-0 (o por más, si ya ibas perdiendo por más) y los goles no cuentan. */
     fun forfeit() {
         if (ended) return
+        forfeited = true
         val (m, o) = LiveMatches.forfeitScore(oppGoals)
         myGoals = m
         oppGoals = o
@@ -773,6 +779,7 @@ class DtMatchEngine(override val career: Career, val script: MatchScript) : Boar
             motm = motm?.name,
             seen = seen,
             tactics = tactics,
+            forfeited = forfeited,
         )
     }
 

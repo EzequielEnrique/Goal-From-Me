@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Outline
@@ -121,6 +122,14 @@ fun Modifier.tapClickable(enabled: Boolean = true, onClick: () -> Unit): Modifie
         com.goalfromme.audio.GameAudio.click()
         onClick()
     }
+
+/**
+ * Para las ventanas que van encima de una pantalla: los toques que caen en su fondo no llegan a los botones de abajo
+ * (sin esto, un toque fuera de los botones de la ventana apretaba lo que había debajo, por ejemplo "Jugar").
+ */
+fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent() }
+}
 
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
