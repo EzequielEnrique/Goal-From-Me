@@ -37,7 +37,10 @@ object I18n {
         val prefix: String,
         val suffix: String,
         val literalLen: Int,
-    )
+    ) {
+        /** Sin texto fijo en las puntas y muy poco en el medio: encaja con casi cualquier frase (ver [fits]). */
+        val loose: Boolean get() = prefix.isEmpty() && suffix.isEmpty() && literalLen < 6
+    }
 
     private class Table(
         val exact: Map<String, String>,
@@ -158,15 +161,66 @@ object I18n {
             val cap = s.replaceFirstChar { it.uppercase() }
             t.exact[cap]?.let { return it.replaceFirstChar { c -> c.lowercase() } }
         }
-        for (tpl in t.templates) {
-            if (!s.startsWith(tpl.prefix) || !s.endsWith(tpl.suffix)) continue
-            val m = tpl.full.matchEntire(s) ?: continue
-            return fillTarget(tpl, m, t, depth)
+        matchTemplate(s, t, depth)?.let { return it }
+        // Lo mismo con una plantilla: "terminar entre los 6 primeros" es "Terminar entre los {0} primeros" en minúscula.
+        if (s[0].isLowerCase()) {
+            matchTemplate(s.replaceFirstChar { it.uppercase() }, t, depth)?.let { return it.replaceFirstChar { c -> c.lowercase() } }
+        }
+        // Una línea de datos armada con " · " ("MED · 79' · entró"): si ninguna plantilla la cubre entera, cada parte se
+        // traduce por su lado. Antes quedaba toda en español porque ninguna parte es una frase larga.
+        if (depth <= 1 && s.contains(SEP)) {
+            val parts = s.split(SEP)
+            val done = parts.mapIndexed { i, part ->
+                val alone = translate(part, t, depth + 1)
+                // Hay plantillas que traen el separador adelante (" · {0}x esta semana"): se prueba también así.
+                if (alone != part || i == 0) alone
+                else translate(SEP + part, t, depth + 1).takeIf { it != SEP + part && it.startsWith(SEP) }?.removePrefix(SEP) ?: part
+            }
+            if (done != parts) return done.joinToString(SEP)
         }
         if (depth > 0 || s.length < 14) return s
         // Texto armado a pedazos (varias frases pegadas): se traducen las frases conocidas que contiene.
         return segments(s, t, depth)
     }
+
+    private const val SEP = " · "
+    private val NEW_SENTENCE = Regex("""[.!?] +[¡¿]?\p{Lu}""")
+
+    /** La primera plantilla que cubre [s] entera (y le corresponde, ver [fits]), ya traducida; null si ninguna. */
+    private fun matchTemplate(s: String, t: Table, depth: Int): String? {
+        for (tpl in t.templates) {
+            if (!s.startsWith(tpl.prefix) || !s.endsWith(tpl.suffix)) continue
+            val m = tpl.full.matchEntire(s) ?: continue
+            if (!fits(tpl, m.groupValues.drop(1), t)) continue
+            return fillTarget(tpl, m, t, depth)
+        }
+        return null
+    }
+
+    /**
+     * Las plantillas cortas encajan con frases que no son suyas y las parten: "{0} de {1}" o "{0}: {1}" con cualquier
+     * oración que tenga " de " o ":" ("Toques y visión of juego"), y "T{0} · {1}" (temporada 3) con cualquiera que empiece
+     * con T ("Soques y visión…"). Una letra sola pegada al dato pide un número; una plantilla suelta pide que cada dato
+     * sea un dato de verdad. Si no encaja, la frase se traduce abajo por pedazos conocidos.
+     */
+    private fun fits(tpl: Tpl, args: List<String>, t: Table): Boolean {
+        val number = { a: String -> a.isNotEmpty() && a.all { it.isDigit() } }
+        if (tpl.prefix.length == 1 && tpl.prefix[0].isLetter() && !number(args.first())) return false
+        if (tpl.suffix.length == 1 && tpl.suffix[0].isLetter() && !number(args.last())) return false
+        // Un dato no abarca dos oraciones: en "Se esperaban 2,2 puntos; sacaste 0. La dirigencia frunce el ceño." la
+        // plantilla "…sacaste {1}." se tragaba la segunda oración como dato y la dejaba en español.
+        if (args.any { NEW_SENTENCE.containsMatchIn(it) }) return false
+        return !tpl.loose || args.all { isData(it, t) }
+    }
+
+    /**
+     * Un dato de plantilla: un número corto ("3", "6,8", "79'"), algo muy corto o un texto que se traduce entero. No un
+     * pedazo de oración: "Lionel, 16 años, llega a Racing" tiene un número pero no es un dato.
+     */
+    private fun isData(arg: String, t: Table): Boolean =
+        (arg.any { it.isDigit() } && arg.length <= 12 && arg.count { it == ' ' } <= 1) ||
+            arg.length <= 2 || arg in t.exact || t.upper.containsKey(arg) ||
+            (arg[0].isLowerCase() && arg.replaceFirstChar { it.uppercase() } in t.exact)
 
     private fun segments(s0: String, t: Table, depth: Int): String {
         var s = s0

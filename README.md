@@ -335,7 +335,7 @@ app/src/main/java/com/goalfromme/
                y pelota hechos de rectángulos), PixelScene (cámara y orquestación), PixelCanvas/PixelDraw (lienzo
                de baja resolución que se agranda sin suavizar)
 app/src/debug/ Herramientas de revisión visual (solo en builds debug)
-app/src/test/  Pruebas unitarias
+app/src/test/  Pruebas unitarias y, en e2e/, las de punta a punta (docs/PRUEBAS_E2E.md)
 docs/          ARQUITECTURA.md: cómo funciona cada parte y por dónde pasa cada flujo (crear partida, un día, un partido)
 tools/         Scripts de Python: planteles de Promiedos, sonidos, icono
 ```
@@ -387,6 +387,16 @@ se repite en seis temporadas, que la partida guardada se recupera igual, que mej
 rueda de prensa genera preguntas distintas y deja la fama entre 0 y 100, que las 10 ligas reales son consistentes, que
 una temporada real se juega completa y que las habilidades se desbloquean con las estadísticas. `GameBalanceTest` también imprime la tasa
 de gol de cada tipo de jugada: si cambias la simulación, revísala.
+
+Las pruebas de punta a punta (`app/src/test/java/com/goalfromme/e2e/`) juegan la app entera sin emulador, con Compose UI
+Test y Robolectric: crear historias, entrenar, jugar y dirigir partidos, la prensa, la tienda, el mercado, guardar y
+retomar, los 21 minijuegos, dobles toques, el botón atrás y el juego en inglés. La lista de casos y cómo escribir uno
+nuevo está en [docs/PRUEBAS_E2E.md](docs/PRUEBAS_E2E.md).
+
+```bash
+./gradlew :app:testDebugUnitTest --tests 'com.goalfromme.e2e.*'
+E2E_LONG=1 ./gradlew :app:testDebugUnitTest --tests 'com.goalfromme.e2e.SeasonE2eTest'   # temporadas enteras
+```
 
 `TouchTest` prueba cada gesto por separado (notas, tiempos, formas del trazo en pantallas altas y anchas, nada se cuelga con toques al
 azar) y juega jugadas enteras con un «jugador robot» de distinta habilidad: comprueba que jugar mejor da mejores resultados, que una

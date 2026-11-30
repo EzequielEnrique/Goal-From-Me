@@ -89,4 +89,31 @@ class I18nTest {
         }
         assertTrue("plantillas que se traducen bien: $ok de $total; fallan: ${misses.take(8)}", ok >= total * 0.97)
     }
+
+    /**
+     * Lo que encontró el recorrido de punta a punta en inglés (RobustnessE2eTest): la plantilla corta "{0} de {1}" (para
+     * contadores, "3 de 5") se comía cualquier texto con " de " y dejaba mezclas como "Toques y visión of juego"; un
+     * nombre propio ("El Coloso de Barrancas") no se toca; y las frases armadas a pedazos se traducen enteras.
+     */
+    @Test
+    fun shortTemplatesDoNotSwallowWholeSentences() {
+        I18n.apply(Lang.EN, I18n.parse(lines))
+        assertEquals("3 of 5", I18n.tr("3 de 5"))
+        assertEquals("Touches and vision · 2x this week", I18n.tr("Toques y visión de juego · 2x esta semana"))
+        assertEquals("El Coloso de Barrancas", I18n.tr("El Coloso de Barrancas"))
+        assertEquals("Your club plays high press: your style changes nothing.", I18n.tr("Tu club juega presión alta: tu estilo no cambia nada."))
+        assertEquals("Radio Pasillo · today", I18n.tr("Radio Pasillo · hoy"))
+        assertEquals(
+            "Lionel Prueba, 16 years old, arrives at Racing de Santa Oria. They give him a shirt with the number 9 and a place at the back of the bench. Nobody knows him yet.",
+            I18n.tr("Lionel Prueba, 16 años, llega a Racing de Santa Oria. Le dan una camiseta con el 9 y un lugar en el fondo del banco. Nadie lo conoce todavía."),
+        )
+        assertEquals("2.2 points were expected; you took 0. The board frowns.", I18n.tr("Se esperaban 2,2 puntos; sacaste 0. La dirigencia frunce el ceño."))
+        // Un dato en minúscula que es una plantilla, y una línea de datos con " · " sin plantilla propia.
+        assertEquals("Objective: finish in the top 6", I18n.tr("Objetivo: terminar entre los 6 primeros"))
+        assertEquals("MID · 79' · came on", I18n.tr("MED · 79' · entró"))
+        assertEquals(
+            "Ana Gómez, 35 years old, signs as manager of Racing Club (Avellaneda). A squad not of their choosing, a board that expects results and an idea of the game: balance.",
+            I18n.tr("Ana Gómez, 35 años, firma como director técnico de Racing Club (Avellaneda). Un plantel que no eligió, una dirigencia que espera resultados y una idea de juego: equilibrio."),
+        )
+    }
 }
